@@ -2410,7 +2410,8 @@ async def main(path):
     TOP=r"""(sel)=>{const p=document.querySelector(sel); if(!p) return 'הרשימה לא נפתחה';
       const bg=getComputedStyle(p).backgroundColor, m=bg.match(/rgba?\(([^)]+)\)/), a=m?(m[1].split(',').length<4?1:parseFloat(m[1].split(',')[3])):0;
       if(a<1) return 'רקע לא אטום: '+bg;
-      const r=p.getBoundingClientRect(), x0=Math.max(r.left,0)+3, x1=Math.min(r.right,innerWidth)-3, y0=Math.max(r.top,0)+3, y1=Math.min(r.bottom,innerHeight)-3;
+      const rad=parseFloat(getComputedStyle(p).borderTopLeftRadius)||0, ins=3+Math.ceil(rad*0.3); /* הפינות המעוגלות: נקודה 3px מהפינה של עיגול ברדיוס 10 נופלת על קו העיגול עצמו, ו-Chrome מחזיר את מה שמתחת. מרחיקים מהפינה לפי הרדיוס */
+      const r=p.getBoundingClientRect(), x0=Math.max(r.left,0)+ins, x1=Math.min(r.right,innerWidth)-ins, y0=Math.max(r.top,0)+ins, y1=Math.min(r.bottom,innerHeight)-ins;
       if(x1<=x0||y1<=y0) return 'הרשימה מחוץ למסך';
       const st=document.createElement('style'); st.textContent='*{pointer-events:auto!important}'; document.head.append(st);
       const bad=[]; for(let i=0;i<=6;i++) for(let j=0;j<=6;j++){const e=document.elementFromPoint(x0+(x1-x0)*i/6,y0+(y1-y0)*j/6); if(!e||!p.contains(e)) bad.push(e?(e.tagName+'.'+String(e.className||'')+' '+String(e.textContent||'').trim().slice(0,20)):'כלום')}
