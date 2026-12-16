@@ -1,0 +1,120 @@
+name: בדיקות קבועות
+# RMG-76.3 (15/12/2026): המאגר גלוי לציבור, ולכן הדקות של GitHub בחינם. כל הבדיקות רצות על כל שינוי:
+# בכל PR (פתיחה וכל דחיפה), בכל שינוי ב-main, ובהפעלה ידנית. אין יותר תווית "לבדיקה".
+# ראשונה: בדיקה שאין במאגר נתונים אמיתיים של היזם (tests/no_real_data.py).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
+        env:
+          REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE" ]; then python tests/no_real_data.py "$BASE" "$HEAD_SHA"; else python tests/no_real_data.py; fi
+      - name: שם קבוע ברישום לכל commit ב-PR (אזהרה בלבד – AGENTS.md, "שמות קבועים ברישום")
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git log --format='%h|%an' "$BASE..$HEAD_SHA" | while IFS='|' read -r h n; do
+            if echo "$n" | grep -Eq '^[A-Za-z][A-Za-z0-9.-]* \([A-Za-z0-9 ._-]+\)$'; then
+              echo "✓ $h – $n"
+            else
+              echo "::warning::commit $h חתום בשם '$n' – לא בתבנית 'מודל (שיחה)'. ראו AGENTS.md, שמות קבועים ברישום."
+            fi
+          done
+      - name: index.html תואם ל-src/ (ב-PR שכבר כולל אותו – ההכנה של Claude למיזוג)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- index.html; then
+            echo "ה-PR לא כולל index.html – הבדיקה בונה אותו בעצמה"
+          else
+            python tools/build.py --check
+          fi
+      - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
+        if: github.event_name == 'pull_request'
+        run: python tools/build.py
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - name: צילומי בסיס ל-T80 על המחשב הזה – תמיד מהגרסה הקודמת (IMP-347)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # קודם: אם tests/baseline השתנה, הבסיס היה הגרסה החדשה עצמה, ו-T80 השווה אותה לעצמה (כך נוטרל ב-9 שינויים).
+          if git cat-file -e "$BASE:index.html" 2>/dev/null; then
+            git show "$BASE:index.html" > /tmp/prev.html
+          else
+            # פער 10 בסקירה: "לא ידוע" אינו "עבר". ב-PR תמיד יש גרסה קודמת – בלעדיה הבדיקה אדומה.
+            # חריגה כתובה אחת: דחיפה ראשונה של ענף בלי גרסה קודמת (BASE ריק או אפסים), שאינה PR ואינה ממוזגת בלי PR.
+            if [ "${{ github.event_name }}" = pull_request ]; then
+              echo "::error::אין גרסה קודמת להשוואה (BASE=$BASE) – T80 לא יכול לרוץ, ולכן הבדיקה אדומה"; exit 1
+            fi
+            echo "::warning::דחיפה ראשונה בלי גרסה קודמת (BASE=$BASE) – T80 משווה לעצמו; חריגה כתובה, לא PR"
+            cp index.html /tmp/prev.html
+          fi
+          python tests/shots.py /tmp/prev.html /tmp/t80/before
+          echo "T80_BASE=/tmp/t80/before" >> "$GITHUB_ENV"
+          echo "T80_OUT=/tmp/t80/after" >> "$GITHUB_ENV"
+      - name: שינוי בצילומי הבסיס – רק עם התווית מראה-מאושר (הבעלים מוסיף, RMG-76.2ב)
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'מראה-מאושר') }}
+        run: |
+          echo "T80_APPROVED=$([ "$APPROVED" = true ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
+          ch=$(git diff --name-status "$BASE" HEAD -- tests/baseline)
+          if [ -n "$ch" ] && [ "$APPROVED" != true ]; then
+            echo "$ch"
+            echo "::error::ה-PR משנה או מוחק צילומי בסיס (tests/baseline) בלי התווית מראה-מאושר. מי שלא כתב את השינוי בודק את צילומי הלפני והאחרי, ואז הבעלים מוסיף את התווית."
+            exit 1
+          fi
+      - name: דחיפה ל-main – T80 מכיר באישור המראה רק של ה-PR שמוזג בדחיפה הזו, עם התווית מראה-מאושר
+        # קודם: דחיפה ל-main לא ראתה את התווית, ולכן T80 נכשל על אותם שינויים שאושרו ב-PR (מיזוג PR 1, 16/12).
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq "[.[]|select(.merged_at!=null and .merge_commit_sha==\"$SHA\" and .base.ref==\"main\" and any(.labels[];.name==\"מראה-מאושר\"))]|length")
+          if [ "${n:-0}" -gt 0 ]; then
+            echo "T80_APPROVED=1" >> "$GITHUB_ENV"; echo "נמצא PR ממוזג עם התווית מראה-מאושר שהמיזוג שלו הוא הדחיפה הזו"
+          else
+            echo "T80_APPROVED=0" >> "$GITHUB_ENV"; echo "אין PR ממוזג עם התווית – T80 בודק בלי אישור"
+          fi
+      - name: כל הבדיקות הקבועות (tests/test.py)
+        working-directory: tests
+        run: python test.py ../index.html
+      - name: מעבר הלחיצות הכתוב – 390 ו-1280, בהיר וכהה, גלילה, תפריטים ומקלדת טלפון (tests/flow.py)
+        if: always()
+        run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
+      - name: עותק הדגמה
+        run: python tools/make_demo.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-and-screenshots
+          path: |
+            demo/demo.html
+            tests/*.png
+            /tmp/t80

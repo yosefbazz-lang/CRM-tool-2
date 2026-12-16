@@ -1,0 +1,117 @@
+<!doctype html><!--
+  ===== כרטיס העבודה (RMG-71 סעיף 6, I-032.26) =====
+  למי שעובד על הכלי הזה (מתוך I-032, "עבודה עם יזם שאינו איש מקצוע"). היזם אינו איש מקצוע. הוא יודע רק את התוצאה של הכלי, ולא את הקוד, הבדיקות, מאגר הקוד, החשבונות או סדר העבודה. את כל אלה עושה מי שעובד על הכלי, ברמה של צוות מקצועי. לפני כל שאלה ליזם בודקים: האם מי שמכיר רק את התוצאה יכול לענות? האם מיצית את כל הדרכים להחליט לבד? האם השאלה כתובה כבחירה בין תוצאות, עם המלצה? אם התשובה לאחד מהם "לא", לא שואלים: מחליטים, וכותבים לו שורה אחת על מה שהשתנה בשבילו. כסף: להישאר בחינם; כל הוצאה רק באישור היזם. דוגמה: לא "תשלום נכשל, היכנס להגדרות החיוב", אלא "הבדיקות נעצרו כי נגמרה המכסה בחינם; עברנו לדרך שלא עולה כסף; אין לך מה לעשות". דוגמה: לא "הכלי ברמה גבוהה", אלא מה נבדק, צילומים לפני ואחרי, ומה לא נבדק. הכלל המלא: I-032, בתיקיית כללי מחקר.
+
+  הוראה לכל מי שמשנה את הכלי הזה (I-040A.8, I-040D.6):
+  1. כל שינוי נרשם בשורה חדשה ביומן השיפורים שבתוך הקובץ הזה (התג <script id="implog-src">), באותה גרסה.
+     היומן כאן קצר. היומן המלא עד IMP-174: CRM+008 בתיקיית המחקר. קיצור של היומן – רק בידי Claude ובאישור היזם.
+  2. אסור לשנות רכיב מוגן בלי אישור מפורש של היזם ("מאשר"). לפני שינוי – שורה אחת ליזם, ומחכים.
+  הרכיבים המוגנים (קבע היזם, 16/11/2026):
+  א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים (save, remove, טעינה מהמאגר).
+  ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר (saveLastNum, meta/numbers).
+  ג. הכפתור "עדכן מהמייל עכשיו" (HDR-3) והחיבור שלו לבדיקת המייל (fire_trigger).
+  ד. הקשרים בין משימות לאנשי קשר (contact_ids).
+  ליד הקוד של כל רכיב מוגן כתוב: /* מוגן: ... */
+
+  ===== כרטיס עבודה למודל אחר (Lovable, GPT, Gemini וכו') – לקרוא לפני כל שינוי =====
+  (היזם, 16/11/2026: "אני רוצה שהכל יהיה מתועד בקוד כדי שלא אשכח לצרף מידע")
+  • הבית של הקוד: המאגר yosefbazz-lang/CRM-tool ב-GitHub (גלוי לציבור, כל הזכויות שמורות). המתחזק: Claude, במחקר CRM. הקובץ הזה: גרסה 284 (APP_VERSION).
+  • הקוד מפוצל: src/style-base.css, src/style-main.css (עיצוב), src/js/*.js (קוד, קובץ לכל נושא – טבלה ב-AGENTS.md), src/implog.md (יומן), src/template.html (מבנה וכרטיס זה).
+    index.html נבנה מהם: python3 tools/build.py. לא עורכים את index.html ישירות. כללי העבודה המלאים: AGENTS.md במאגר.
+    בזמן שאתה עובד, הכלי ממשיך להשתנות שם. השינויים שלך יוכנסו לגרסה החיה בידי Claude, ולא יחליפו אותה.
+  • אל תיתן מזהים חדשים (IMP-, HDR-, BOX-, TSK- וכו'), ואל תשנה את מספר הגרסה. רכיב חדש: סמן בקוד "חדש-1", "חדש-2".
+    המזהים הגבוהים שכבר ניתנו: IMP-357, HDR-72, BOX-65, WIN-16, TSK-61, EDT-91, CNT-65, TAB-12, TBL-1.
+  • התלות בסביבה (חלון של Claude): המייל – MailSync בראש src/js/11-mail.js (IMP-285). השמירה – עדיין ישירות ב-db (02-data.js, 11-mail.js; שלב 3 יעביר ל-Store). עוד לא הופרדו: קבצים מצורפים (assets), הורדות (downloads), "שאל את Claude" (sample).
+  • אל תשנה את הרכיבים המוגנים שלמעלה, ואל תמחק או תשנה שורות קיימות ביומן השיפורים (implog-src). שורות ישנות עוברות לארכיון רק בהחלטת היזם (IMP-324: docs/implog-archive-*.md).
+  • איך מגישים שינוי – לפי AGENTS.md במאגר: מודל עם גישה למאגר – ענף משלו ו-PR (מה, איפה, למה – בתיאור ה-PR), משנה רק src/ ו-tests/;
+    מודל בלי גישה (Lovable, GPT) – דרך outbox: מחזיר רק את החלקים שהשתנו, כל חלק שלם, עם רשימת שינויים. רק Claude ממזג ובונה את index.html.
+  • ל-Claude: בכל גרסה חדשה – לעדכן כאן את מספר הגרסה ואת המזהים הגבוהים.
+  ====================================================================================
+--><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>{{style-base.css}}</style></head><body>
+<title>המשימות שלי</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>{{style-main.css}}</style>
+
+<div class="wrap" dir="rtl" lang="he">
+  <header>
+    <h1>המשימות שלי</h1>
+    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="log-btn">📒 יומן שיפורים</button><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר">⬇️ הורד קוד</button></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
+  </header>
+  <p class="small-hint" id="mail-sync-msg" hidden></p>
+  <div class="fixbanner" id="fix-banner" hidden role="status">מצב תיקון: העבר את העכבר על רכיב כדי לראות את המזהה שלו, ולחץ כדי להעתיק אותו (הלחיצה לא מפעילה את הרכיב). אחר כך הדבק בשיחה וכתוב מה לתקן.</div>
+  <div class="chgbanner" id="chg-banner" hidden></div>
+  <header hidden>
+  </header>
+
+  <div class="top">
+    <div class="bwrap" id="bwrap" hidden>
+      <div class="bhead"><h2 id="brief-title">מה מחכה לך היום</h2><div class="bsync" id="bsync"><span class="blast" id="last-sync"></span></div></div>
+      <section id="brief" class="brief" aria-labelledby="brief-title"></section>
+    </div>
+    <div id="cmd-spot">
+    <section class="cmd" id="cmd" aria-label="יצירת משימה וחיפוש">
+      <div class="askbar" id="ask-bar" hidden><span id="ask-bar-txt">💬 שאלה ל-Claude</span><button class="btn ghost small" type="button" id="ask-cancel">✕ בטל שאלה</button></div>
+      <form class="capture" id="capture-form" autocomplete="off">
+        <input id="capture" placeholder="משימה חדשה או חיפוש" aria-label="יצירת משימה או חיפוש" aria-describedby="cmd-hint">
+      </form>
+      <div class="cmd-acts">
+        <button class="btn primary small" type="submit" form="capture-form" id="cap-submit">➕ צור משימה (Enter)</button>
+        <button class="btn small" type="button" id="ask-btn" hidden>💬 שאל את Claude</button>
+      </div>
+      <div class="newres" id="new-res" hidden aria-live="polite"></div>
+      <div class="cmd-res" id="cmd-res" hidden aria-live="polite"></div>
+      <p class="hint" id="cmd-hint">אחרי Enter נפתח חלון העריכה של המשימה החדשה. בזמן הכתיבה יופיעו כאן משימות ואנשי קשר דומים.</p>
+    </section></div>
+  </div>
+  <section class="ai" id="ai" hidden aria-label="שאל את Claude">
+    <div class="title ai-head"><span>תשובת Claude</span><button class="xclose xstatic" type="button" id="ai-close" aria-label="סגור את תשובת Claude" title="סגור">✕</button></div>
+    <form id="ai-form" autocomplete="off">
+      <textarea id="ai-input" rows="1" placeholder='למשל: "בוצע 9 ותדחה את 7 לראשון", "מה הכי דחוף היום?", "נסח לי הודעה לעו״ד מורן"'></textarea>
+      <button class="btn primary" type="submit" id="ai-send">שלח</button>
+      <button class="btn ghost" type="button" id="ai-stop" hidden>עצור</button>
+    </form>
+    <div class="out" id="ai-out" hidden></div>
+    <div class="acts" id="ai-acts" hidden></div>
+  </section>
+
+  <div id="banner" class="banner" hidden></div>
+  <label class="search" for="search" hidden>
+    <input id="search" type="search" autocomplete="off" aria-label="חיפוש">
+  </label>
+
+  <nav role="tablist" id="tabs"></nav>
+  <main id="view"></main>
+</div>
+<div class="logwin" id="logwin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="logwin-t"><div class="logbox">
+ <div class="loghead"><h2 id="logwin-t">📒 יומן שיפורים</h2><button class="xclose xstatic" type="button" id="logwin-x" aria-label="סגור את יומן השיפורים" title="סגור">✕</button></div>
+ <div class="logprot" id="logprot"><b>🔒 רכיבים מוגנים</b> – לא משנים בלי אישור מפורש שלך:<ul>
+  <li>א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים.</li>
+  <li>ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר.</li>
+  <li>ג. הכפתור "עדכן מהמייל עכשיו" והחיבור שלו לבדיקת המייל.</li>
+  <li>ד. הקשרים בין משימות לאנשי קשר.</li></ul></div>
+ <input id="logq" type="search" placeholder="מילה או מזהה (IMP-170)" aria-label="חיפוש ביומן">
+ <div class="logcount" id="logcount"></div>
+ <div class="loglist" id="loglist"></div>
+</div></div>
+<div class="logwin" id="codewin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="codewin-t"><div class="logbox">
+ <div class="loghead"><h2 id="codewin-t">📋 קוד הכלי</h2><button class="xclose xstatic" type="button" id="codewin-x" aria-label="סגור את חלון הקוד" title="סגור">✕</button></div>
+ <div class="small-hint">ההעתקה האוטומטית לא עבדה. הקוד מסומן: לחץ Ctrl+C כדי להעתיק.</div>
+ <textarea id="codebox" readonly spellcheck="false"></textarea>
+</div></div>
+<div class="logwin" id="restwin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="restwin-t"><div class="logbox restbox">
+ <div class="loghead"><h2 id="restwin-t">♻️ שחזור מגיבוי</h2><button class="xclose xstatic" type="button" id="restwin-x" aria-label="סגור את חלון השחזור" title="סגור">✕</button></div>
+ <div class="restbody" id="restbody"></div>
+ <div class="restacts"><button class="btn primary" type="button" id="rest-go">➕ הוסף את החסרים</button><button class="btn ghost" type="button" id="rest-no">ביטול</button></div>
+ <input type="file" id="restore-in" accept=".json,application/json" hidden>
+</div></div>
+<script type="text/markdown" id="implog-src">{{implog.md}}</script>
+<div class="toast" id="toast" hidden><div><span id="toast-msg"></span><button class="btn" id="toast-undo" type="button">בטל</button></div></div>
+
+<script id="src0-s">/* S-172: עותק הקוד כמו שנטען, לפני שהכלי מצייר נתונים (גיבוי ל-העתק קוד) */const SRC0="\u003c!doctype html>\u003c!--\n  הוראה לכל מי שמשנה את הכלי הזה (I-040A.8, I-040D.6):\n  1. כל שינוי נרשם בשורה חדשה ביומן השיפורים שבתוך הקובץ הזה (התג \u003cscript id=\"implog-src\">), באותה גרסה.\n     היומן כאן קצר. היומן המלא עד IMP-174: CRM+008 בתיקיית המחקר. קיצור של היומן – רק בידי Claude ובאישור היזם.\n  2. אסור לשנות רכיב מוגן בלי אישור מפורש של היזם (\"מאשר\"). לפני שינוי – שורה אחת ליזם, ומחכים.\n  הרכיבים המוגנים (קבע היזם, 16/11/2026):\n  א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים (save, remove, טעינה מהמאגר).\n  ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר (saveLastNum, meta/numbers).\n  ג. הכפתור \"עדכן מהמייל עכשיו\" (HDR-3) והחיבור שלו לבדיקת המייל (fire_trigger).\n  ד. הקשרים בין משימות לאנשי קשר (contact_ids).\n  ליד הקוד של כל רכיב מוגן כתוב: /* מוגן: ... */\n\n  ===== כרטיס עבודה למודל אחר (Lovable, GPT, Gemini וכו') – לקרוא לפני כל שינוי =====\n  (היזם, 16/11/2026: \"אני רוצה שהכל יהיה מתועד בקוד כדי שלא אשכח לצרף מידע\")\n  • הבית של הקוד: המאגר yosefbazz-lang/CRM-tool ב-GitHub (גלוי לציבור, כל הזכויות שמורות). המתחזק: Claude, במחקר CRM. הקובץ הזה: גרסה 196 (APP_VERSION).
+  • הקוד מפוצל: src/style-base.css, src/style-main.css (עיצוב), src/app.js (קוד), src/implog.md (יומן), src/template.html (מבנה וכרטיס זה).
+    index.html נבנה מהם: python3 tools/build.py. לא עורכים את index.html ישירות. כללי העבודה המלאים: AGENTS.md במאגר.\n    בזמן שאתה עובד, הכלי ממשיך להשתנות שם. השינויים שלך יוכנסו לגרסה החיה בידי Claude, ולא יחליפו אותה.\n  • אל תיתן מזהים חדשים (IMP-, HDR-, BOX-, TSK- וכו'), ואל תשנה את מספר הגרסה. רכיב חדש: סמן בקוד \"חדש-1\", \"חדש-2\".\n    המזהים הגבוהים שכבר ניתנו: IMP-268, HDR-56, BOX-52, WIN-12, TSK-59, EDT-83, CNT-49, TAB-11.\n  • אל תשנה את הרכיבים המוגנים שלמעלה, ואל תמחק או תשנה שורות קיימות ביומן השיפורים (implog-src). שורות ישנות עוברות לארכיון רק בהחלטת היזם (IMP-324: docs/implog-archive-*.md).\n  • בסוף העבודה, כתוב בראש הקובץ, מתחת לכרטיס הזה, בלוק \"שינויים של מודל חיצוני\": מי עשה, תאריך,\n    ולכל שינוי שורה אחת: מה השתנה, איפה (שם פונקציה או רכיב), ולמה (מה היזם ביקש). כך היזם לא צריך לזכור לצרף הסבר.\n  • ל-Claude: כשקוד חוזר – משווים מול הגרסה שבתיקייה שממנה הוא התחיל, קוראים רק את ההבדלים, ומכניסים כשינוי חדש לגרסה החיה.\n    בכל גרסה חדשה – לעדכן כאן את מספר הגרסה ואת המזהים הגבוהים.\n  ====================================================================================\n-->"+document.documentElement.outerHTML;</script>
+<script>{{app.js}}</script>
+
+</body></html>

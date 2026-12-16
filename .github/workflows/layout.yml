@@ -1,0 +1,64 @@
+name: בדיקת פריסה בשישה רוחבים
+# tests/layout.py (IMP-347): כל מסך של אנשי קשר ומשימות ב-390, 600, 768, 1024, 1280, 1800, עם נתוני בדיקה בכמות אמיתית.
+# ב-PR: קודם בדיקה עצמית (שלוש תקלות שמוכנסות בכוונה חייבות להיתפס), ואז השוואה לגרסה הקודמת.
+#        הבדיקה נכשלת ועוצרת מיזוג רק כשהשינוי מוסיף שגיאת פריסה חדשה. שגיאות ישנות שעוד לא תוקנו לא מכשילות.
+# ב-main הבדיקה לא רצה, כדי שלא יהיו כשלים קבועים (ומיילים) עד שהתיקונים בפנים.
+# RMG-76.3 (15/12/2026): המאגר גלוי לציבור, הדקות בחינם – רצה בכל PR (פתיחה וכל דחיפה) ובהפעלה ידנית.
+# ענף שמסתיים ב"-צילומים" – גם בדחיפה (push), צילום מלא בלי כישלון, והצילומים נדחפים לענף <שם הענף>-shots לקריאה בלי הורדה.
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ['**-צילומים']
+permissions:
+  contents: write
+concurrency:
+  group: layout-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בדיקה עצמית – שדה צר, כפתור מכוסה ורכיב מחוץ למסך שהוכנסו בכוונה חייבים להיתפס
+        continue-on-error: ${{ github.event_name == 'push' }}
+        run: python tests/layout.py index.html --selftest
+      - name: הגרסה הקודמת (בסיס ההשוואה)
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE:index.html" > /tmp/prev.html
+          python tests/layout.py /tmp/prev.html /tmp/audit/before
+      - name: הגרסה הזו
+        continue-on-error: true
+        run: python tests/layout.py index.html /tmp/audit/after
+      - name: ההשוואה סופרת מופעים (בדיקה עצמית, פער 11)
+        run: python tests/layout_compare_selftest.py
+      - name: ב-PR – נכשל רק על שגיאות פריסה חדשות
+        if: github.event_name == 'pull_request'
+        run: python tests/layout_compare.py /tmp/audit/before/report.json /tmp/audit/after/report.json "$GITHUB_STEP_SUMMARY"
+      - name: סיכום מלא בעמוד ההרצה
+        if: always()
+        run: test -f /tmp/audit/after/report.md && cat /tmp/audit/after/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: layout-shots, path: /tmp/audit}
+      - name: הצילומים לענף נפרד (לקריאה בלי הורדה, רק בענפי בדיקה)
+        if: always() && github.event_name == 'push'
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd /tmp/audit/after
+          git init -q -b shots
+          git add -A
+          git -c user.name='Claude (layout)' -c user.email=noreply@anthropic.com commit -qm "צילומי בדיקת פריסה של ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}.git" shots:${GITHUB_REF_NAME}-shots

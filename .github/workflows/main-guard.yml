@@ -1,0 +1,36 @@
+name: שומר main – כל שינוי דרך PR
+# השומר הזה רץ על כל שינוי ב-main (בנוסף לנעילת הענף, אם הופעלה)
+# ונכשל באדום אם השינוי לא נכנס דרך PR ממוזג. ראו AGENTS.md, "מי מה".
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  via-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: השינוי נכנס דרך PR ממוזג
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$(gh api "repos/$REPO/commits/$SHA" --jq '.parents|length')" = "0" ]; then
+            echo "✓ נקודת ההתחלה של המאגר (15/12/2026, בלי היסטוריה) – אין PR לפניה"; exit 0
+          fi
+          for i in 1 2 3 4 5 6; do
+            n=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .base.ref == "main")] | length')
+            if [ "${n:-0}" -gt 0 ]; then
+              gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[] | select(.merged_at != null) | "✓ נכנס דרך PR #\(.number): \(.title)"'
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::השינוי $SHA נכנס ל-main בלי PR ממוזג. לפי AGENTS.md כל שינוי עובר כ-PR עם בדיקות לפני הכניסה. לדווח ליזם."
+          exit 1
+      - uses: actions/checkout@v4
+      - name: index.html תואם ל-src/ (עבר לכאן מהבדיקות הקבועות – IMP-351, חיסכון בדקות)
+        run: python3 tools/build.py --check

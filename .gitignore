@@ -1,0 +1,5 @@
+demo/
+tests/*.png
+__pycache__/
+t_wide.png
+t_narrow.png

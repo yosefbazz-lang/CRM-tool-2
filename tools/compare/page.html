@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>השוואת תצוגה – לפני ואחרי</title><meta name="claude:search" content="כלי בדיקה פנימי שמציג את אותו מסך של כלי משימות בשתי גרסאות, זו לצד זו, בשישה רוחבי מסך. אפשר לבחור מסך, רוחב ומצב כהה, ולהריץ בדיקה אוטומטית של פריסה. נתוני בדיקה בדויים.">
+<style>
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#eef0f3;color:#1d2330}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #d5d9e0;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header h1{font-size:17px;margin:0 0 0 10px}
+select,button,label{font:inherit;font-size:14px}
+button{padding:6px 12px;border-radius:8px;border:1px solid #9aa3b2;background:#fff;cursor:pointer}
+button.pri{background:#1f5c46;color:#fff;border-color:#1f5c46}
+#note{font-size:13px;color:#555;padding:6px 14px}
+.row{display:flex;gap:16px;padding:12px 14px;align-items:flex-start;flex-wrap:wrap}
+.cell{background:#fff;border:1px solid #d5d9e0;border-radius:10px;padding:8px}
+.cell h3{margin:0 0 6px;font-size:14px}
+.vp{overflow:hidden;position:relative;background:#fff;border:1px solid #c8ccd4;direction:ltr}
+.vp iframe{border:0;transform-origin:0 0;position:absolute;top:0;left:0;background:#fff}
+.iss{font-size:12px;margin-top:6px;max-width:100%;max-height:160px;overflow:auto;direction:rtl}
+.iss .e{color:#b3261e}.iss .w{color:#8a5a00}
+#sum{padding:10px 14px}
+#sum table{border-collapse:collapse;background:#fff;font-size:13px}
+#sum td,#sum th{border:1px solid #d5d9e0;padding:4px 8px;text-align:center}
+#sum td.n{text-align:right}
+.bad{background:#fde7e5}.good{background:#e3f4ea}
+</style></head><body>
+<header>
+ <h1>השוואת תצוגה – לפני (גרסה 283, בכלי היום) ואחרי (הענף)</h1>
+ <label>מסך: <select id="scr"></select></label>
+ <label>רוחב: <select id="wid"><option value="all">כל השישה</option></select></label>
+ <label><input type="checkbox" id="dark"> מצב כהה</label>
+ <label>גרסה: <select id="ver"><option value="both">לפני ואחרי</option><option value="after">אחרי בלבד</option><option value="before">לפני בלבד</option></select></label>
+ <button class="pri" id="go">הצג</button>
+ <button id="all">בדיקה אוטומטית של כל המסכים</button>
+ <span id="st" role="status"></span>
+</header>
+<div id="note">נתוני בדיקה בדויים בלבד. כל מסגרת היא חלון ברוחב המדויק (390 עד 1800), מוקטן כדי להיכנס למסך.</div>
+<div id="sum"></div>
+<div id="out"></div>
+<script>
+/*APPS*/
+/*CHECK*/
+
+const TABCHECK=String.raw`()=>{const out=[],W=window;const vis=e=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(e).visibility!=='hidden'};
+ const nm=e=>e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).slice(0,3).join('.'):'');
+ const strips=[...document.querySelectorAll('.tstrip,.efold,.cfold')].filter(vis);
+ for(const s of strips){const tabs=[...s.querySelectorAll(':scope>.ttab,:scope>.foldbtn,:scope>.ftab>.foldbtn,:scope>.accard>.foldbtn,:scope>.tkcard>.foldbtn,:scope>.foldbtn')].filter(vis);
+  const act=tabs.filter(t=>t.getAttribute('aria-selected')==='true'||t.getAttribute('aria-expanded')==='true'),ina=tabs.filter(t=>!act.includes(t));
+  const sig=t=>{const c=getComputedStyle(t);return [c.backgroundColor,c.color,c.borderTopColor,c.borderTopLeftRadius,c.fontSize,c.fontWeight].join(' ')};
+  const sigs=new Set(ina.map(sig));if(sigs.size>1)out.push(['error','לשוניות סגורות בעיצוב שונה זו מזו',nm(s)+': '+[...sigs].length+' סגנונות']);
+  const hs=new Set(ina.map(t=>Math.round(t.getBoundingClientRect().height)));if(s.matches('.tstrip,.efold')&&hs.size>1)out.push(['error','לשוניות בגובה שונה',nm(s)+': '+[...hs].join('/')]);
+  if(s.matches('.tstrip,.efold')){const ws=new Set(tabs.map(t=>Math.round((t.closest('.ftab')||t).getBoundingClientRect().width)));if(ws.size>1&&Math.max(...ws)-Math.min(...ws)>2)out.push(['error','לשוניות ברוחב שונה',nm(s)+': '+[...ws].join('/')])}
+  for(const a of act) out.push(['info','sig-active',(a.className.match(/\bf[a-z]\b/)||[''])[0]+' '+sig(a)]);
+  const xs=[...s.querySelectorAll('button,.xclose')].filter(b=>vis(b)&&(b.matches('.xclose')||/^[✕×✖]$/.test(b.textContent.trim())));if(xs.length)out.push(['error','כפתור סגירה בתוך הלשוניות',nm(xs[0])])}
+ const panels=[...document.querySelectorAll('.tarea,.efold>.cbox,.cfold .accard,.cfold .tkcard')].filter(vis);
+ for(const p of panels){const ps=getComputedStyle(p);if(/fixed|absolute/.test(ps.position))out.push(['error','התוכן נפתח כחלון צף',nm(p)]);
+  const pr=p.getBoundingClientRect();
+  for(const e of [p,...p.querySelectorAll('div,ul,section')]){if(!vis(e))continue;const c=getComputedStyle(e),r=e.getBoundingClientRect();
+   if(/(auto|scroll)/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+2&&r.height>40&&!e.closest('.addpop,.addpop-float,.fdd-pop'))out.push(['error','פס גלילה פנימי בתוך לשונית',nm(e)]);
+   if(e!==p&&r.height>60&&r.width>pr.width*0.85&&['Top','Bottom','Left','Right'].every(k=>parseFloat(c['border'+k+'Width'])>0)&&!e.closest('.addpop,.addpop-float,.fdd-pop'))out.push(['error','ריבוע ממוסגר בתוך הלשונית',nm(e)])}}
+ return out}`;
+const WIDTHS=[[390,844,'טלפון'],[600,900,'טלפון גדול'],[768,1024,'טאבלט לאורך'],[1024,768,'טאבלט לרוחב'],[1280,800,'מחשב קטן'],[1800,1000,'מחשב רחב']];
+const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0)));
+const APP={before:dec(APPB64.before),after:dec(APPB64.after)};
+const appHtml=(v,dark)=>dark?APP[v].replace(/prefers-color-scheme\s*:\s*dark/g,'min-width:0px'):APP[v];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TILE='#view section.group li.item.cardrow.tile';
+async function clkT(d,sel,txt,wait=500){const e=[...d.querySelectorAll(sel)].find(x=>x.offsetParent&&x.textContent.includes(txt));if(!e)throw new Error('לא נמצא: '+txt);e.scrollIntoView({block:'center'});e.click();await sleep(wait)}
+async function clk(d,sel,i=0,wait=350){const e=d.querySelectorAll(sel)[i];if(!e)throw new Error('לא נמצא: '+sel);e.scrollIntoView({block:'center'});e.click();await sleep(wait)}
+async function tab(d,name){for(const s of ['#view .csplit.open .cpane>.xclose','#view .twin .tw-x','#verwin .verx']){const x=d.querySelector(s);if(x)x.click()}await sleep(150);
+ const b=[...d.querySelectorAll('#tabs button')].find(x=>x.textContent.includes(name));if(!b)throw new Error('אין לשונית '+name);b.click();await sleep(400)}
+const all_=d=>tab(d,'כל הפתוחות');
+const cpick=async d=>{await tab(d,'אנשי קשר');await clk(d,'#view .crow',14,500)};
+const cacts=async d=>{await cpick(d);await clk(d,'#view .cpane .foldbtn.fa',0,400)};
+const S={
+ 'contacts':['אנשי קשר – רשימה',d=>tab(d,'אנשי קשר')],
+ 'contact':['איש קשר נבחר',cpick],
+ 'contact-acts':['איש קשר – פעולות',cacts],
+ 'contact-tasks':['איש קשר – משימות',async d=>{await cpick(d);await clk(d,'#view .cpane .foldbtn.ft',0,400)}],
+ 'contact-edit':['עריכת איש קשר',async d=>{await cacts(d);await clk(d,'#view .cpane .edbtn',0,600)}],
+ 'contact-new':['איש קשר חדש',async d=>{await tab(d,'אנשי קשר');const x=d.querySelector('#view .csplit.open .cpane>.xclose');if(x)x.click();await clk(d,'.cbar .btn.primary',0,600)}],
+ 'home':['המסך הראשון',async d=>{}],
+ 'tasks':['כל הפתוחות – אריחים',all_],
+ 'task-card':['חלון הכרטיס של אריח',async d=>{await all_(d);await clk(d,TILE+' .ccat',0,500)}],
+ 'task-edit':['חלון עריכת משימה',async d=>{await all_(d);await clk(d,TILE+' .bopen',0,600)}],
+ 'task-edit-fc':['חלון עריכה – אנשי קשר',async d=>{await all_(d);await clk(d,TILE+' .bopen',0,600);await clk(d,'.twin .efold .foldbtn.fc',0,400)}],
+ 'today':['להיום',d=>tab(d,'להיום')],
+ 'more':['תפריט "עוד"',async d=>{await clkT(d,'#topbar button, header button, button','עוד')}],
+};
+const TN={fn:'הצעד הבא',fa:'פעולות',fc:'אנשי קשר',fl:'קישורים',fr:'משימות קשורות',ff:'קבצים'};
+for(const c of ['fn','fa','fc','fl','fr','ff']) S['card-'+c]=['חלון כרטיס – '+TN[c],async d=>{await all_(d);await clk(d,'#task-hx6 .ccat',0,600);await clk(d,'.twin.tpeek .ttab.'+c,0,400)}];
+for(const c of ['fa','fc','fl','fr','ff']) S['edit-'+c]=['חלון עריכה – '+TN[c],async d=>{await all_(d);await clk(d,'#task-hx6 .bopen',0,700);await clk(d,'.twin .efold .foldbtn.'+c,0,400)}];
+S['edit-addpop']=['חלון עריכה – הוספת איש קשר',async d=>{await S['edit-fc'][1](d);await clkT(d,'.twin .efold .cbox button','הוסף')}];
+S['verwin']=['חלון גרסאות קודמות',async d=>{await all_(d);await clk(d,'#task-hx6 .bopen',0,700);await clkT(d,'.twin .ebar button','גרסאות')}];
+S['contact-addtask']=['איש קשר – הוספת משימה',async d=>{await cpick(d);await clk(d,'#view .cpane .foldbtn.ft',0,400)}];
+const scr=document.getElementById('scr'),wid=document.getElementById('wid'),out=document.getElementById('out'),st=document.getElementById('st');
+for(const [k,[t]] of Object.entries(S)) scr.append(new Option(t,k));
+for(const [w,,l] of WIDTHS) wid.append(new Option(w+' – '+l,w));
+function frame(v,key,w,h,dark,scale){
+ return new Promise(res=>{
+  const box=document.createElement('div');box.className='vp';box.style.width=Math.round(w*scale)+'px';box.style.height=Math.round(h*scale)+'px';
+  const f=document.createElement('iframe');f.width=w;f.height=h;f.style.width=w+'px';f.style.height=h+'px';f.style.transform='scale('+scale+')';
+  box.append(f);
+  f.onload=async()=>{const d=f.contentDocument;let iss=[];
+   try{await sleep(800);const s=d.createElement('style');s.textContent=HIDE;d.head.append(s);
+     await S[key][1](d);await sleep(300);iss=f.contentWindow.eval('('+CHECK+')()').concat(f.contentWindow.eval('('+TABCHECK+')()'))}
+   catch(e){iss=[['error','המסך לא נפתח',String(e).slice(0,200)]]}
+   res({box,iss,f})};
+  f.srcdoc=appHtml(v,dark);
+  holder.append(box);
+ })}
+let holder=null;
+function issList(iss){const d=document.createElement('div');d.className='iss';
+ const bad=iss.filter(x=>x[0]!=='info');const ne=bad.filter(x=>x[0]==='error').length,nw=bad.length-ne;
+ d.innerHTML='<b>'+(ne?ne+' שגיאות':'בלי שגיאות')+(nw?', '+nw+' אזהרות':'')+'</b>';
+ for(const x of bad){const p=document.createElement('div');p.className=x[0]==='error'?'e':'w';p.textContent=(x[0]==='error'?'✖ ':'⚠ ')+x[1]+': '+x[2];d.append(p)}return d}
+async function show(){
+ out.innerHTML='';const key=scr.value,dark=document.getElementById('dark').checked,vs=document.getElementById('ver').value==='both'?['before','after']:[document.getElementById('ver').value];
+ const ws=wid.value==='all'?WIDTHS:WIDTHS.filter(x=>String(x[0])===wid.value);
+ const avail=Math.max(320,innerWidth-60);
+ for(const v of vs){const row=document.createElement('div');row.className='row';out.append(row);
+  for(const [w,h,l] of ws){
+   const scale=ws.length===1?Math.min(1,(vs.length===2?avail/2-30:avail-30)/w):Math.min(1,(avail/3-40)/w);
+   const cell=document.createElement('div');cell.className='cell';cell.innerHTML='<h3>'+(v==='before'?'לפני':'אחרי')+' · '+w+' ('+l+')'+(dark?' · כהה':'')+'</h3>';row.append(cell);holder=cell;
+   st.textContent='טוען '+(v==='before'?'לפני':'אחרי')+' '+w+'…';
+   const r=await frame(v,key,w,h,dark,scale);cell.append(issList(r.iss));
+  }}
+ st.textContent='מוכן: '+S[key][0];
+}
+async function checkAll(){
+ const sum=document.getElementById('sum');sum.innerHTML='';out.innerHTML='';const tmp=document.createElement('div');tmp.style.cssText='position:absolute;left:-99999px;top:0';document.body.append(tmp);holder=tmp;
+ const rows=[];let tb=0,ta=0;
+ for(const dark of [false,true]) for(const key of (window.__keys||Object.keys(S))){ if(dark&&window.__nodark) continue;
+  for(const [w,h] of WIDTHS){const r={key,w,dark};
+   for(const v of ['before','after']){st.textContent='בודק '+S[key][0]+(dark?' כהה':'')+' '+w+' '+(v==='before'?'לפני':'אחרי');
+     const x=await frame(v,key,w,h,dark,0.1);r[v]=x.iss.filter(i=>i[0]==='error');r[v+'s']=x.iss.filter(i=>i[1]==='sig-active').map(i=>i[2]);r[v+'w']=x.iss.filter(i=>i[0]==='warn').length;x.box.remove()}
+   tb+=r.before.length;ta+=r.after.length;rows.push(r)}}
+ tmp.remove();
+ const t=document.createElement('table');t.innerHTML='<tr><th>מסך</th><th>רוחב</th><th>שגיאות לפני</th><th>שגיאות אחרי</th><th>אזהרות לפני</th><th>אזהרות אחרי</th><th>שגיאות שנשארו אחרי</th></tr>';
+ for(const r of rows){const tr=document.createElement('tr');tr.className=r.after.length>r.before.length?'bad':(r.after.length<r.before.length?'good':'');
+  tr.innerHTML='<td class="n"></td><td>'+r.w+'</td><td>'+r.before.length+'</td><td>'+r.after.length+'</td><td>'+r.beforew+'</td><td>'+r.afterw+'</td><td class="n"></td>';
+  tr.cells[0].textContent=S[r.key][0]+(r.dark?' (כהה)':'');tr.cells[6].textContent=r.after.map(x=>x[1]+': '+x[2]).join(' | ');t.append(tr)}
+ sum.innerHTML='<h2>בדיקה אוטומטית: '+tb+' שגיאות לפני, '+ta+' שגיאות אחרי</h2>';sum.append(t);
+ st.textContent='הבדיקה האוטומטית הסתיימה: לפני '+tb+', אחרי '+ta;
+ window.__done=JSON.stringify(rows.map(r=>({k:r.key,w:r.w,d:r.dark,b:r.before.map(x=>x[1]+': '+x[2]),a:r.after.map(x=>x[1]+': '+x[2]),bs:r.befores,as:r.afters})));
+}
+document.getElementById('go').onclick=show;document.getElementById('all').onclick=checkAll;
+scr.value='contact-edit';
+</script></body></html>

@@ -1,0 +1,186 @@
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.cfield .shost{color:var(--muted,#888);font-size:12px} /* S-177 */
+/* S-178: כרטיס איש קשר – "⚡ פעולות" ו"📋 משימות" בצד שמאל, כמו בשורת משימה */
+.ccard.cfgrid{display:grid;grid-template-columns:1fr 220px;gap:6px 14px;align-items:start}
+.ccard.cfgrid>.cnew{grid-column:1/-1}
+.cfold{float:none;width:auto;max-width:none;margin:0;display:flex;flex-direction:column;gap:8px}
+.cfold .accard .acts{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px;width:auto;padding:8px;border:0;border-top:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:0 0 10px 10px;background:var(--surface)}
+.foldbtn.ft{color:#9a4a00;border-color:#e3a15a;background:color-mix(in srgb,#e3a15a 10%,var(--surface))}
+.tkcard{border:2px solid #e3a15a;border-radius:12px;position:relative;--lc:#9a4a00} /* S-199: בלי overflow:hidden, כדי שתפריט "הוסף" לא ייחתך */
+.tkcard>.addmenu{position:absolute;top:0;inset-inline-start:8px;height:42px;display:flex;align-items:center;z-index:2}
+.tkcard>.addmenu .addmenu-btn{color:var(--lc);border-color:currentColor;background:transparent;font-size:13px;padding:2px 10px}
+.tkcard>.addmenu .addmenu-btn:not([aria-expanded="true"]):hover{background:color-mix(in srgb,var(--lc) 12%,transparent)}
+.tkcard>.addmenu .addmenu-btn[aria-expanded="true"]{background:color-mix(in srgb,var(--lc) 20%,transparent)}
+.tkcard>.addmenu .addmenu-btn[aria-expanded="true"]:hover{background:color-mix(in srgb,var(--lc) 32%,transparent)}
+.tkcard>.addmenu .addpop{min-width:0;width:210px;top:36px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tkcard{--lc:#f0b46a}}:root[data-theme="dark"] .tkcard{--lc:#f0b46a}
+.tkcard .foldbtn.ft{border:0;border-radius:10px 10px 0 0;padding-inline-start:96px;padding-inline-end:30px;position:relative;background:color-mix(in srgb,#e3a15a 20%,var(--surface))}
+.tkcard .foldbtn.ft .fcaret,.cfold .accard .foldbtn.fa .fcaret{inset-inline-end:14px;top:50%;}
+.tkcard .cside{border-radius:0;background:transparent}
+@media (max-width:560px){.ccard.cfgrid{grid-template-columns:1fr}.tkcard .cside{flex-direction:column}}
+@media (prefers-color-scheme:dark){.foldbtn.ft{color:#f0b46a}}
+/* S-179: כרטיס "⚡ פעולות" פתוח באיש קשר – מסגרת אחת, כמו בשורת משימה (S-171) */
+.cfold .accard{border:2px solid var(--accent);border-radius:12px;--ach:42px;overflow:hidden}
+/* S-182 */
+.cfold .accard .acts .btn{width:100%;justify-content:center}
+/* S-183 הוסר (IMP-349): הכפתורים של עריכת איש קשר בתחתית הטופס, לא בתיבת "פעולות" */
+
+/* S-197: מצב עכבר בחלון העריכה של משימה (I-040E.14) */
+.addmenu-btn{transition:background-color .12s,border-color .12s}
+.addmenu-btn:not([aria-expanded="true"]):hover{border-style:solid;background:color-mix(in srgb,var(--lc,var(--accent)) 12%,transparent)}
+.addmenu .addmenu-btn[aria-expanded="true"]{border-style:solid;background:color-mix(in srgb,var(--lc,var(--accent)) 20%,transparent)}
+.addmenu .addmenu-btn[aria-expanded="true"]:hover{background:color-mix(in srgb,var(--lc,var(--accent)) 30%,transparent)}
+.nadd-btn:hover,.nadd-btn:focus-visible{background:color-mix(in srgb,var(--lc) 65%,var(--ink));border-color:color-mix(in srgb,var(--lc) 65%,var(--ink))}
+.btn.ghost:hover{color:var(--ink);background:color-mix(in srgb,var(--muted) 10%,transparent)}
+/* IMP-224 (TSK-40, TSK-41, CNT-45, CNT-46): כפתור שנפתח לא זז – הטקסט בצד ימין והמסגרת באותו עובי, סגור ופתוח (בחירת היזם 24/11: "א – בצד ימין") */
+.fold>.foldbtn{border-width:2px}
+.accard>.foldbtn.fa,.ctcard>.foldbtn.fc,.tkcard .foldbtn.ft,.cfold .accard .foldbtn.fa{justify-content:space-between;padding:8px 14px;min-height:0}
+.accard>.foldbtn.fa .fcaret,.ctcard>.foldbtn.fc .fcaret,.tkcard .foldbtn.ft .fcaret,.cfold .accard .foldbtn.fa .fcaret{position:static;transform:none}
+.ctcard .rcbox .lhead{inset-inline-start:auto!important;inset-inline-end:40px!important}
+/* IMP-225: הענפים בשורת משימה תמיד בטור אחד, גם כשהפירוט פתוח מעליהם (שלא ישנו צורה) */
+li.item .row .brs{grid-template-columns:1fr}
+/* IMP-226 (EDT-77): שורת שמירה צמודה לתחתית */
+.editor .ebar{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;margin:16px -16px 0;padding:12px 16px;background:#f9fafb;border-top:1px solid #e5e7eb;box-shadow:0 -4px 12px rgba(0,0,0,.08);border-radius:0 0 12px 12px}
+.editor .ebar .btn.primary{min-width:140px;font-weight:700}
+/* IMP-228 (TAB-1 עד TAB-5): הרשימה תופסת לפחות גובה מסך, כדי שמעבר ללשונית קצרה לא יקפיץ את שורת הלשוניות */
+#view{min-height:100vh}
+/* IMP-229 (EDT-43): הטקסט שמתחת ל"פרטים קבועים" מופיע רק כשהשדה מלא – כשהוא ריק אותו טקסט כבר כתוב בתוך השדה */
+.lbody textarea:placeholder-shown+.lsub{display:none}
+/* IMP-230 (EDT-62): "✓ ענף הסתיים" / "↺ פתח ענף" באותו רוחב, כדי שלא יזוז כשלוחצים */
+.bredit .br-done{min-width:112px;justify-content:center}
+/* IMP-232 (BOX-3): משימה ברשימה ככרטיס – כמו הכרטיס במסך הראשון ובדוגמה של היזם */
+li.item.cardrow{border-inline-start:5px solid var(--sc,var(--accent));border-radius:10px;padding:10px 14px;gap:6px;box-shadow:none}
+li.item.cardrow.k-follow{--sc:var(--warn-line)}li.item.cardrow.k-rem{--sc:#7c5cc4}
+li.item.cardrow .ccat{font-size:12.5px;color:var(--muted);margin-bottom:2px}
+li.item.cardrow .thead{flex-wrap:nowrap;gap:10px}
+li.item.cardrow .thead .txt{font-size:16.5px;font-weight:700;flex:1;min-width:0;text-align:start}
+li.item.cardrow .thead .tnum{display:none}
+li.item.cardrow .thead .btag{margin-inline-start:auto;flex:0 0 auto}
+li.item.cardrow .meta .chip:not(.rep){display:none}
+li.item.cardrow .meta:not(:has(.histbtn,.rep)){display:none}
+li.item.cardrow .stages.compact,li.item.cardrow .brs,li.item.cardrow .links:not(:has(.lnk)){display:none}
+/* IMP-233 (TSK-12): הקישורים (🔗) חוזרים לכרטיס – גלויים ולחיצים בלי לפתוח את המשימה */
+li.item.cardrow .links:has(.lnk){margin-top:2px}
+li.item.cardrow .bnext{margin:2px 0}
+li.item.cardrow .cfoot{display:flex;align-items:center;gap:8px}
+li.item.cardrow .cfoot .blastl{flex:1;min-width:0;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li.item.cardrow .row .fold{float:none;width:auto;max-width:none;margin:0;flex-direction:row;gap:6px;flex:0 0 auto}
+li.item.cardrow .row .fold>.foldbtn{width:auto;padding:4px 12px;border-radius:999px;font-size:13px;border-width:1px;gap:8px}
+li.item.cardrow .cpanel{margin:4px 0 0}
+/* IMP-234 (BOX-3): הכרטיסים ברשימה ברשת – שניים בשורה, כמו במסך הראשון; מה שנפתח מ"פעולות" / "אנשי קשר" בתוך הכרטיס, מתחת לכפתור (בחירת היזם 24/11: "א") */
+#view section.group>ul:has(>li.cardrow){display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cmin,330px),1fr));gap:10px;align-items:start}
+#view section.group>ul:has(>li.cardrow)>li{margin:0}
+#view section.group>ul:has(>li.cardrow)>li:not(.cardrow){grid-column:1/-1}
+#view li.item.cardrow .meta .histbtn{white-space:normal;text-align:start}
+#view li.item.cardrow .cfoot{flex-wrap:wrap;}
+#view li.item.cardrow .cfoot .blastl{flex:1 1 100%;order:-1}
+#view li.item.cardrow .cfoot .bopen{margin-inline-start:auto}
+#view li.item.cardrow .cpanel .acts{flex-wrap:wrap;}
+#view li.item.cardrow .cpanel .acts>*{flex:1 1 120px}
+/* IMP-241 (BOX-31): בכרטיס – תיבת הכפתורים בשורות (לא בעמודה), כדי שהכפתורים לא יימתחו לגובה בטלפון */
+#view li.item.cardrow .cpanel .acts{display:flex;gap:8px;flex-direction:row;width:auto;margin:0}
+#view li.item.cardrow .cpanel .acts>:not(button){flex-basis:100%}
+.foldbtn.fl{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.foldbtn.fr{color:#5a4a8a;border-color:#9d8fd0}
+.foldbtn.fl[aria-expanded="true"]{background:color-mix(in srgb,var(--accent) 13%,var(--surface))}
+.foldbtn.fr[aria-expanded="true"]{background:color-mix(in srgb,#9d8fd0 22%,var(--surface))}
+.cpanel .lbox{border:2px solid var(--lc)}
+.cpanel .lbox .lhead{position:static!important;height:auto;padding:8px 10px;justify-content:flex-start}
+.cpanel .lbox.lkbox{background:color-mix(in srgb,var(--accent) 6%,var(--surface));--lc:color-mix(in srgb,var(--accent) 70%,transparent)}
+.cpanel .lbox.crbox{background:color-mix(in srgb,#9d8fd0 10%,var(--surface));--lc:#9d8fd0;border-top-width:2px}
+.cpanel .lbox .addmenu{position:relative}
+.cpanel .lbox .lempty{font-size:13px;color:var(--muted);padding:2px 8px}
+.cpanel .lkadd{flex-wrap:wrap}
+.cpanel .lkadd input,.cpanel .lkadd textarea.grow{flex:1 1 140px;min-width:0;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+/* IMP-237 (TSK-46): פח למחיקת קישור, בסוף השורה */
+.cpanel .lkbox .lrow{justify-content:space-between}
+.cpanel .lkbox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
+.cpanel .lkbox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
+body.fixmode a:not([href]){cursor:copy}
+/* IMP-240: X אדום לסגירה – רכיב אחד בכל מה שנפתח, בפינה השמאלית העליונה, בתוך הכרטיס (בחירת היזם 25/11: "עיגול אדום בתוך הכרטיס ולא מחוץ") */
+.xclose{position:absolute;top:8px;left:8px;z-index:6;width:28px;height:28px;min-width:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:15px;font-weight:400;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:none} /* IMP-354: X רגיל, אפור; אדום רק במעבר עכבר */
+.xclose:hover{background:color-mix(in srgb,var(--late) 12%,var(--surface));color:var(--late);border-color:var(--late)}
+.xclose:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xclose.xstatic{position:static;flex:0 0 auto}
+#view li.item.editing{position:relative;padding-top:44px}
+.cpanel,.cform,.cprep,.sfail,.ccard .accard,.ccard .tkcard{position:relative}
+.cpanel>.xclose{top:6px;left:6px}
+.cpanel:has(>.acts){padding-top:40px}
+.cform>.xclose{top:12px;left:12px}.cform:has(>.xclose)>.cf-head{padding-inline-end:40px;min-height:28px;align-items:center} /* IMP-350: ה-X בשורת הכותרת, לא בשורה ריקה משלו מעליה */
+.cprep:has(>.xclose),.sfail:has(>.xclose){padding-inline-end:44px}
+.ccard .accard>.xclose,.ccard .tkcard>.xclose{top:7px;left:8px}
+.ccard .accard:has(>.xclose)>.foldbtn .fcaret,.ccard .tkcard:has(>.xclose) .foldbtn.ft .fcaret{visibility:hidden}
+.ccard .tkcard:has(>.xclose)>.addmenu{inset-inline-start:8px}
+/* IMP-242 (BOX-43, CNT-47): "＋ הוסף" לא יושב על הכותרת "📋 משימות" – מקום שמור לו מימין */
+.ccard .tkcard>.foldbtn.ft{padding-inline-start:94px!important;padding-inline-end:42px!important;white-space:nowrap;font-size:13px}
+/* WIN-8: "לשמור?" – נפתח ליד ה-X כשיש שינויים שלא נשמרו */
+.xask{position:absolute;top:42px;left:8px;z-index:30;background:var(--surface);border:2px solid #c62828;border-radius:12px;padding:10px 12px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:calc(100% - 16px)}
+.xask .xq{font-weight:700;margin-bottom:8px}
+.xask .xbtns{display:flex;flex-wrap:wrap;gap:6px}
+/* IMP-239 (TSK-48, BOX-48, TSK-49): כפתור "📎 קבצים" – באותו גודל ועיצוב כמו ארבעת הכפתורים; ריבוע הקבצים כמו ריבוע הקישורים */
+.foldbtn.ff{color:#2e6f62;border-color:#6fb3a3}
+.foldbtn.ff[aria-expanded="true"]{background:color-mix(in srgb,#6fb3a3 20%,var(--surface))}
+.cpanel .lbox.fibox{background:color-mix(in srgb,#6fb3a3 9%,var(--surface));--lc:#6fb3a3}
+.cpanel .fibox .lrow{justify-content:space-between}
+.cpanel .fibox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
+.cpanel .fibox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
+.cpanel .fibox .fsz{color:var(--muted);font-weight:400;font-size:12px}
+/* IMP-350 (8): שם קובץ ארוך נשבר בתוך תיבה משלו, והגודל עובר לשורה הבאה ולא עולה על השם */
+.cpanel .fibox .lnk>bdi{display:inline-block;max-width:100%;vertical-align:top;overflow-wrap:anywhere}
+.cpanel .fibox .fsz{white-space:nowrap}
+/* IMP-238 (TSK-47): פח לניתוק משימה קשורה – כמו הפח בקישורים (אחידות) */
+.cpanel .crbox .rel-go{flex:1;text-align:start}
+.cpanel .crbox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;margin-inline-start:auto}
+.cpanel .crbox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
+/* IMP-243 (HDR-38): ההודעה בתחתית (עם "בטל") תמיד מעל הכרטיסים – כפתורי כרטיס לא מכסים אותה */
+.toast{z-index:60}
+/* IMP-245 (WIN-9): חלון קובץ בתוך הכלי */
+.fview{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.fview .fvbox{position:relative;background:var(--surface);border-radius:14px;width:min(960px,100%);height:min(90vh,100%);display:flex;flex-direction:column;gap:8px;padding:12px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.fview .fvhead{display:flex;align-items:center;gap:10px;padding-inline-start:40px;font-weight:700}
+.fview .fvname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fview .fvbody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:10px;overflow:auto}
+.fview .fvbody iframe{width:100%;height:100%;border:0}
+.fview .fvbody img,.fview .fvbody video{max-width:100%;max-height:100%}
+.fview .fvbody pre{align-self:stretch;margin:0;padding:12px;white-space:pre-wrap;overflow:auto;width:100%}
+.fview .small-hint{margin:0}
+.cpanel .fibox .fdown{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
+
+/* IMP-248 (BOX-50): במשימה פתוחה – חמשת הכפתורים כמו בכרטיס (עותק של כללי הכרטיס, IMP-235, IMP-244, IMP-246)  · חדש-1: אוחדו כללים כפולים, והוסרו הצהרות ש-IMP-263 דורס */
+#view li.item.editing .row .efold{float:none;width:auto;max-width:none;margin:10px 0 8px;clear:both;flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:stretch;flex-direction:row;gap:3px;padding:0 4px} /* IMP-352: לשוניות בשורה אחת כמו בחלון הכרטיס (במקום רשת כפתורים) */
+#view li.item.editing .row .efold>.foldbtn{width:100%;min-width:0;justify-content:space-between;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;border-width:1px;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view li.item.editing .efold .cpanel{margin:4px 0 0}
+#view li.item.editing .efold .cpanel .acts{display:flex;flex-wrap:wrap;gap:8px;flex-direction:row;width:auto;margin:0}
+#view li.item.editing .efold .cpanel .acts>*{flex:1 1 120px}
+#view li.item.editing .efold .cpanel .acts>:not(button){flex-basis:100%}
+#view li.item.editing .row .efold>.cbox{grid-column:1/-1;display:block;border:2px solid var(--cbc,var(--accent));border-radius:12px;overflow:hidden;padding:0;background:var(--surface);--cth:auto}
+#view li.item.editing .row .efold>.cbox.ctcard{--cbc:#2e7d4f}
+#view li.item.editing .row .efold>.cbox.rlcard{--cbc:#9d8fd0}
+#view li.item.editing .row .efold>.cbox.ficard{--cbc:#2a8a8a}
+#view li.item.editing .row .efold>.cbox>.foldbtn{width:100%;margin:0;border:0!important;border-radius:0!important;padding-inline:44px 14px!important;min-height:38px!important}
+#view li.item.editing .row .efold>.cbox>.foldbtn .fcaret{visibility:hidden}
+#view li.item.editing .row .efold>.cbox>.cpanel{margin:0;padding:8px}
+#view li.item.editing .row .efold>.cbox>.cpanel:has(>.acts){padding-top:8px}
+#view li.item.editing .row .efold>.cbox>.cpanel .lbox{border-width:0!important}
+#view li.item.editing .row .efold>.cbox>.xclose{top:5px;left:8px}
+#view li.item.editing .row .efold>.cbox>.cpanel>.acts{border:0;box-shadow:none;padding:0;background:none}
+#view li.item.editing .row .efold .foldbtn.fc{--cbc:#2e7d4f}
+#view li.item.editing .row .efold .foldbtn.fr{--cbc:#9d8fd0}
+#view li.item.editing .row .efold .foldbtn.ff{--cbc:#2a8a8a}
+#view li.item.editing .row .efold>.ftab{position:relative;z-index:2;min-width:0;--ctb:color-mix(in srgb,var(--cbc,var(--accent)) 13%,var(--surface))}
+#view li.item.editing .row .efold>.ftab:has(>.foldbtn.fc){--cbc:#2e7d4f}
+#view li.item.editing .row .efold>.ftab:has(>.foldbtn.fr){--cbc:#9d8fd0}
+#view li.item.editing .row .efold>.ftab:has(>.foldbtn.ff){--cbc:#2a8a8a}
+#view li.item.editing .row .efold>.ftab>.foldbtn{width:100%;min-width:0;justify-content:space-between;padding:5px 12px;padding-inline-end:12px;/* IMP-348: אין X */font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--ctb)!important}
+#view li.item.editing .row .efold>.ftab>.xclose{top:4px;left:8px;width:24px;height:24px;font-size:13px}
+#view li.item.editing .efold .ctside.ed{float:none;width:auto;max-width:none;margin:0}
+#view li.item.editing .efold .cpanel .lbox .lhead .lttl{display:none} /* הכותרת כבר על הכפתור (I-040E.12) */
+
+/* IMP-250 (EDT-78) */
+.nt-drow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:13px}.nt-drow label{font-weight:700}.nt-drow .nt-date{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}.nt-drow .nt-was{color:var(--muted)}
+
+/* IMP-251 (HDR-38): הודעה ליד הכפתור שנלחץ – בועה כהה עם חץ (I-040E.17; בחירת היזם 30/11: "א – בועה מתחת לכפתור") */
+#toast.near{inset:auto;bottom:auto;padding:0;display:block;width:max-content;max-width:min(320px,calc(100vw - 16px));z-index:90}
+#toast.near>div{position:relative;font-size:14px;padding:6px 6px 6px 12px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#toast.near>div::before{content:"";position:absolute;left:var(--ax,16px);top:-6px;width:12px;height:12px;background:var(--ink);transform:rotate(45deg)}
+#toast.near.up>div::before{top:auto;bottom:-6px}
+#toast.near .btn{padding:2px 10px}

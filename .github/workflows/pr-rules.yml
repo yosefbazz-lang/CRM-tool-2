@@ -1,0 +1,36 @@
+name: כללי PR
+# AGENTS.md 5ב: שינוי שנוגע במה שרואים (קבצי src/ של עיצוב, מסכים או תבנית) – רק עם צילומי לפני ואחרי בתיאור ה-PR.
+# בדיקה מכנית, ולא כלל כתוב: בלי שתי תמונות (אחת אחרי המילה "לפני" ואחת אחרי המילה "אחרי") – הבדיקה אדומה, ואין מיזוג.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    name: צילומי לפני ואחרי
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: שינוי במראה – יש צילומי לפני ואחרי בתיאור
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ui=$(git diff --name-only "$BASE" "$HEAD_SHA" -- 'src/*.css' 'src/template.html' 'src/js/04-contacts.js' 'src/js/05-task-boxes.js' 'src/js/06-task-card.js' 'src/js/07-task-editor.js' 'src/js/08-screens.js' 'src/js/09-command.js' 'src/js/12-fixmode.js' 'tests/baseline/*')
+          if [ -z "$ui" ]; then echo "השינוי לא נוגע בקבצי המראה – אין צורך בצילומים"; exit 0; fi
+          echo "קבצי מראה שהשתנו:"; echo "$ui"
+          python3 - <<'PY'
+          import os,re,sys
+          b=os.environ.get('BODY') or ''
+          img=r'(!\[[^\]]*\]\([^)]+\)|<img\s[^>]*src=|https://github\.com/user-attachments/assets/\S+|\S+\.(png|jpe?g|gif|webp)\b)'
+          i=b.find('לפני'); j=b.find('אחרי')
+          ok_before = i>=0 and re.search(img,b[i:]) is not None
+          ok_after = j>=0 and re.search(img,b[j:]) is not None
+          if ok_before and ok_after: print('✓ יש צילומי לפני ואחרי בתיאור ה-PR'); sys.exit(0)
+          print('::error::השינוי נוגע במראה, ובתיאור ה-PR אין צילום אחרי המילה "לפני" וצילום אחרי המילה "אחרי" (AGENTS.md 5ב). מוסיפים לתיאור, והבדיקה רצה שוב.')
+          sys.exit(1)
+          PY

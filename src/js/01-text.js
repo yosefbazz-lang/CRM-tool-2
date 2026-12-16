@@ -1,0 +1,30 @@
+/* ---------- text matching ---------- */
+const norm=s=>(s||'').toLowerCase().replace(/["'״׳`]/g,'').replace(/\s+/g,' ').trim();
+const taskMatch=(t,q,n)=>(/^\d+$/.test(n)&&String(t.num)===n)||norm(t.text+' '+(t.list||'')+' '+(t.notes||'')+' '+(t.details||'')+' '+(t.branches||[]).map(b=>[b.title,b.for,b.wait,b.missing,...(b.log||[])].join(' ')).join(' ')).includes(q);
+const TITLES=new Set(['עוד','דר','רב','הרב','מר','גב','פרופ','רו״ח','רוח']);
+const digits=x=>(x||'').replace(/\D/g,'');
+/* S-146: טלפונים ודוא"ל נוספים – phone/email נשארים ראשיים; הנוספים ב-phones/emails: [{v,label}] */
+const CLABELS=['כללי','נייד','משרד','אחר'];
+const xList=a=>Array.isArray(a)?a.filter(x=>x&&String(x.v||'').trim()):[];
+const allPhones=c=>[c.phone?{v:c.phone,label:''}:null,...xList(c.phones)].filter(Boolean);
+const allEmails=c=>[c.email?{v:c.email,label:''}:null,...xList(c.emails)].filter(Boolean);
+/* IMP-316: strict (טופס איש קשר) – אותו שם חוסם רק כשגם החברה והמחלקה זהות; טלפון/דוא"ל זהה – findSoftDup (אזהרה, לחיצה שנייה שומרת) */
+function findDupContact(d,exceptId,strict){
+  const n=norm(d.name);
+  if(strict){const k=x=>norm(x||''); return n&&contacts.find(c=>c.id!==exceptId&&norm(c.name)===n&&k(c.company)===k(d.company)&&k(c.department)===k(d.department))||null}
+  const phs=allPhones(d).map(x=>digits(x.v)).filter(x=>x.length>=4), ems=allEmails(d).map(x=>String(x.v).trim().toLowerCase()).filter(Boolean);
+  return contacts.find(c=>c.id!==exceptId&&((n&&norm(c.name)===n)||allPhones(c).some(x=>phs.includes(digits(x.v)))||allEmails(c).some(x=>ems.includes(String(x.v).trim().toLowerCase()))))||null;
+}
+/* IMP-320: פוקוס לכפתור אחרי ציור מחדש (היה כתוב שלוש פעמים) */
+function focusSoon(sel){setTimeout(()=>{const b=document.querySelector(sel);b&&b.focus()},0)}
+function findSoftDup(d,exceptId){
+  const phs=allPhones(d).map(x=>digits(x.v)).filter(x=>x.length>=4), ems=allEmails(d).map(x=>String(x.v).trim().toLowerCase()).filter(Boolean);
+  return contacts.find(c=>c.id!==exceptId&&(allPhones(c).some(x=>phs.includes(digits(x.v)))||allEmails(c).some(x=>ems.includes(String(x.v).trim().toLowerCase()))))||null;
+}
+function contactsFor(t){
+  const hay=norm(t.text+' '+(t.list||''));
+  const ids=t.contact_ids||[];
+  /* S-94: רק אנשי קשר שהיזם שייך. בלי זיהוי לפי הטקסט (כאל = שתי מחלקות) */
+  return contacts.filter(c=>ids.includes(c.id));
+}
+
