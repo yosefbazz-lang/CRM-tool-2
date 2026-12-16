@@ -2414,7 +2414,9 @@ async def main(path):
       if(x1<=x0||y1<=y0) return 'הרשימה מחוץ למסך';
       const st=document.createElement('style'); st.textContent='*{pointer-events:auto!important}'; document.head.append(st);
       const bad=[]; for(let i=0;i<=6;i++) for(let j=0;j<=6;j++){const e=document.elementFromPoint(x0+(x1-x0)*i/6,y0+(y1-y0)*j/6); if(!e||!p.contains(e)) bad.push(e?(e.tagName+'.'+String(e.className||'')+' '+String(e.textContent||'').trim().slice(0,20)):'כלום')}
-      st.remove(); return bad.length?'מכוסה ב-'+bad.length+' נקודות: '+[...new Set(bad)].slice(0,3).join(' | '):''}"""
+      const chain=n=>{const o=[];for(let x=n;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.zIndex!=='auto'||c.position==='fixed'||c.position==='sticky'||c.transform!=='none'||c.contain!=='none'||c.isolation==='isolate')o.push(x.tagName+'.'+String(x.className||'').trim().split(/\s+/).slice(0,2).join('.')+'['+c.position+' z'+c.zIndex+']')}return o.slice(0,5).join('<')};
+      let why=''; if(bad.length){for(let i=0;i<=6&&!why;i++)for(let j=0;j<=6&&!why;j++){const x=x0+(x1-x0)*i/6,y=y0+(y1-y0)*j/6,e=document.elementFromPoint(x,y);if(e&&!p.contains(e))why=' @'+Math.round(x)+','+Math.round(y)+' רשימה '+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+'x'+Math.round(r.height)+' מסך '+innerWidth+'x'+innerHeight+' | מעל: '+chain(e)+' | הרשימה: '+chain(p)}}
+      st.remove(); return bad.length?'מכוסה ב-'+bad.length+' נקודות: '+[...new Set(bad)].slice(0,3).join(' | ')+why:''}"""
     try:
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
