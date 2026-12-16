@@ -30,4 +30,9 @@ function contactsFor(t){
 /* חדש-1 (BOX-63, היזם 16/12/2026: "...יצרתי איש קשר חדש ואז צירפתי, למרות זאת כשאני נכנס לאיש הקשר לא מופיע משימה קשורה"):
    המשימות של איש קשר – גם משימה שבה הוא רק "מול מי" (vs_id), לא רק ברשימת אנשי הקשר שלה (contact_ids). קריאה בלבד: הנתונים והקישורים לא משתנים */
 function taskOfContact(t,c){return !!c&&((t.contact_ids||[]).includes(c.id)||t.vs_id===c.id)}
+/* IMP-358 (HDR-4, היזם 16/12: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש מוצא גם משימות של איש קשר שמתאים לחיפוש.
+   אותה התאמה לאיש קשר כמו ברשימת התוצאות, ואותה בדיקה בשדה היצירה וברשימה של "N משימות" – כדי שהמספר והרשימה יהיו זהים */
+const contactMatch=(c,q)=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q);
+function taskHit(q,n){const ids=new Set(q?contacts.filter(c=>contactMatch(c,q)).map(c=>c.id):[]);
+  return t=>taskMatch(t,q,n)||(ids.size>0&&((t.contact_ids||[]).some(i=>ids.has(i))||ids.has(t.vs_id)))}
 
