@@ -1034,3 +1034,12 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 .cform.flab .two>div,.cform.flab .two.three>div{flex:1 1 max(200px,calc(50% - 6px))}
 .cform.flab .two>div:has(>#c-company){flex-basis:100%}
 .cform.flab .two>div:has(>#c-kind){flex-basis:max(290px,calc(50% - 6px))} /* שתי האפשרויות של "סוג" נכנסות כולן; צר מזה – שורה משלו */
+
+/* חדש-3 (CNT-2): רשימת המשימות בכרטיס איש קשר – כמו רשימת התוצאות של שדה היצירה / החיפוש (BOX-15) */
+.cside .ctlist{display:flex;flex-direction:column;margin-top:6px;max-height:min(50vh,320px);overflow:auto}
+.cside .ctlist .ritem{font:inherit;font-size:14px;text-align:start;background:none;border:0;border-top:1px dashed var(--line);padding:6px 0;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.cside .ctlist .ritem:hover{color:var(--accent);text-decoration:underline}
+.cside .ctlist .ritem:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* חדש-4: רשימה נפתחת צפה מעל כל החלון (floatPop), עם רקע אטום */
+.fdd .fdd-pop.pop-float{position:fixed;inset:auto;z-index:80;box-sizing:border-box;max-width:calc(100vw - 16px)}
+.addpop.pop-float{z-index:80}
