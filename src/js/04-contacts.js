@@ -74,7 +74,7 @@ async function createForContact(c,txt){
     id=>{newTaskFor=null; newTaskDone=null; openNewTask(id,'נוצרה #'+num+', מקושרת ל'+c.name+'. אפשר לערוך עכשיו.')});
 }
 function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null}={}){
-  const related=open().filter(t=>taskOfContact(t,c)); /* חדש-1: גם "מול מי" */
+  const related=open().filter(t=>taskOfContact(t,c)); /* IMP-358: גם "מול מי" */
   const details=[
     ...allPhones(c).map(x=>field('📞 טלפון',x.v,x.label?el('span',{class:'xlbl'},'('+x.label+')'):null)),
     ...allEmails(c).map(x=>{const f=field('✉️ דוא"ל',x.v,el('a',{class:'btn primary small',href:gmail(x.v,subject),target:'_blank',rel:'noopener'},'כתוב מייל ב-Gmail'));if(x.label){const b=f.lastChild;f.insertBefore(el('span',{class:'xlbl'},'('+x.label+')'),b)}return f}),
@@ -97,7 +97,7 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
   const n=related.length;
   const side=el('div',{class:'cside'},
     n?el('button',{class:'tlink ctasks',type:'button','aria-label':'הצג את המשימות הפתוחות של '+c.name,onclick:()=>openPeople(c)},n===1?'משימה אחת':n+' משימות'):el('span',{class:'cnone'},'אין משימות'),
-    /* חדש-3 (CNT-2, היזם 16/12/2026: "זה רק כותב את מס' המשימות ללא הנושא שלהם... זה צריך להיות כמו [HDR-4]"): מתחת ל"N משימות" – כל משימה
+    /* IMP-358 (CNT-2, היזם 16/12/2026: "זה רק כותב את מס' המשימות ללא הנושא שלהם... זה צריך להיות כמו [HDR-4]"): מתחת ל"N משימות" – כל משימה
        במספר ובנושא שלה, כמו רשימת התוצאות של שדה היצירה / החיפוש (BOX-15). לחיצה עוברת למשימה. רשימה ארוכה נגללת בתוך התיבה */
     n?el('div',{class:'ctlist',role:'list','aria-label':'המשימות הפתוחות של '+c.name},
       ...related.map(t=>el('button',{class:'ritem',type:'button',role:'listitem',onclick:()=>goTask(t)},(t.num?'#'+t.num+' ':'')+(t.text||'')))):null);

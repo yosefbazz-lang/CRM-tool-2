@@ -109,6 +109,7 @@ li.done .check{background:var(--ok);border-color:var(--ok)}
 .cbox .lnbtn:hover{text-decoration:underline;color:var(--accent)}
 .cbox .lnbtn[aria-expanded="true"]{color:var(--accent)}
 .ctside{position:relative;z-index:1}
+.ctside:has(.pop-float){z-index:80} /* IMP-358: כשרשימה נפתחת בתוך ריבוע אנשי הקשר – הריבוע עולה מעל מה שאחריו, כדי ששדה אחר לא יצויר מעל הרשימה */
 .ctside .addpop{inset-inline-start:auto;inset-inline-end:0;max-width:calc(100vw - 40px)}
 li.item .row .fold{float:left;clear:left;width:300px;max-width:46%;margin:0 12px 8px 0;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
 li.item .row .fold .acts,li.item .row .foldpanel .acts{float:none;margin:0}
@@ -943,8 +944,10 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 @media (max-width:899px){
   #view .csplit{grid-template-columns:1fr}
   #view .cpane{display:none}
-  #view .csplit.open .cpane{display:block;position:fixed;inset:0;z-index:60;max-height:none;background:var(--bg);padding:52px 10px 24px;overflow:auto}
-  #view .csplit.open .cpane>.xclose{display:flex;position:fixed;top:10px;left:10px;z-index:61}
+  #view .csplit.open .cpane{display:grid;grid-template-columns:minmax(0,720px);justify-content:center;align-content:start;position:fixed;inset:0;z-index:60;max-height:none;background:var(--bg);padding:16px 10px 24px;overflow:auto} /* IMP-358: הכרטיס עד 720 ובאמצע */
+  #view .csplit.open .cpane>.xclose{display:flex;grid-area:1/1;justify-self:end;align-self:start;position:sticky;top:8px;margin:8px;z-index:2} /* IMP-358: ה-✕ בפינה של הכרטיס, בתוכו, וגלוי בגלילה */
+  #view .csplit.open .cpane>.ccard{grid-area:1/1;min-width:0}
+  #view .csplit.open .cpane>.ccard .chead{padding-inline-end:40px}
   #view .cpane>.ccard.cfgrid{grid-template-columns:1fr}
 }
 /* IMP-340 (BOX-63, TSK-61): משימה ברשימה – אריח קטן; לחיצה פותחת חלון עם הכרטיס המלא (בחירת היזם 13/12: "את 1 עבור משימות") */
@@ -1035,12 +1038,12 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 .cform.flab .two>div:has(>#c-company){flex-basis:100%}
 .cform.flab .two>div:has(>#c-kind){flex-basis:max(290px,calc(50% - 6px))} /* שתי האפשרויות של "סוג" נכנסות כולן; צר מזה – שורה משלו */
 
-/* חדש-3 (CNT-2): רשימת המשימות בכרטיס איש קשר – כמו רשימת התוצאות של שדה היצירה / החיפוש (BOX-15) */
+/* IMP-358 (CNT-2): רשימת המשימות בכרטיס איש קשר – כמו רשימת התוצאות של שדה היצירה / החיפוש (BOX-15) */
 .cside .ctlist{display:flex;flex-direction:column;margin-top:6px;max-height:min(50vh,320px);overflow:auto}
 .cside .ctlist .ritem{font:inherit;font-size:14px;text-align:start;background:none;border:0;border-top:1px dashed var(--line);padding:6px 0;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
 .cside .ctlist .ritem:hover{color:var(--accent);text-decoration:underline}
 .cside .ctlist .ritem:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-/* חדש-4: רשימה נפתחת צפה מעל כל החלון (floatPop), עם רקע אטום */
+/* IMP-358: רשימה נפתחת צפה מעל כל החלון (floatPop), עם רקע אטום */
 .fdd .fdd-pop.pop-float{position:fixed;inset:auto;z-index:80;box-sizing:border-box;max-width:calc(100vw - 16px)}
 .addpop.pop-float{z-index:80}
 /* IMP-358 (BOX-61, BOX-62, CNT-65; היזם 16/12/2026, מחשב צר: "מרוח בלי הגיון ... הX של הסגירה לא נמצא בתוך הכרטיס"):
@@ -1049,10 +1052,6 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 @media (max-width:899px){
   #view .clistc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:6px}
   #view .clistc>:not(.crow){grid-column:1/-1}
-  #view .csplit.open .cpane{display:grid;grid-template-columns:minmax(0,720px);justify-content:center;align-content:start;padding:16px 10px 24px}
-  #view .csplit.open .cpane>.xclose{grid-area:1/1;justify-self:end;align-self:start;position:sticky;top:8px;left:auto;margin:8px;z-index:2}
-  #view .csplit.open .cpane>.ccard{grid-area:1/1;min-width:0}
-  #view .csplit.open .cpane>.ccard .chead{padding-inline-end:40px}
 }
 #view .cfold .accard .acts{justify-content:flex-start}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}

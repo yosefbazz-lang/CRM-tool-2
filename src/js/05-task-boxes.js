@@ -23,7 +23,7 @@ function goTask(x){
   tab=x.status==='done'?'done':(x.status==='inbox'?'inbox':'all');showLater=true;render();
   setTimeout(()=>{const e=document.getElementById('task-'+x.id);if(e){e.scrollIntoView({behavior:'smooth',block:e.classList.contains('editing')?'start':'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}},50);
 }
-/* חדש-4 (היזם 16/12/2026: "יש טקסט מתחת הרשימה הנפתחת"): רשימה נפתחת שנמצאת בתוך תיבה עם שכבה משלה (למשל ריבוע אנשי הקשר בחלון העריכה,
+/* IMP-358 (היזם 16/12/2026: "יש טקסט מתחת הרשימה הנפתחת"): רשימה נפתחת שנמצאת בתוך תיבה עם שכבה משלה (למשל ריבוע אנשי הקשר בחלון העריכה,
    z-index 1) לא יכלה לעלות מעל השדות שאחריה, ושמות השדות וסימני ⓘ נראו דרכה. עכשיו כל רשימה נפתחת צפה מעל כל החלון (position:fixed),
    צמודה לכפתור שלה, וזזה איתו בגלילה. בכרטיס ברשימה (.tarea) – כמו קודם (IMP-315) */
 function floatPop(pop,anchor,{match=false}={}){
@@ -37,6 +37,7 @@ function floatPop(pop,anchor,{match=false}={}){
     let y=r.bottom+4; if(y+h>innerHeight-8&&r.top-h-4>8) y=r.top-h-4;
     pop.style.left=x+'px'; pop.style.top=y+'px'};
   place(); addEventListener('scroll',place,true); addEventListener('resize',place);
+  if(window.ResizeObserver) new ResizeObserver(()=>{if(pop.isConnected) place()}).observe(pop); /* IMP-358: הרשימה גדלה (למשל "שייך איש קשר קיים") – המיקום מחושב מחדש */
 }
 /* S-132: שורה קומפקטית לקשורות / אנשי קשר – תגיות צבעוניות וכפתור "＋ הוסף ▾" עם תפריט וחיפוש קטן */
 let addPopClose=null;
@@ -48,7 +49,7 @@ function addMenu(btnClass,items){
   const open=(content)=>{close(); addPopClose&&addPopClose(); pop=el('div',{class:'addpop'},...content); wrap.append(pop); if(abtn)abtn.setAttribute('aria-expanded','true'); addPopClose=close; place()};
   /* IMP-315 (EDT-73 ועוד): בכרטיס ברשימה התוכן של הלשונית באזור בגובה קבוע (.tarea, גלילה) – הרשימה הנפתחת נחתכה ונראתה כריבוע ריק.
      עכשיו היא צפה מעל הכרטיס (position:fixed) מתחת לכפתור, ונסגרת בגלילה. היזם 10/12/2026: "לא מופיע כיתוב נפתח ריבוע חלק" */
-  const place=()=>{ if(!pop) return; if(!wrap.closest('.tarea')){floatPop(pop,abtn||wrap);return} /* חדש-4 */ const r=(abtn||wrap).getBoundingClientRect(); pop.classList.add('addpop-float');
+  const place=()=>{ if(!pop) return; if(!wrap.closest('.tarea')){floatPop(pop,abtn||wrap);return} /* IMP-358 */ const r=(abtn||wrap).getBoundingClientRect(); pop.classList.add('addpop-float');
     const w=pop.offsetWidth, h=pop.offsetHeight; let x=r.right-w; let xr=innerWidth-8; /* IMP-340: בחלון המשימה (z-index 55) לשונית "מצב תיקון" בקצה הימני (z-index 60) הסתירה את הרשימה – מרחיקים ממנה */ const ff=pop.closest('.twin')&&document.getElementById('fix-float'); if(ff){const f=ff.getBoundingClientRect(); if(f.width) xr=Math.min(xr,f.left-4)} x=Math.max(8,Math.min(x,xr-w)); let y=r.bottom+4; if(y+h>innerHeight-8&&r.top-h-4>8) y=r.top-h-4;
     pop.style.left=x+'px'; pop.style.top=y+'px';
     const onScroll=e=>{if(pop&&!pop.contains(e.target)){close();removeEventListener('scroll',onScroll,true)}}; addEventListener('scroll',onScroll,true)};
@@ -57,7 +58,7 @@ function addMenu(btnClass,items){
     const inp=el('input',{id,placeholder,autocomplete:'off'}); const res=el('div',{class:'addpop-res'});
     const draw=()=>{const q=norm(inp.value); const L=list().filter(x=>!q||norm(x.label).includes(q)).slice(0,8);
       res.replaceChildren(...(L.length?L.map(x=>el('button',{type:'button',class:'addpop-item',disabled:x.done||null,onclick:()=>{close();pick(x.id)}},x.label,x.done?el('span',{class:'addpop-done'},' ✓ מקושר'):null)):[el('div',{class:'small-hint'},'לא נמצא')]))};
-    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* חדש-4: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=res.querySelector('button:not([disabled])');b&&b.click()}});
+    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=res.querySelector('button:not([disabled])');b&&b.click()}});
     open([inp,res]); draw(); place(); setTimeout(()=>inp.focus({preventScroll:true}),0);
   };
   abtn=el('button',{type:'button',class:'addmenu-btn '+btnClass,'aria-haspopup':'true','aria-expanded':'false',onclick:()=>pop?close():menu()},'＋ הוסף ▾'); wrap.append(abtn);

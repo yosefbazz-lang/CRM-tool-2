@@ -158,7 +158,7 @@ function contactsEditor(t,opts={}){
         const ref=db?Store.doc('contacts'):null; const id=ref?ref.id:'local'+Date.now();
         if(!contacts.some(c=>c.id===id)) contacts.push({id,...data});
         ids.push(id); adding=false; draw(); toast('איש הקשר נוסף ושויך.'+(L?'':' לחץ "שמור" כדי לשמור את המשימה.'));
-        /* חדש-2 (BOX-63, 16/12/2026): הכפתור "צור ושייך" נעלם בציור, והסמן נפל מחוץ לחלון. אז השמירה של איש הקשר החדש (ref.set) ציירה את המסך מחדש,
+        /* IMP-358 (BOX-63, 16/12/2026): הכפתור "צור ושייך" נעלם בציור, והסמן נפל מחוץ לחלון. אז השמירה של איש הקשר החדש (ref.set) ציירה את המסך מחדש,
            וחלון העריכה נבנה מחדש מהמשימה השמורה – איש הקשר החדש ירד מהמשימה לפני "שמור" (וגם שינויים אחרים שלא נשמרו). הסמן עובר לשורה של איש הקשר החדש, בתוך החלון */
         {const b=wrap.querySelector('.lnbtn[data-cid="'+CSS.escape(id)+'"]'); if(b) b.focus({preventScroll:true})}
         if(ref){try{await ref.set(data);persist()}catch(e){const k=contacts.findIndex(c=>c.id===id);if(k>=0)contacts.splice(k,1);const j=ids.indexOf(id);if(j>=0)ids.splice(j,1);draw();showBanner('איש הקשר לא נשמר. נסה שוב.')}}
@@ -212,7 +212,7 @@ function forPicker(ctEd){
       O.length?el('div',{class:'fdd-h'},'שאר אנשי הקשר · בחירה תסמן "עבורו אני מטפל"'):null,
       ...O.map(c=>opt(false,c.name,()=>{const i0=box.querySelector('.fdd-q');i0&&i0.focus({preventScroll:true});pend.add(c.id); if(!ctEd.hasId(c.id)) ctEd.toggleId(c.id); else draw()})),
       (q&&!L.length&&!O.length)?el('div',{class:'fdd-e'},'לא נמצא. איש קשר חדש – דרך "👤 אנשי קשר" במשימה.'):null);
-    const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* חדש-4 */
+    const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
@@ -276,7 +276,7 @@ function brForPicker(b,mk){
       cl.length?el('div',{class:'fdd-h'},'מטפל עבורם'):null, ...cl.map(c=>opt(isOn(c),c.name,()=>pick(c))),
       ot.length?el('div',{class:'fdd-h'},'שאר אנשי הקשר · בחירה תסמן "עבורו אני מטפל"'):null, ...ot.map(c=>opt(false,c.name,()=>pick(c))),
       (q&&!cl.length&&!ot.length)?el('div',{class:'fdd-e'},'לא נמצא. איש קשר חדש – דרך "👤 אנשי קשר" במשימה.'):null);
-    const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* חדש-4 */
+    const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()}});

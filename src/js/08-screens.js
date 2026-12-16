@@ -275,7 +275,7 @@ function renderMain(){
        משמאל הכרטיס המלא של איש הקשר שנבחר (אותו כרטיס, עם "⚡ פעולות" ו"📋 משימות"). בטלפון – הרשימה בלבד, ולחיצה פותחת את הכרטיס במגירה על כל המסך עם X */
     if(cs.length){
       const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||cs[0];
-      const nOpen=c=>open().filter(t=>taskOfContact(t,c)).length; /* חדש-1 */
+      const nOpen=c=>open().filter(t=>taskOfContact(t,c)).length; /* IMP-358 */
       const row=c=>{const sub=(c.org?[c.role]:[c.role,c.department]).filter(Boolean).join(' · '), n=nOpen(c);
         return el('button',{class:'crow',type:'button',id:'crow-'+c.id,'aria-current':String(c===sel),'aria-label':'פרטי '+c.name,
           onclick:()=>{cSel=c.id;cDrawer=true;if(editContact&&editContact!=='new'&&editContact!==c.id)editContact=null;render()}},
