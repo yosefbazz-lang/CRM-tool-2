@@ -2624,6 +2624,35 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T121 קרס:',str(e)[:400]); res['T121 בלי רוחב מוגזם: שורות אנשי קשר, כרטיס איש קשר וכפתורים, בכל ששת הרוחבים']=False
+    # T122 (BOX-1, היזם 17/12/2026: "אין צורך בזה ובכפתור השייך לזה... כל מה חדש/מעקב שינויים שייך לצוות בלבד"): בכלי אין שום תצוגה של שינויים בין גרסאות.
+    # בלי תיבת "בגרסה N השתנו" ובלי "כבה סימון", בלי מסגרות מקווקוות ותגי שיפור על רכיבים, ובלי הטקסטים האלה בשום מקום בדף. גם כשלא כובה סימון קודם (אחסון נקי),
+    # בדף הבית, ב"כל הפתוחות", באנשי קשר ובחלון העריכה, ברוחב מחשב ובטלפון.
+    NOCHG=r"""()=>{const out=[]; const vis=e=>{const s=getComputedStyle(e);const q=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&q.width>0&&q.height>0};
+      if(document.getElementById('chg-banner')) out.push('יש תיבת chg-banner'+(vis(document.getElementById('chg-banner'))?' (מוצגת)':''));
+      const n=document.querySelectorAll('.cid-chg').length; if(n) out.push(n+' רכיבים עם מסגרת שינוי');
+      const g=[...document.querySelectorAll('.chgtag,#chg-layer *')].filter(vis).length; if(g) out.push(g+' תגי שיפור על רכיבים');
+      const tx=document.body.innerText||''; if(/השתנו \(לחיצה/.test(tx)) out.push('הטקסט "השתנו (לחיצה מובילה לרכיב)"'); if(/כבה סימון/.test(tx)) out.push('כפתור "כבה סימון"');
+      return out.join(' | ')}"""
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                async def ck(nm):
+                    await pg.wait_for_timeout(150); v=await pg.evaluate(NOCHG); r[f'{w} {nm}{(" – "+v) if v else ""}']=not v
+                    if v: await failshot(pg,f'T122_{w}_{len(r)}')
+                await ck('דף הבית')
+                await tab(pg,'כל הפתוחות'); await ck('כל הפתוחות')
+                await tab(pg,'אנשי קשר'); await csel(pg,'c2'); await ck('אנשי קשר')
+                await tab(pg,'כל הפתוחות')
+                await pg.evaluate("()=>{const b=document.querySelector('#view section.group li.item.cardrow.tile .bopen');if(b)b.click()}"); await pg.wait_for_timeout(600); await ck('חלון העריכה')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T122 נכשל:',bad)
+            res['T122 אין בכלי תצוגה של שינויים בין גרסאות (BOX-1, "כבה סימון", מסגרות ותגים)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T122 קרס:',str(e)[:400]); res['T122 אין בכלי תצוגה של שינויים בין גרסאות (BOX-1, "כבה סימון", מסגרות ותגים)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
