@@ -2509,6 +2509,22 @@ async def main(path):
                     L=await pg.evaluate("()=>[...document.querySelectorAll('#view section.group li.item')].map(e=>e.id)")
                     r[f'{w}: "2 משימות" פותח רשימה של אותן שתיים ({len(L)} ברשימה)']=sorted(L)==sorted('task-'+i for i in ids)
                 else: r[f'{w}: "2 משימות" פותח רשימה של אותן שתיים (אין קישור)']=False
+                # דוח המבקר על 285: חיפוש של ספרות הביא את המשימות של כל איש קשר שהטלפון שלו מכיל אותן. ההרחבה רק לפי שם איש הקשר.
+                await pg.evaluate("()=>{const c=document.getElementById('capture'); if(c){c.value='';c.dispatchEvent(new Event('input',{bubbles:true}))}}"); await pg.wait_for_timeout(300)
+                q=await pg.evaluate("""(ids)=>{const T=ids.map(i=>window.__get('tasks',i)); const own=T.map(t=>String(t.num)+' '+String(t.text||'')+' '+String(t.notes||'')).join(' ');
+                  const X=window.__all('tasks').find(t=>!ids.includes(t.id)&&t.num&&!own.includes(String(t.num)));
+                  const d=[...'0123456789'].find(ch=>!own.includes(ch));
+                  window.__remote('contacts','c2',{phone:'05'+(X?X.num:'')+(d||'')+'7'});
+                  return {n:X?String(X.num):'',d:d||''}}""",ids)
+                await pg.wait_for_timeout(300)
+                for nm,val in (('מספר משימה',q['n']),('ספרה אחת',q['d'])):
+                    if not val: r[f'{w}: חיפוש {nm} – אין ערך מתאים בנתונים']=False; continue
+                    await pg.fill('#capture',val); await pg.wait_for_timeout(600)
+                    bad_=await pg.evaluate("""(ids)=>{const T=ids.map(i=>window.__get('tasks',i)); const box=document.getElementById('cmd-res');
+                      const it=box&&!box.hidden?[...box.querySelectorAll('.ritem')].map(e=>e.textContent.trim()):[];
+                      return T.filter(t=>it.some(s=>s.startsWith('#'+t.num+' '))).map(t=>'#'+t.num)}""",ids)
+                    r[f'{w}: חיפוש {nm} ("{val}") לא מביא משימות של איש קשר רק בגלל הטלפון שלו (הופיעו: {bad_ or "אין"})']=not bad_
+                    if bad_: await failshot(pg,f'T118_{w}_{nm}')
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T118 נכשל:',bad)
