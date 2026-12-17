@@ -2483,6 +2483,29 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T117 קרס:',str(e)[:400]); res['T117 בכרטיס איש קשר – רשימת המשימות עם המספר והנושא, כמו HDR-4 (CNT-2)']=False
+    # בדיקת סיכון (דוח המבקר על 285, לא חלק מ-PR): שינוי שלא נשמר בחלון העריכה, כשהסמן מחוץ לחלון ומגיע עדכון מבחוץ (משימה אחרת או איש קשר).
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                for kind in ('tasks','contacts'):
+                    pg,eq=await page(b,H,w=w)
+                    await tab(pg,'כל הפתוחות')
+                    await pg.evaluate("()=>{const b=document.querySelector('#view section.group li.item.cardrow.tile .bopen');if(b)b.click()}"); await pg.wait_for_timeout(600)
+                    if not await has(pg,'#edit-text'): r[f'{w} {kind}: חלון העריכה לא נפתח']=False; await pg.close(); continue
+                    await pg.fill('#edit-text','שינוי שלא נשמר 4711'); await pg.wait_for_timeout(200)
+                    await pg.evaluate("()=>{document.activeElement&&document.activeElement.blur()}"); await pg.wait_for_timeout(200)
+                    await pg.evaluate("""(k)=>{if(k==='tasks'){const o=window.__all('tasks').find(t=>!document.querySelector('#edit-text')||true); const all=window.__all('tasks'); const x=all[all.length-1]; window.__remote('tasks',x.id,{text:String(x.text||'')+' .'})} else window.__remote('contacts','c1',{role:'תפקיד מעודכן'})}""",kind)
+                    await pg.wait_for_timeout(600)
+                    v=await pg.evaluate("()=>{const e=document.getElementById('edit-text');return e?e.value:'(החלון נסגר)'}")
+                    r[f'{w} {kind}: השינוי נשאר אחרי עדכון מבחוץ (בשדה: {v[:30]})']=('4711' in v)
+                    await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            print('בדיקת סיכון שינוי לא שמור:', 'נכשל: '+str(bad) if bad else 'עבר')
+            res['T999 בדיקת סיכון: שינוי לא שמור בחלון העריכה נשאר אחרי עדכון מבחוץ']= not bad
+            await b.close()
+    except Exception as e:
+        print('בדיקת סיכון קרסה:',str(e)[:400]); res['T999 בדיקת סיכון: שינוי לא שמור בחלון העריכה נשאר אחרי עדכון מבחוץ']=False
     # T118 (HDR-4, היזם 16/12/2026: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש לפי שם של איש קשר בשדה היצירה / החיפוש
     # מציג גם את המשימות שמקושרות אליו – ברשימת אנשי הקשר של המשימה או ב"מול מי" – ו"N משימות" פותח רשימה של אותן משימות בדיוק.
     # כמו בשאר החיפוש: גם משימה שהסתיימה מופיעה, בסוף ועם "בוצעה". הנתונים: איש קשר עם שם שלא מופיע באף משימה, ושתי משימות מקושרות אליו.

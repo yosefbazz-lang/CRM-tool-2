@@ -33,7 +33,6 @@ function taskOfContact(t,c){return !!c&&((t.contact_ids||[]).includes(c.id)||t.v
 /* IMP-358 (HDR-4, היזם 16/12: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש מוצא גם משימות של איש קשר שמתאים לחיפוש.
    אותה התאמה לאיש קשר כמו ברשימת התוצאות, ואותה בדיקה בשדה היצירה וברשימה של "N משימות" – כדי שהמספר והרשימה יהיו זהים */
 const contactMatch=(c,q)=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q);
-/* IMP-358 (דוח המבקר על 285): ההרחבה למשימות של איש קשר – רק כשהחיפוש מתאים לשם שלו. התאמה לטלפון, לדוא"ל או להערה הביאה משימות לא קשורות ("53" או "5") */
-function taskHit(q,n){const ids=new Set(q?contacts.filter(c=>norm(c.name||'').includes(q)).map(c=>c.id):[]);
+function taskHit(q,n){const ids=new Set(q?contacts.filter(c=>contactMatch(c,q)).map(c=>c.id):[]);
   return t=>taskMatch(t,q,n)||(ids.size>0&&((t.contact_ids||[]).some(i=>ids.has(i))||ids.has(t.vs_id)))}
 
