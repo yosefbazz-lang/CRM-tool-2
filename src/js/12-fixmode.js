@@ -288,7 +288,7 @@ const CIDS=[
  ['#cmd-res','BOX-15','תוצאות החיפוש בשדה'],
  ['#ai','WIN-4','תשובת Claude'],
  
- ['#chg-banner','BOX-1','תיבת "בגרסה N השתנו" (מה חדש בגרסה)'],['#chg-banner .chgoff','HDR-39','כפתור "כבה סימון"'],['#chg-banner .chglink','HDR-51','קישור לרכיב שהשתנה (בתיבת "בגרסה N השתנו")'],
+ /* IMP-359: BOX-1, HDR-39, HDR-51 (תיבת "בגרסה N השתנו") הוסרו */
  ['header h1','HDR-12','כותרת הדף'],
  // לשוניות
  ['#tabs','TAB-12','שורת הלשוניות למעלה'],['#tab-home','TAB-11','לשונית "🏠 מה מחכה לך"'],['#tab-today','TAB-1','לשונית "להיום"'],['#tab-inbox','TAB-2','לשונית "למיון"'],['#tab-all','TAB-3','לשונית "כל הפתוחות"'],
@@ -335,10 +335,9 @@ const BYLABEL=[ // רכיבים שמזוהים לפי הטקסט שלהם
 function tagCids(){
   for(const [sel,id,name] of CIDS) document.querySelectorAll(sel).forEach(e=>{if(!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}});
   for(const [sel,txt,id,name,pick] of BYLABEL) document.querySelectorAll(sel).forEach(x=>{if((x.textContent||'').trim().replace(/^[^\p{L}"]+/u,'').startsWith(txt)){const e=pick?pick(x):x;if(e&&!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}}});
-  markChanged();
 }
 let tagQueued=false;
-new MutationObserver(recs=>{if(recs.every(r=>r.target.id==='chg-layer'||(r.target.closest&&r.target.closest('#chg-layer'))))return;if(tagQueued)return;tagQueued=true;queueMicrotask(()=>{tagQueued=false;tagCids()})}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(recs=>{if(tagQueued)return;tagQueued=true;queueMicrotask(()=>{tagQueued=false;tagCids()})}).observe(document.body,{childList:true,subtree:true});
 function cidInstance(e){
   const it=e.closest('.item'); if(it){const t=tasks.find(x=>'task-'+x.id===it.id); if(t) return 'בשורה של משימה '+t.num;}
   const cc=e.closest('.ccard'); if(cc){const n=cc.querySelector('.cname'); if(n) return 'בכרטיס של '+n.textContent.trim();}
@@ -401,38 +400,9 @@ const fixHover=e=>{if(!fixMode)return;const c=e.target.closest&&e.target.closest
 document.addEventListener('mouseover',fixHover);
 let fixLastDis=null; document.addEventListener('mousemove',e=>{if(!fixMode)return;const d=hitDisabled(e.clientX,e.clientY)||null;if(d!==fixLastDis){fixLastDis=d;fixHover(e)}});
 document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixTip.style.top=Math.min(innerHeight-40,e.clientY+18)+'px';fixTip.style.left=Math.max(8,Math.min(innerWidth-fixTip.offsetWidth-8,e.clientX-fixTip.offsetWidth/2))+'px'});
-/* סימון רכיבים שהשתנו בגרסה הזו */
-function chgOff(){try{return localStorage.getItem('chg-off-'+APP_VERSION)==='1'}catch(_){return false}}
-/* S-144: מזהה השיפור מוצג IMP- (I-040D.2); S-N נשאר שם נוסף */
-const toImp=x=>String(x||'').replace(/\bS-(\d+)/g,'IMP-$1');
-function chgMap(){const c=CHANGED[APP_VERSION]; if(!c) return {}; const m={}; if(Array.isArray(c)){c.forEach(id=>m[id]=toImp(CHANGED_S[APP_VERSION]));return m} for(const k in c) m[k]=toImp(c[k]); return m}
-function cidName(id){const x=CIDS.find(c=>c[1]===id); if(x) return x[2]; const y=BYLABEL.find(c=>c[2]===id); return y?y[3]:''}
-let chgLayer=null, chgSig='';
-function drawChgTags(off){
-  if(!chgLayer){chgLayer=document.createElement('div');chgLayer.id='chg-layer';chgLayer.setAttribute('aria-hidden','true');document.body.append(chgLayer)}
-  const m=chgMap(); const items=[];
-  if(!off) document.querySelectorAll('.cid-chg').forEach(e=>{const r=e.getBoundingClientRect(); if(!r.width&&!r.height) return; const sid=m[e.dataset.cid]; if(!sid) return;
-    items.push([sid,Math.round(r.top+scrollY-10),Math.round(r.left+scrollX-4)])});
-  const sig=JSON.stringify(items); if(sig===chgSig) return; chgSig=sig;
-  chgLayer.replaceChildren(...items.map(([t,top,left])=>{const d=document.createElement('span');d.className='chgtag';d.textContent=t;d.style.top=Math.max(0,top)+'px';d.style.left=Math.max(0,left)+'px';return d}));
-  chgLayer.querySelectorAll('.chgtag').forEach(d=>{const o=d.getBoundingClientRect().right-document.documentElement.clientWidth+2;if(o>0)d.style.left=Math.max(0,parseFloat(d.style.left)-o)+'px'}); /* S-185: תג שיוצא מהמסך (למשל על הלשונית בקצה) נכנס פנימה */
-}
-function goChanged(id){
-  const els=[...document.querySelectorAll('[data-cid="'+id+'"]')].filter(e=>{const r=e.getBoundingClientRect();return r.width||r.height});
-  if(!els.length){toast(id+' '+cidName(id)+' לא מוצג עכשיו. הוא נמצא בחלון או בלשונית שסגורים כרגע.');return}
-  const e=els[0]; e.scrollIntoView({behavior:'smooth',block:'center'}); e.classList.add('chg-flash'); setTimeout(()=>e.classList.remove('chg-flash'),1600);
-}
-function markChanged(){
-  const m=chgMap(); const ids=Object.keys(m); const bar=document.getElementById('chg-banner'); const off=chgOff()||!ids.length;
-  document.querySelectorAll('[data-cid]').forEach(e=>e.classList.toggle('cid-chg',!off&&ids.includes(e.dataset.cid)));
-  if(bar){bar.hidden=off; if(!off&&!bar.dataset.done){bar.dataset.done='1';
-    const parts=[el('span',{},'בגרסה '+APP_VERSION+(CHANGED_S[APP_VERSION]?' ('+toImp(CHANGED_S[APP_VERSION])+')':'')+' השתנו (לחיצה מובילה לרכיב):')];
-    ids.forEach((id,i)=>{parts.push(el('button',{class:'chglink',type:'button',title:'הצג את הרכיב',onclick:()=>goChanged(id)},id+' '+cidName(id)+(m[id]?' ('+m[id]+')':'')));});
-    parts.push(el('button',{class:'chgoff',type:'button',onclick:()=>{try{localStorage.setItem('chg-off-'+APP_VERSION,'1')}catch(_){};bar.hidden=true;markChanged()}},el('span',{'aria-hidden':'true'},'✕'),'כבה סימון'));
-    bar.replaceChildren(...parts)}}
-  requestAnimationFrame(()=>drawChgTags(off));
-}
-addEventListener('resize',()=>{chgSig='';markChanged()});
+/* IMP-359 (היזם 17/12/2026: "אין צורך בזה ובכפתור השייך לזה... כל מה חדש/מעקב שינויים שייך לצוות בלבד"):
+   הוסרו מהכלי תיבת "בגרסה N השתנו" (BOX-1), "כבה סימון" (HDR-39), הקישורים בה (HDR-51), והמסגרות המקווקוות והתגים על רכיבים שהשתנו.
+   CHANGED / CHANGED_S נשארים רישום לצוות בלבד (T67), ולא מוצגים */
 tagCids();
 
 })();

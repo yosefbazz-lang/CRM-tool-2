@@ -392,21 +392,11 @@ li.item .row .fold .ctcard>.ctside{position:static}
 .editor{padding-inline-start:34px;border-top:1px dashed var(--line);padding-top:10px}
 .editor label,.cform label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin-bottom:3px}
 .fixbanner{background:var(--mark);color:var(--mark-ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
-.chgbanner{background:var(--surface);border:2px dashed var(--accent);border-radius:8px;padding:6px 12px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 body.fixmode [data-cid]{cursor:copy}
 body.fixmode .cid-hover{outline:2px solid var(--accent);outline-offset:2px}
-.cid-chg{outline:2px dashed var(--accent);outline-offset:2px}
-#chg-layer{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:50}
-.chgtag{position:absolute;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:1;border-radius:4px;padding:2px 5px;white-space:nowrap;direction:ltr;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.chg-flash{outline:3px solid var(--accent)!important;outline-offset:3px;transition:outline-color .2s}
 .editor .what{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-inline-start:4px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.6;margin-top:6px}
 .editor .what b{color:var(--accent)}
 .editor .what .wwarn{color:var(--late);font-weight:700}
-/* S-92: "כבה סימון" ככפתור בולט בקצה התיבה */
-.chgbanner .chgoff{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;background:var(--accent);color:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
-.chgbanner .chgoff:hover{background:color-mix(in srgb,var(--accent) 78%,var(--ink));border-color:color-mix(in srgb,var(--accent) 78%,var(--ink))} /* S-196: מתכהה כמו שאר הכפתורים הכחולים (S-192) */
-.chgbanner .chgoff:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chgbanner .chglink{font:inherit;font-size:14px;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fixtip{position:fixed;z-index:60;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;border-radius:6px;padding:4px 8px;pointer-events:none;white-space:nowrap}
 .item .txt .tnum{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;unicode-bidi:isolate;margin-inline-end:6px}
 .histbtn{background:none;border:0;padding:2px 0;margin-top:4px;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -684,9 +674,8 @@ li.item.editing .row .acts:has(.eback) .esave{grid-column:auto}
 .xrow .xlab{height:var(--fh,36px);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;padding:0 6px;flex:none}
 .xrow .xdel{flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}.xrow .xdel:hover{color:var(--late);border-color:var(--late)}
 .xadd{display:block;background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:6px 0 0}
-/* S-196: מצב עכבר ל"+ טלפון נוסף", "+ דוא"ל נוסף" (CNT-32, CNT-33) ולקישור בפס הגרסה (HDR-51): רקע כחול בהיר, כמו "◂ בהמשך" (S-191) */
-.xadd,.chgbanner .chglink{border-radius:6px;padding-inline:6px;margin-inline:-6px;transition:background-color .12s}
-.xadd:hover,.chgbanner .chglink:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+/* S-196: מצב עכבר ל"+ טלפון נוסף", "+ דוא"ל נוסף" (CNT-32, CNT-33): רקע כחול בהיר, כמו "◂ בהמשך" (S-191) */
+.xadd,.xadd:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .xlbl{color:var(--muted);font-size:13px;margin-inline-start:6px}
 .acts .esave{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
 .acts .eclose{border-color:var(--line);background:var(--surface);color:var(--ink);font-weight:600}.acts .eclose:hover{border-color:var(--accent);color:var(--accent)}
@@ -1284,7 +1273,6 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   </header>
   <p class="small-hint" id="mail-sync-msg" hidden></p>
   <div class="fixbanner" id="fix-banner" hidden role="status">מצב תיקון: העבר את העכבר על רכיב כדי לראות את המזהה שלו, ולחץ כדי להעתיק אותו (הלחיצה לא מפעילה את הרכיב). אחר כך הדבק בשיחה וכתוב מה לתקן.</div>
-  <div class="chgbanner" id="chg-banner" hidden></div>
   <header hidden>
   </header>
 
@@ -1462,6 +1450,7 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 | IMP-356 | 15/12 | (גרסה 284, מעבר הלחיצות ב-GitHub) | בכרטיס משימה, לחיצה על הלשונית שכבר פתוחה לא סוגרת אותה. קודם הלחיצה סגרה את הלשונית, כמו חלונית קופצת; עכשיו היא נשארת, כמו לשונית בדפדפן, וחוזרים לתצוגה הרגילה בלשונית "📌 הצעד הבא". מעבר הלחיצות (tests/flow.js) בודק את זה, וגם: Enter ו-Esc בשורה הראשית, "✓ השלב בוצע" במשימה עם כמה שלבים, "✓ בוצע" במשימה חוזרת, ניתוק משימה קשורה, עריכה ומחיקה של איש קשר, ואיש קשר חדש עם קידומת גם: הודעת "בוצע" אחרי לחיצה בחלון קבוע (כמו כרטיס המשימה הצף) מופיעה ליד הכפתור גם כשהדף גלול; קודם היא קפצה למטה במרחק הגלילה (T31). וגם: ההודעה שליד הכפתור לא מכסה יותר את "שמור" ו"ביטול" של חלון או טופס, ולא את השדה שמקלידים בו. בטלפון, אחרי יצירת משימה מהשורה הראשית, ההודעה "נוצרה" כיסתה את "שמור" בחלון שנפתח; עכשיו היא עוברת מעל הכפתור, ואם גם שם היא מכסה – לתחתית המסך. (BOX-52). | בוצע |
 | IMP-357 | 15/12 | (גרסה 284, מעבר בלתי תלוי) | ערך ארוך בשדה נראה כולו בכל רוחב: נושא המשימה, שם השלב, כתובת הקישור, דוא"ל ואתר של איש קשר הם שדה שורה אחת שגדל לגובה כשהערך ארוך (Enter עדיין שומר). בטופס איש קשר לכל היותר שתי עמודות בכל רוחב (כמו שנקבע ב-IMP-349): "חברה / גוף" בשורה משלה, ושאר השדות לפחות חצי שורה, כך שגם הדוגמאות בשדות נראות כולן; החיפוש ביומן עם דוגמה קצרה; "סוג השלב" רחב יותר. בדיקת הפריסה נכשלת עכשיו על כל ערך או דוגמה חתוכים בשדה ועל שם שדה שמונח על הערך, בשישה רוחבים, ובדיקה עצמית מוכיחה שהיא תופסת את זה. |
 | IMP-358 | 16/12 | (גרסה 285, דיווחי היזם 16/12) | משימה ואנשי קשר, רשימות נפתחות ומסך צר. (1) איש קשר חדש שנוצר מחלון העריכה ("צור ושייך") נשאר במשימה עד "שמור": קודם הסמן נפל מחוץ לחלון, ועדכון אנשי הקשר צייר את החלון מחדש מהמשימה השמורה. משימה שבה איש הקשר הוא רק "מול מי" נספרת בכרטיס שלו, במונה ובסינון (תצוגה בלבד). (2) כל רשימה נפתחת צפה מעל כל מה שמתחתיה, עם רקע אטום – קודם נראו דרכה שמות השדות וסימני ⓘ. (3) בכרטיס איש קשר, מתחת ל"N משימות" – שורה לכל משימה פתוחה עם המספר והנושא; לחיצה עוברת אליה. (4) חיפוש בשדה היצירה לפי שם איש קשר מציג גם את המשימות שמקושרות אליו, ו"N משימות" פותח בדיוק אותן. ההרחבה רק כשהחיפוש מתאים לשם איש הקשר, ולא לטלפון, לדוא"ל או להערה (דוח המבקר: "53" הביא משימות של כל מי שבטלפון שלו 53). (5) מסך צר (עד 899): אנשי הקשר בכרטיסים ברוחב סביר, כמה בשורה; כרטיס איש קשר שנפתח כחלון – עד 720 ובאמצע, וה-✕ בפינה שלו; "ערוך" ו"מחק" ברוחב הטקסט; שורת הלשוניות יורדת לשורה נוספת במקום גלילה הצידה. בדיקות חדשות T115–T121, כל אחת נכשלה על גרסה 284. |
+| IMP-359 | 17/12 | (גרסה 286, היזם 17/12: "אין צורך בזה ובכפתור השייך לזה... כל מה חדש/מעקב שינויים שייך לצוות בלבד") | הוסרו מהכלי תיבת "בגרסה N השתנו" (BOX-1), הכפתור "כבה סימון" (HDR-39) והקישורים בתיבה (HDR-51), וגם המסגרות המקווקוות ותגי השיפור על רכיבים שהשתנו. רישום השינויים לכל גרסה (CHANGED) נשאר בקוד לצוות בלבד, ולא מוצג. בדיקה חדשה T122: אין בכלי שום תצוגה של שינויים בין גרסאות, נכשלה על גרסה 285. |
 
 ## ב. שיפורי התהליך והשיחה (אופן העבודה איתך, כללי המחקר)
 
@@ -4353,7 +4342,7 @@ const CIDS=[
  ['#cmd-res','BOX-15','תוצאות החיפוש בשדה'],
  ['#ai','WIN-4','תשובת Claude'],
  
- ['#chg-banner','BOX-1','תיבת "בגרסה N השתנו" (מה חדש בגרסה)'],['#chg-banner .chgoff','HDR-39','כפתור "כבה סימון"'],['#chg-banner .chglink','HDR-51','קישור לרכיב שהשתנה (בתיבת "בגרסה N השתנו")'],
+ /* IMP-359: BOX-1, HDR-39, HDR-51 (תיבת "בגרסה N השתנו") הוסרו */
  ['header h1','HDR-12','כותרת הדף'],
  // לשוניות
  ['#tabs','TAB-12','שורת הלשוניות למעלה'],['#tab-home','TAB-11','לשונית "🏠 מה מחכה לך"'],['#tab-today','TAB-1','לשונית "להיום"'],['#tab-inbox','TAB-2','לשונית "למיון"'],['#tab-all','TAB-3','לשונית "כל הפתוחות"'],
@@ -4400,10 +4389,9 @@ const BYLABEL=[ // רכיבים שמזוהים לפי הטקסט שלהם
 function tagCids(){
   for(const [sel,id,name] of CIDS) document.querySelectorAll(sel).forEach(e=>{if(!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}});
   for(const [sel,txt,id,name,pick] of BYLABEL) document.querySelectorAll(sel).forEach(x=>{if((x.textContent||'').trim().replace(/^[^\p{L}"]+/u,'').startsWith(txt)){const e=pick?pick(x):x;if(e&&!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}}});
-  markChanged();
 }
 let tagQueued=false;
-new MutationObserver(recs=>{if(recs.every(r=>r.target.id==='chg-layer'||(r.target.closest&&r.target.closest('#chg-layer'))))return;if(tagQueued)return;tagQueued=true;queueMicrotask(()=>{tagQueued=false;tagCids()})}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(recs=>{if(tagQueued)return;tagQueued=true;queueMicrotask(()=>{tagQueued=false;tagCids()})}).observe(document.body,{childList:true,subtree:true});
 function cidInstance(e){
   const it=e.closest('.item'); if(it){const t=tasks.find(x=>'task-'+x.id===it.id); if(t) return 'בשורה של משימה '+t.num;}
   const cc=e.closest('.ccard'); if(cc){const n=cc.querySelector('.cname'); if(n) return 'בכרטיס של '+n.textContent.trim();}
@@ -4466,38 +4454,9 @@ const fixHover=e=>{if(!fixMode)return;const c=e.target.closest&&e.target.closest
 document.addEventListener('mouseover',fixHover);
 let fixLastDis=null; document.addEventListener('mousemove',e=>{if(!fixMode)return;const d=hitDisabled(e.clientX,e.clientY)||null;if(d!==fixLastDis){fixLastDis=d;fixHover(e)}});
 document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixTip.style.top=Math.min(innerHeight-40,e.clientY+18)+'px';fixTip.style.left=Math.max(8,Math.min(innerWidth-fixTip.offsetWidth-8,e.clientX-fixTip.offsetWidth/2))+'px'});
-/* סימון רכיבים שהשתנו בגרסה הזו */
-function chgOff(){try{return localStorage.getItem('chg-off-'+APP_VERSION)==='1'}catch(_){return false}}
-/* S-144: מזהה השיפור מוצג IMP- (I-040D.2); S-N נשאר שם נוסף */
-const toImp=x=>String(x||'').replace(/\bS-(\d+)/g,'IMP-$1');
-function chgMap(){const c=CHANGED[APP_VERSION]; if(!c) return {}; const m={}; if(Array.isArray(c)){c.forEach(id=>m[id]=toImp(CHANGED_S[APP_VERSION]));return m} for(const k in c) m[k]=toImp(c[k]); return m}
-function cidName(id){const x=CIDS.find(c=>c[1]===id); if(x) return x[2]; const y=BYLABEL.find(c=>c[2]===id); return y?y[3]:''}
-let chgLayer=null, chgSig='';
-function drawChgTags(off){
-  if(!chgLayer){chgLayer=document.createElement('div');chgLayer.id='chg-layer';chgLayer.setAttribute('aria-hidden','true');document.body.append(chgLayer)}
-  const m=chgMap(); const items=[];
-  if(!off) document.querySelectorAll('.cid-chg').forEach(e=>{const r=e.getBoundingClientRect(); if(!r.width&&!r.height) return; const sid=m[e.dataset.cid]; if(!sid) return;
-    items.push([sid,Math.round(r.top+scrollY-10),Math.round(r.left+scrollX-4)])});
-  const sig=JSON.stringify(items); if(sig===chgSig) return; chgSig=sig;
-  chgLayer.replaceChildren(...items.map(([t,top,left])=>{const d=document.createElement('span');d.className='chgtag';d.textContent=t;d.style.top=Math.max(0,top)+'px';d.style.left=Math.max(0,left)+'px';return d}));
-  chgLayer.querySelectorAll('.chgtag').forEach(d=>{const o=d.getBoundingClientRect().right-document.documentElement.clientWidth+2;if(o>0)d.style.left=Math.max(0,parseFloat(d.style.left)-o)+'px'}); /* S-185: תג שיוצא מהמסך (למשל על הלשונית בקצה) נכנס פנימה */
-}
-function goChanged(id){
-  const els=[...document.querySelectorAll('[data-cid="'+id+'"]')].filter(e=>{const r=e.getBoundingClientRect();return r.width||r.height});
-  if(!els.length){toast(id+' '+cidName(id)+' לא מוצג עכשיו. הוא נמצא בחלון או בלשונית שסגורים כרגע.');return}
-  const e=els[0]; e.scrollIntoView({behavior:'smooth',block:'center'}); e.classList.add('chg-flash'); setTimeout(()=>e.classList.remove('chg-flash'),1600);
-}
-function markChanged(){
-  const m=chgMap(); const ids=Object.keys(m); const bar=document.getElementById('chg-banner'); const off=chgOff()||!ids.length;
-  document.querySelectorAll('[data-cid]').forEach(e=>e.classList.toggle('cid-chg',!off&&ids.includes(e.dataset.cid)));
-  if(bar){bar.hidden=off; if(!off&&!bar.dataset.done){bar.dataset.done='1';
-    const parts=[el('span',{},'בגרסה '+APP_VERSION+(CHANGED_S[APP_VERSION]?' ('+toImp(CHANGED_S[APP_VERSION])+')':'')+' השתנו (לחיצה מובילה לרכיב):')];
-    ids.forEach((id,i)=>{parts.push(el('button',{class:'chglink',type:'button',title:'הצג את הרכיב',onclick:()=>goChanged(id)},id+' '+cidName(id)+(m[id]?' ('+m[id]+')':'')));});
-    parts.push(el('button',{class:'chgoff',type:'button',onclick:()=>{try{localStorage.setItem('chg-off-'+APP_VERSION,'1')}catch(_){};bar.hidden=true;markChanged()}},el('span',{'aria-hidden':'true'},'✕'),'כבה סימון'));
-    bar.replaceChildren(...parts)}}
-  requestAnimationFrame(()=>drawChgTags(off));
-}
-addEventListener('resize',()=>{chgSig='';markChanged()});
+/* IMP-359 (היזם 17/12/2026: "אין צורך בזה ובכפתור השייך לזה... כל מה חדש/מעקב שינויים שייך לצוות בלבד"):
+   הוסרו מהכלי תיבת "בגרסה N השתנו" (BOX-1), "כבה סימון" (HDR-39), הקישורים בה (HDR-51), והמסגרות המקווקוות והתגים על רכיבים שהשתנו.
+   CHANGED / CHANGED_S נשארים רישום לצוות בלבד (T67), ולא מוצגים */
 tagCids();
 
 })();

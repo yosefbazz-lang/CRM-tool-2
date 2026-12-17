@@ -172,21 +172,11 @@ li.item .row .fold .ctcard>.ctside{position:static}
 .editor{padding-inline-start:34px;border-top:1px dashed var(--line);padding-top:10px}
 .editor label,.cform label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin-bottom:3px}
 .fixbanner{background:var(--mark);color:var(--mark-ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
-.chgbanner{background:var(--surface);border:2px dashed var(--accent);border-radius:8px;padding:6px 12px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 body.fixmode [data-cid]{cursor:copy}
 body.fixmode .cid-hover{outline:2px solid var(--accent);outline-offset:2px}
-.cid-chg{outline:2px dashed var(--accent);outline-offset:2px}
-#chg-layer{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:50}
-.chgtag{position:absolute;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:1;border-radius:4px;padding:2px 5px;white-space:nowrap;direction:ltr;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.chg-flash{outline:3px solid var(--accent)!important;outline-offset:3px;transition:outline-color .2s}
 .editor .what{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-inline-start:4px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.6;margin-top:6px}
 .editor .what b{color:var(--accent)}
 .editor .what .wwarn{color:var(--late);font-weight:700}
-/* S-92: "כבה סימון" ככפתור בולט בקצה התיבה */
-.chgbanner .chgoff{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;background:var(--accent);color:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
-.chgbanner .chgoff:hover{background:color-mix(in srgb,var(--accent) 78%,var(--ink));border-color:color-mix(in srgb,var(--accent) 78%,var(--ink))} /* S-196: מתכהה כמו שאר הכפתורים הכחולים (S-192) */
-.chgbanner .chgoff:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chgbanner .chglink{font:inherit;font-size:14px;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fixtip{position:fixed;z-index:60;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;border-radius:6px;padding:4px 8px;pointer-events:none;white-space:nowrap}
 .item .txt .tnum{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;unicode-bidi:isolate;margin-inline-end:6px}
 .histbtn{background:none;border:0;padding:2px 0;margin-top:4px;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -464,9 +454,8 @@ li.item.editing .row .acts:has(.eback) .esave{grid-column:auto}
 .xrow .xlab{height:var(--fh,36px);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;padding:0 6px;flex:none}
 .xrow .xdel{flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}.xrow .xdel:hover{color:var(--late);border-color:var(--late)}
 .xadd{display:block;background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:6px 0 0}
-/* S-196: מצב עכבר ל"+ טלפון נוסף", "+ דוא"ל נוסף" (CNT-32, CNT-33) ולקישור בפס הגרסה (HDR-51): רקע כחול בהיר, כמו "◂ בהמשך" (S-191) */
-.xadd,.chgbanner .chglink{border-radius:6px;padding-inline:6px;margin-inline:-6px;transition:background-color .12s}
-.xadd:hover,.chgbanner .chglink:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+/* S-196: מצב עכבר ל"+ טלפון נוסף", "+ דוא"ל נוסף" (CNT-32, CNT-33): רקע כחול בהיר, כמו "◂ בהמשך" (S-191) */
+.xadd,.xadd:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .xlbl{color:var(--muted);font-size:13px;margin-inline-start:6px}
 .acts .esave{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
 .acts .eclose{border-color:var(--line);background:var(--surface);color:var(--ink);font-weight:600}.acts .eclose:hover{border-color:var(--accent);color:var(--accent)}
