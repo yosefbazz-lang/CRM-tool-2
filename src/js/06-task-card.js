@@ -33,7 +33,7 @@ function vsPicker(t){
       (!q||'לא נבחר'.includes(q))?opt(!cur,'לא נבחר',()=>pick(null)):null,
       ...L.map(c=>opt(c.id===cur,c.name,()=>pick(c.id))),
       (q&&!L.length)?el('div',{class:'fdd-e'},'לא נמצא. איש קשר חדש – דרך "👤 אנשי קשר" במשימה.'):null);
-    box.replaceChildren(btn,...(clr?[clr]:[]),el('div',{class:'fdd-pop'},inp,list));
+    const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
   box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
@@ -195,7 +195,7 @@ function itemView(t,{inboxMode=false}={}){
   const ins=[];
   for(const c of people) if(personOpen===t.id+'|'+c.id) ins.push(el('div',{class:'inset near'},editContact===c.id?contactForm(c):contactCard(c,{subject:t.list||t.text,inTask:t})));
   if(prepOpen===t.id+'|call'&&prepAsk===t.id){const a=afterCall(t); if(a) ins.push(el('div',{class:'inset near'},a))}
-  else if(prepOpen===t.id+'|call') for(const c of people) ins.push(el('div',{class:'inset near'},callPrep(c,[t,...open().filter(x=>x.id!==t.id&&contactsFor(x).includes(c))])));
+  else if(prepOpen===t.id+'|call') for(const c of people) ins.push(el('div',{class:'inset near'},callPrep(c,[t,...open().filter(x=>x.id!==t.id&&taskOfContact(x,c))])));
   if(inboxMode&&openId!==t.id){
     /* S-104: בלי "בוצע" ו"מחק" בשורת המיון – הם כבר בכפתורים הגדולים של הכרטיס (S-93) */
     li.append(el('div',{class:'actions'},
