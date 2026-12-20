@@ -63,7 +63,9 @@ document.getElementById('capture').addEventListener('input',()=>{if(document.get
 document.getElementById('ask-btn').addEventListener('click',askClaude);
 /* S-128: תוצאות החיפוש בשדה (BOX-15) נסגרות בלחיצה מחוץ לשדה, ב-Esc, ובבחירה ב"הצג את כל התוצאות". הטקסט נשאר; חזרה לשדה מציגה אותן שוב */
 function hideCmdRes(){const b=document.getElementById('cmd-res'); if(b&&!b.hidden){b.hidden=true; const h=document.getElementById('cmd-hint'); if(h) h.hidden=false}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.cmd')) hideCmdRes()},true);
+/* תקלה, היזם 20/12/2026 (T125): לחיצה על "מצב תיקון" (HDR-40) סגרה את תוצאות החיפוש, ולכן אי אפשר היה לסמן אותן בביקורת.
+   לחיצה על כפתורי מצב התיקון, וכל לחיצה בזמן מצב תיקון (שהיא סימון לביקורת, לא פעולה), לא סוגרות את התוצאות */
+document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('fixmode')||e.target.closest('#fix-float')) return; if(!e.target.closest('.cmd')) hideCmdRes()},true);
 /* IMP-215 (HDR-4): Esc ראשון סוגר את רשימת התוצאות (כמו קודם); Esc נוסף, כשהרשימה כבר סגורה, מנקה את השדה (LVB-5, 2) */
 document.getElementById('capture').addEventListener('keydown',e=>{if(e.key!=='Escape') return; const b=document.getElementById('cmd-res'), i=e.target;
   clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}});
