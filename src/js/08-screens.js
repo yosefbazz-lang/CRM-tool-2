@@ -13,9 +13,10 @@ function empty(title,body){return el('div',{class:'empty'},el('strong',{},title)
 
 function renderSearch(v){
   const q=norm(query);
-  const cs=contacts.filter(c=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q));
+  const cs=contacts.filter(c=>contactMatch(c,q));
   const n=q.replace(/^#/,'');
-  const ts=tasks.filter(t=>(/^\d+$/.test(n)&&String(t.num)===n)||norm(t.text+' '+(t.list||'')+' '+(t.notes||'')+' '+(t.details||'')+' '+(t.branches||[]).map(b=>[b.title,b.for,b.wait,b.missing,...(b.log||[])].join(' ')).join(' ')).includes(q))
+  /* IMP-358 (דוח הבודק הנוסף על 285): גם החיפוש הראשי – אליו מגיעים בלחיצה על איש קשר בתוצאות – מציג את המשימות של איש קשר שהשם שלו מתאים, כמו שדה היצירה */
+  const ts=tasks.filter(taskHit(q,n))
     .sort((a,b)=>(String(b.num)===n)-(String(a.num)===n));
   v.append(el('div',{class:'results-head'},
     el('span',{},'תוצאות חיפוש: '+(cs.length+ts.length)),
@@ -222,7 +223,7 @@ function renderMain(){
   } else if(tab==='all'){
     const pf=personFilter&&contacts.find(c=>c.id===personFilter);
     const sq=searchFilter?norm(searchFilter):null, sn=sq?sq.replace(/^#/,''):null;
-    const base=sq?open().filter(t=>taskMatch(t,sq,sn)):(pf?open().filter(t=>contactsFor(t).includes(pf)):open().filter(t=>t.status!=='inbox'));
+    const hit=sq?taskHit(sq,sn):null; /* IMP-358 */ const base=sq?open().filter(hit):(pf?open().filter(t=>taskOfContact(t,pf)):open().filter(t=>t.status!=='inbox'));
     const all=base.filter(t=>!ctxFilter||t.ctx===ctxFilter).sort(byDue);
     const fb=(k,label)=>el('button',{class:'fbtn',type:'button','aria-pressed':String(ctxFilter===k),onclick:()=>{ctxFilter=k;render()}},label+' · '+(k?base.filter(t=>t.ctx===k).length:base.length));
     v.append(el('div',{class:'filters'},el('span',{class:'lbl'},'הצג:'),
@@ -241,7 +242,7 @@ function renderMain(){
         (showLater?'▾ ':'◂ ')+'בהמשך (בעוד יותר משבועיים) · '+later.length));
       if(showLater) v.append(el('ul',{},later.map(t=>safeItem(t))));
     }
-    if(sq){const dn=tasks.filter(t=>t.status==='done'&&taskMatch(t,sq,sn)&&(!ctxFilter||t.ctx===ctxFilter)).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
+    if(sq){const dn=tasks.filter(t=>t.status==='done'&&hit(t)&&(!ctxFilter||t.ctx===ctxFilter)).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
       if(dn.length){v.append(el('button',{class:'later-toggle sfdone',type:'button','aria-expanded':String(sfDoneOpen),onclick:()=>{sfDoneOpen=!sfDoneOpen;render()}},(sfDoneOpen?'▾ ':'◂ ')+'הסתיימו · '+dn.length));
         if(sfDoneOpen) v.append(el('ul',{},dn.map(t=>safeItem(t))))}}
   } else if(tab==='done'){
@@ -275,7 +276,7 @@ function renderMain(){
        משמאל הכרטיס המלא של איש הקשר שנבחר (אותו כרטיס, עם "⚡ פעולות" ו"📋 משימות"). בטלפון – הרשימה בלבד, ולחיצה פותחת את הכרטיס במגירה על כל המסך עם X */
     if(cs.length){
       const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||cs[0];
-      const nOpen=c=>open().filter(t=>contactsFor(t).includes(c)).length;
+      const nOpen=c=>open().filter(t=>taskOfContact(t,c)).length; /* IMP-358 */
       const row=c=>{const sub=(c.org?[c.role]:[c.role,c.department]).filter(Boolean).join(' · '), n=nOpen(c);
         return el('button',{class:'crow',type:'button',id:'crow-'+c.id,'aria-current':String(c===sel),'aria-label':'פרטי '+c.name,
           onclick:()=>{cSel=c.id;cDrawer=true;if(editContact&&editContact!=='new'&&editContact!==c.id)editContact=null;render()}},

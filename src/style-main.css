@@ -78,7 +78,7 @@ h1{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;line-hei
 .search input:focus{outline:none}
 .search:focus-within{border-color:var(--accent)}
 
-nav{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;margin-top:-8px}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:-8px} /* IMP-358: כשהלשוניות לא נכנסות בשורה אחת הן יורדות לשורה נוספת – בלי גלילה הצידה ובלי לשונית חתוכה */
 .tab{border:0;border-bottom:3px solid transparent;color:var(--muted);}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--tabline)}
 /* S-190: 4 מצבים בלשוניות (TAB-1 עד TAB-5): לא נבחרת + עכבר – הטקסט מתכהה וקו תחתון חלש; נבחרת + עכבר – רקע בהיר */
@@ -109,6 +109,7 @@ li.done .check{background:var(--ok);border-color:var(--ok)}
 .cbox .lnbtn:hover{text-decoration:underline;color:var(--accent)}
 .cbox .lnbtn[aria-expanded="true"]{color:var(--accent)}
 .ctside{position:relative;z-index:1}
+.ctside:has(.pop-float){z-index:80} /* IMP-358: כשרשימה נפתחת בתוך ריבוע אנשי הקשר – הריבוע עולה מעל מה שאחריו, כדי ששדה אחר לא יצויר מעל הרשימה */
 .ctside .addpop{inset-inline-start:auto;inset-inline-end:0;max-width:calc(100vw - 40px)}
 li.item .row .fold{float:left;clear:left;width:300px;max-width:46%;margin:0 12px 8px 0;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
 li.item .row .fold .acts,li.item .row .foldpanel .acts{float:none;margin:0}
@@ -752,7 +753,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* IMP-270 (BOX-45, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא, כדי שהכותרת לא תישבר לשלוש שורות. הוצע בידי Lovable (LOV-001, Issue #17); בחירת היזם 02/12: "כרטיסים + עוד סבב" */
 @media (max-width:680px){.bcards{grid-template-columns:1fr}}
 /* IMP-272 (TAB-12, Issue #4): שורת הלשוניות במסך צר (עד 1100) – דהייה הדרגתית בקצה השמאלי, שמראה שיש עוד לשוניות; ריפוד בקצה, כדי שבגלילה עד הסוף הלשונית האחרונה תהיה מחוץ לדהייה. במחשב רחב – בלי שינוי. הוצע בידי Lovable (LOV-002, Issue #17), בלי תוספת הקוד שהציע; היזם 02/12: "מקבל המלצה" */
-@media (max-width:1100px){nav{-webkit-mask-image:linear-gradient(to right,transparent 0,black 36px,black 100%);mask-image:linear-gradient(to right,transparent 0,black 36px,black 100%);padding-inline-end:36px;-webkit-overflow-scrolling:touch}}
+@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */
@@ -943,8 +944,10 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 @media (max-width:899px){
   #view .csplit{grid-template-columns:1fr}
   #view .cpane{display:none}
-  #view .csplit.open .cpane{display:block;position:fixed;inset:0;z-index:60;max-height:none;background:var(--bg);padding:52px 10px 24px;overflow:auto}
-  #view .csplit.open .cpane>.xclose{display:flex;position:fixed;top:10px;left:10px;z-index:61}
+  #view .csplit.open .cpane{display:grid;grid-template-columns:minmax(0,720px);justify-content:center;align-content:start;position:fixed;inset:0;z-index:60;max-height:none;background:var(--bg);padding:16px 10px 24px;overflow:auto} /* IMP-358: הכרטיס עד 720 ובאמצע */
+  #view .csplit.open .cpane>.xclose{display:flex;grid-area:1/1;justify-self:end;align-self:start;position:sticky;top:8px;margin:8px;z-index:2} /* IMP-358: ה-✕ בפינה של הכרטיס, בתוכו, וגלוי בגלילה */
+  #view .csplit.open .cpane>.ccard{grid-area:1/1;min-width:0}
+  #view .csplit.open .cpane>.ccard .chead{padding-inline-end:40px}
   #view .cpane>.ccard.cfgrid{grid-template-columns:1fr}
 }
 /* IMP-340 (BOX-63, TSK-61): משימה ברשימה – אריח קטן; לחיצה פותחת חלון עם הכרטיס המלא (בחירת היזם 13/12: "את 1 עבור משימות") */
@@ -1034,3 +1037,21 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 .cform.flab .two>div,.cform.flab .two.three>div{flex:1 1 max(200px,calc(50% - 6px))}
 .cform.flab .two>div:has(>#c-company){flex-basis:100%}
 .cform.flab .two>div:has(>#c-kind){flex-basis:max(290px,calc(50% - 6px))} /* שתי האפשרויות של "סוג" נכנסות כולן; צר מזה – שורה משלו */
+
+/* IMP-358 (CNT-2): רשימת המשימות בכרטיס איש קשר – כמו רשימת התוצאות של שדה היצירה / החיפוש (BOX-15) */
+.cside .ctlist{display:flex;flex-direction:column;margin-top:6px;max-height:min(50vh,320px);overflow:auto}
+.cside .ctlist .ritem{font:inherit;font-size:14px;text-align:start;background:none;border:0;border-top:1px dashed var(--line);padding:6px 0;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.cside .ctlist .ritem:hover{color:var(--accent);text-decoration:underline}
+.cside .ctlist .ritem:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* IMP-358: רשימה נפתחת צפה מעל כל החלון (floatPop), עם רקע אטום */
+.fdd .fdd-pop.pop-float{position:fixed;inset:auto;z-index:80;box-sizing:border-box;max-width:calc(100vw - 16px)}
+.addpop.pop-float{z-index:80}
+/* IMP-358 (BOX-61, BOX-62, CNT-65; היזם 16/12/2026, מחשב צר: "מרוח בלי הגיון ... הX של הסגירה לא נמצא בתוך הכרטיס"):
+   עד 899 – אנשי הקשר בכרטיסים ברוחב סביר, כמה בשורה, במקום שורה אחת לכל הרוחב (השם בצד אחד והמונה בקצה השני);
+   כרטיס איש קשר שנפתח כחלון – עד 720 ובאמצע, וה-✕ בפינה שלו, בתוך הכרטיס, ונשאר גלוי בגלילה; "ערוך" ו"מחק" ברוחב הטקסט */
+@media (max-width:899px){
+  #view .clistc{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:6px}
+  #view .clistc>:not(.crow){grid-column:1/-1}
+}
+#view .cfold .accard .acts{justify-content:flex-start}
+#view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}

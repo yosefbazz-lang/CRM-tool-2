@@ -27,4 +27,14 @@ function contactsFor(t){
   /* S-94: רק אנשי קשר שהיזם שייך. בלי זיהוי לפי הטקסט (כאל = שתי מחלקות) */
   return contacts.filter(c=>ids.includes(c.id));
 }
+/* IMP-358 (BOX-63, היזם 16/12/2026: "...יצרתי איש קשר חדש ואז צירפתי, למרות זאת כשאני נכנס לאיש הקשר לא מופיע משימה קשורה"):
+   המשימות של איש קשר – גם משימה שבה הוא רק "מול מי" (vs_id), לא רק ברשימת אנשי הקשר שלה (contact_ids). קריאה בלבד: הנתונים והקישורים לא משתנים */
+function taskOfContact(t,c){return !!c&&((t.contact_ids||[]).includes(c.id)||t.vs_id===c.id)}
+/* IMP-358 (HDR-4, היזם 16/12: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש מוצא גם משימות של איש קשר שמתאים לחיפוש.
+   contactMatch – אילו אנשי קשר מופיעים בתוצאות (שם, טלפון, דוא"ל, הערה, חברה, תפקיד). taskHit – אילו משימות: לפי הטקסט שלהן, או לפי שם של איש קשר מקושר בלבד.
+   אותה בדיקה בשדה היצירה, בחיפוש הראשי וברשימה של "N משימות" – כדי שהמספר והרשימה יהיו זהים */
+const contactMatch=(c,q)=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q);
+/* IMP-358 (דוח המבקר על 285): ההרחבה למשימות של איש קשר – רק כשהחיפוש מתאים לשם שלו. התאמה לטלפון, לדוא"ל או להערה הביאה משימות לא קשורות ("53" או "5") */
+function taskHit(q,n){const ids=new Set(q?contacts.filter(c=>norm(c.name||'').includes(q)).map(c=>c.id):[]);
+  return t=>taskMatch(t,q,n)||(ids.size>0&&((t.contact_ids||[]).some(i=>ids.has(i))||ids.has(t.vs_id)))}
 
