@@ -45,8 +45,8 @@ function updateCmd(){
   if(!loaded){if(!raw.trim()){box.hidden=true;hint.hidden=false;return} hint.hidden=true;box.hidden=false;box.replaceChildren(el('div',{class:'rhead'},'⏳ הכלי נטען… עוד רגע אפשר ליצור משימה. מה שכתבת נשאר בשדה.'));return} /* IMP-206 (BOX-15) */
   if(!(q.length>=2||/^\d+$/.test(n))){box.hidden=true;hint.hidden=false;return}
   hint.hidden=true; box.hidden=false;
-  const cs=contacts.filter(c=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q));
-  const ts=tasks.filter(t=>(/^\d+$/.test(n)&&String(t.num)===n)||norm(t.text+' '+(t.list||'')+' '+(t.notes||'')+' '+(t.details||'')+' '+(t.branches||[]).map(b=>[b.title,b.for,b.wait,b.missing,...(b.log||[])].join(' ')).join(' ')).includes(q))
+  const cs=contacts.filter(c=>contactMatch(c,q));
+  const ts=tasks.filter(taskHit(q,n)) /* IMP-358: גם משימות של איש קשר שמתאים לחיפוש */
     .sort((a,b)=>((String(b.num)===n)-(String(a.num)===n))||((a.status==='done')-(b.status==='done')));
   const tot=ts.length+cs.length;
   if(!tot){box.replaceChildren(el('div',{class:'rhead'},'לא נמצאו משימות דומות. Enter ייצור משימה חדשה.'));return}
