@@ -2572,6 +2572,31 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T124 קרס:',str(e)[:400]); res['T124 החיפוש הראשי לפי שם איש קשר מציג גם את המשימות שלו (HDR-4)']=False
+    # T125 (היזם 20/12/2026: "כאשר אני רושם ב[BOX-2] ... מילת חיפוש וזה מציג לי תוצאות ולאחר מכן אני לוחץ על [HDR-40] ... זה מכבה את התוצאות
+    # וככה אני לא יכול לשלוח לך ביקורת"): לחיצה על הכפתור הצף "מצב תיקון" לא סוגרת את התוצאות שמתחת לשדה היצירה, וגם היציאה ממצב תיקון לא.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('contacts','c2',{name:'נטע חיפושית'})"); await pg.wait_for_timeout(300)
+                await pg.fill('#capture','נטע חיפושית'); await pg.wait_for_timeout(600)
+                vis="()=>{const b=document.getElementById('cmd-res');return !!b&&!b.hidden&&b.getBoundingClientRect().height>0&&b.querySelectorAll('.ritem').length>0}"
+                r[f'{w}: יש תוצאות לפני מצב תיקון']=await pg.evaluate(vis)
+                await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                on=await pg.evaluate("()=>document.body.classList.contains('fixmode')")
+                r[f'{w}: מצב תיקון פועל']=on
+                r[f'{w}: התוצאות נשארו פתוחות אחרי כניסה למצב תיקון']=await pg.evaluate(vis)
+                if not r[f'{w}: התוצאות נשארו פתוחות אחרי כניסה למצב תיקון']: await failshot(pg,f'T125_{w}')
+                await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                r[f'{w}: התוצאות נשארו פתוחות אחרי יציאה ממצב תיקון']=await pg.evaluate(vis)
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T125 נכשל:',bad)
+            res['T125 מעבר למצב תיקון בכפתור הצף לא סוגר את תוצאות החיפוש בשדה היצירה (HDR-40, BOX-2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T125 קרס:',str(e)[:400]); res['T125 מעבר למצב תיקון בכפתור הצף לא סוגר את תוצאות החיפוש בשדה היצירה (HDR-40, BOX-2)']=False
     # T119–T121 (היזם 16/12/2026, צילומים ברוחב של מחשב צר: "מרוח בלי הגיון ... הX של הסגירה לא נמצא בתוך הכרטיס"). בכל ששת הרוחבים.
     W6=(390,600,768,1024,1280,1800)
     # T119: שורת הלשוניות – בלי גלילה הצידה, וכל לשונית שלמה בתוך השורה ובתוך המסך (קודם: גלילה ו"ה מחכה לך" חתוך). בדף הבית ובאנשי קשר.
