@@ -125,7 +125,7 @@ CHECK = r"""()=>{
    const t=(e.getAttribute('aria-label')||e.title||e.textContent||'').trim().replace(/\s+/g,' ').slice(0,45); return s+(t?' «'+t+'»':'')};
  const scroller=e=>{for(let p=e.parentElement;p&&p!==document.body&&p!==document.documentElement;p=p.parentElement){const s=getComputedStyle(p); if(/(auto|scroll)/.test(s.overflowX+s.overflowY)&&(p.scrollWidth>p.clientWidth+1||p.scrollHeight>p.clientHeight+1)) return p} return null};
  /* פס דביק (למשל שמור/ביטול בתחתית חלון) וידיות שינוי גודל: מה שמתחתיו נגלל ואפשר להגיע אליו – לא נחשב "מכוסה" */
- const rides=(t,e)=>{if(t.closest('.twin-g')) return true; for(let p=t;p&&p!==document.body;p=p.parentElement){if(getComputedStyle(p).position==='sticky'){const sc=scroller(p); return sc?sc.contains(e):true}} return false};  /* בלי אזור גלילה פנימי – הדף עצמו נגלל, ואפשר להגיע למה שמתחת */
+ const rides=(t,e)=>{if(t.closest('.twin-g')) return true; if(t.closest('.cmd.floating')&&scrollY>0&&!e.closest('.cmd')) return true; /* IMP-358: שורת החיפוש הצפה היא פס קבוע בראש המסך, כמו פס דביק – מה שמתחתיה נגלל ואפשר להגיע אליו. בלי זה התוצאה תלויה בגובה שורת הלשוניות ולא בתקלה */ for(let p=t;p&&p!==document.body;p=p.parentElement){if(getComputedStyle(p).position==='sticky'){const sc=scroller(p); return sc?sc.contains(e):true}} return false};  /* בלי אזור גלילה פנימי – הדף עצמו נגלל, ואפשר להגיע למה שמתחת */
  const modals=[...document.querySelectorAll('.logwin:not([hidden]) .logbox,#verwin .logbox,#view .twin:not(.is-min) .twin-box,#view .csplit.open .cpane')].filter(vis);
  const root=modals.at(-1)||document.body;
  const se=document.scrollingElement; if(se.scrollWidth>W+1) out.push(['error','גלילה הצידה בכל הדף','הדף רחב מהמסך ב-'+(se.scrollWidth-W)+' נקודות']);
