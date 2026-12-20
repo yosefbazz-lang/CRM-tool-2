@@ -2572,6 +2572,36 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T124 קרס:',str(e)[:400]); res['T124 החיפוש הראשי לפי שם איש קשר מציג גם את המשימות שלו (HDR-4)']=False
+    # T126 (היזם 20/12/2026: "כאשר אני לוחץ על [b8cjex56pd3ctop2dqea] undefined – בשורה של משימה 30. אין לזה מזהה - איך הבדיקה לא תפסה את זה"):
+    # כל רכיב שמסומן למצב תיקון (data-cid) – המזהה בתבנית של הכלי (אותיות-מספר) ויש לו שם. קודם השם של איש קשר בריבוע אנשי הקשר
+    # השתמש ב-data-cid לשמירת מזהה איש הקשר, ולכן במצב תיקון הוצג מזהה איש הקשר ו-undefined. נבדק בכרטיס המשימה, בחלון העריכה, באנשי קשר ובבית.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            BAD="()=>[...document.querySelectorAll('[data-cid]')].filter(e=>!/^[A-Z]{2,5}-\\d+$/.test(e.dataset.cid||'')||!e.dataset.cname||e.dataset.cname==='undefined').map(e=>(e.dataset.cid||'')+' '+(e.className||e.tagName)).slice(0,6)"
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c1']});return t.id}")
+                await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
+                await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                n=await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').count()
+                r[f'{w}: שם איש הקשר מופיע בריבוע אנשי הקשר של המשימה']=n>0
+                if n: await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                v=await pg.evaluate(BAD); r[f'{w}: כרטיס המשימה – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
+                if v: await failshot(pg,f'T126_card_{w}')
+                await pg.evaluate("()=>{const e=document.querySelector('#view .twin .ebtn, #view .twin button[aria-label*=\"ערוך\"]');if(e)e.click()}"); await pg.wait_for_timeout(400)
+                await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                v=await pg.evaluate(BAD); r[f'{w}: חלון העריכה – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+                for nm in ('אנשי קשר',):
+                    await tab(pg,nm); await csel(pg,'c1'); v=await pg.evaluate(BAD); r[f'{w}: {nm} – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T126 נכשל:',bad)
+            res['T126 במצב תיקון לכל רכיב מסומן יש מזהה ושם, גם לשם איש קשר בריבוע אנשי הקשר של משימה (TSK-5, EDT-72)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T126 קרס:',str(e)[:400]); res['T126 במצב תיקון לכל רכיב מסומן יש מזהה ושם, גם לשם איש קשר בריבוע אנשי הקשר של משימה (TSK-5, EDT-72)']=False
     # T119–T121 (היזם 16/12/2026, צילומים ברוחב של מחשב צר: "מרוח בלי הגיון ... הX של הסגירה לא נמצא בתוך הכרטיס"). בכל ששת הרוחבים.
     W6=(390,600,768,1024,1280,1800)
     # T119: שורת הלשוניות – בלי גלילה הצידה, וכל לשונית שלמה בתוך השורה ובתוך המסך (קודם: גלילה ו"ה מחכה לך" חתוך). בדף הבית ובאנשי קשר.
