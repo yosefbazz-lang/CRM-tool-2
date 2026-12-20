@@ -13,9 +13,10 @@ function empty(title,body){return el('div',{class:'empty'},el('strong',{},title)
 
 function renderSearch(v){
   const q=norm(query);
-  const cs=contacts.filter(c=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q));
+  const cs=contacts.filter(c=>contactMatch(c,q));
   const n=q.replace(/^#/,'');
-  const ts=tasks.filter(t=>(/^\d+$/.test(n)&&String(t.num)===n)||norm(t.text+' '+(t.list||'')+' '+(t.notes||'')+' '+(t.details||'')+' '+(t.branches||[]).map(b=>[b.title,b.for,b.wait,b.missing,...(b.log||[])].join(' ')).join(' ')).includes(q))
+  /* IMP-358 (דוח הבודק הנוסף על 285): גם החיפוש הראשי – אליו מגיעים בלחיצה על איש קשר בתוצאות – מציג את המשימות של איש קשר שהשם שלו מתאים, כמו שדה היצירה */
+  const ts=tasks.filter(taskHit(q,n))
     .sort((a,b)=>(String(b.num)===n)-(String(a.num)===n));
   v.append(el('div',{class:'results-head'},
     el('span',{},'תוצאות חיפוש: '+(cs.length+ts.length)),
