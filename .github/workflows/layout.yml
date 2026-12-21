@@ -24,13 +24,32 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
+      - name: מסלול – מהיר רק כשכל הקבצים שהשתנו הם מסמכים מהרשימה המפורשת (tests/fast_path.py מהגרסה הקודמת, #14)
+        # דרך א (#14, 7914093564): הכלי נבנה רק מ-src/. ב-PR של מסמכים בלבד הוא זהה לבסיס, ולכן אין צילומי דפדפן.
+        # הבדיקה עצמה תמיד רצה ומדווחת בשמה, גם במסלול המהיר – כך הגנת main לא נחסמת ולא עוברת בלי בדיקה.
+        # הכלל נלקח מהגרסה הקודמת, כדי ש-PR לא ישנה לעצמו את הכלל. בלי כלל בגרסה הקודמת, ובכל אירוע שאינו PR – מסלול מלא.
+        id: route
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ] && [ -n "$BASE" ] && git show "$BASE:tests/fast_path.py" > "$RUNNER_TEMP/fast_path.py" 2>/dev/null; then
+            python -I "$RUNNER_TEMP/fast_path.py" "$BASE" "$HEAD_SHA"
+          else
+            echo "מסלול מלא: האירוע $EVENT, או שאין כלל מסלול בגרסה הקודמת"
+            echo "fast=false" >> "$GITHUB_OUTPUT"
+          fi
       - run: python tools/build.py
+        if: steps.route.outputs.fast != 'true'
       - run: pip install playwright && python -m playwright install --with-deps chromium
+        if: steps.route.outputs.fast != 'true'
       - name: בדיקה עצמית – שדה צר, כפתור מכוסה ורכיב מחוץ למסך שהוכנסו בכוונה חייבים להיתפס
+        if: steps.route.outputs.fast != 'true'
         continue-on-error: ${{ github.event_name == 'push' }}
         run: python tests/layout.py index.html --selftest
       - name: הגרסה הקודמת (בסיס ההשוואה)
-        if: github.event_name == 'pull_request'
+        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
         continue-on-error: true
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -38,21 +57,23 @@ jobs:
           git show "$BASE:index.html" > /tmp/prev.html
           python tests/layout.py /tmp/prev.html /tmp/audit/before
       - name: הגרסה הזו
+        if: steps.route.outputs.fast != 'true'
         continue-on-error: true
         run: python tests/layout.py index.html /tmp/audit/after
       - name: ההשוואה סופרת מופעים (בדיקה עצמית, פער 11)
+        if: steps.route.outputs.fast != 'true'
         run: python tests/layout_compare_selftest.py
       - name: ב-PR – נכשל רק על שגיאות פריסה חדשות
-        if: github.event_name == 'pull_request'
+        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
         run: python tests/layout_compare.py /tmp/audit/before/report.json /tmp/audit/after/report.json "$GITHUB_STEP_SUMMARY"
       - name: סיכום מלא בעמוד ההרצה
-        if: always()
+        if: always() && steps.route.outputs.fast != 'true'
         run: test -f /tmp/audit/after/report.md && cat /tmp/audit/after/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.route.outputs.fast != 'true'
         with: {name: layout-shots, path: /tmp/audit, retention-days: 3}  # חיסכון באחסון (#14): צילומים נשמרים 3 ימים, לא 90
       - name: הצילומים לענף נפרד (לקריאה בלי הורדה, רק בענפי בדיקה)
-        if: always() && github.event_name == 'push'
+        if: (always() && github.event_name == 'push') && steps.route.outputs.fast != 'true'
         env:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
