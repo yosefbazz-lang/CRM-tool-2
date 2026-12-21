@@ -1,0 +1,30 @@
+name: בדיקת קבלה עצמאית 286 (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-286. לא נוגע ב-main ולא בכלי החי. נתוני הדגמה בלבד.
+on:
+  push:
+    branches: ['claude/qa-acceptance-286']
+permissions:
+  contents: read
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: גרסה 285 (לפני) מתוך ההיסטוריה, 286 מתוך PR #45
+        run: |
+          git show 31e6cc3:index.html > /tmp/before.html
+          git show acd1f91e8eef5bcf0d581f981d4e77a6e85d9962:index.html > /tmp/after.html
+          grep -o 'const APP_VERSION=[0-9]*' /tmp/before.html /tmp/after.html
+          sha256sum /tmp/before.html /tmp/after.html
+      - run: python tests/qa286/accept.py /tmp/before.html /tmp/after.html /tmp/qa286
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa286
+          retention-days: 3
+          path: /tmp/qa286
