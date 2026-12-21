@@ -114,6 +114,7 @@ jobs:
         if: always()
         with:
           name: demo-and-screenshots
+          retention-days: 3  # חיסכון באחסון (#14): נשמר 3 ימים, לא 90
           path: |
             demo/demo.html
             tests/*.png
