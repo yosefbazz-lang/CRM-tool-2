@@ -44,5 +44,9 @@ function growField(attrs,v,{nospace}={}){const t=el('textarea',{rows:1,...attrs,
   if(!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'))){let lw=-1; const fit=()=>{if(!t.offsetWidth) return; t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'};
     t.addEventListener('input',fit); if(window.ResizeObserver) new ResizeObserver(()=>{if(t.offsetWidth!==lw){lw=t.offsetWidth; fit()}}).observe(t); else requestAnimationFrame(fit)}
   return t}
+/* בטיחות ב (חוות דעת 7910793509, T126): כתובת שמוצגת כקישור לחיץ. רק http, https, mailto ו-tel נהיים קישור. כתובת בלי סוג מקבלת https://.
+   כל סוג אחר (javascript:, data:, vbscript: ועוד, גם עם רווחים או טאבים באמצע) מחזיר null, ולכן אין href, והשם מוצג כטקסט. הנתונים לא משתנים */
+const safeHref=u=>{u=String(u||'').trim(); if(!u) return null; const m=/^([a-z][a-z0-9+.-]*):/i.exec(u.replace(/[\u0000-\u0020]/g,''));
+  if(!m||m[1].includes('.')) return /^\/\//.test(u)?'https:'+u:'https://'+u; return /^(https?|mailto|tel)$/i.test(m[1])?u:null};
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
 
