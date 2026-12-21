@@ -22,6 +22,10 @@ ALLOWED_DOCS = re.compile(r'^docs/(?:[A-Za-z0-9א-ת._+-]+/)*[A-Za-z0-9א-ת._+-
 # מסמכים שבדיקה קוראת – לא מותרים, גם אם הם ב-docs. T93 ב-tests/test.py קורא את docs/implog-archive-*.md.
 # הבדיקה העצמית סורקת את tests/ ואת tools/ ונכשלת אם בדיקה קוראת מסמך שעוד מותר כאן.
 DENIED_DOCS = re.compile(r'^docs/implog-archive-[^/]*\.md$')
+# חריג מתועד (PR #32, #14 7920945812): בדיקות שקוראות מסמכים מותרים, ולכן **רצות בכל מסלול**, גם במהיר.
+# כל אחת חייבת להופיע ב-.github/workflows/tests.yml בשלב שאין לו תנאי (if). הבדיקה העצמית בודקת את זה,
+# ונכשלת אם מישהו מוסיף לשלב תנאי – אחרת PR של מסמכים בלבד היה עובר בשניות בלי שהבדיקה רצה.
+ALWAYS_RUN = ('tests/rules_fidelity.py', 'tests/rules_fidelity_selftest.py')
 REGULAR_MODES = {'100644', '000000'}  # קובץ רגיל; 000000 = הצד שלא קיים (הוספה או מחיקה)
 
 
@@ -94,6 +98,7 @@ def selftest():
         ('md בתוך outbox', [(F, F, 'outbox/GPT-001.md')], False),
         ('ארכיון היומן (T93 קורא אותו)', [(F, F, 'docs/implog-archive-IMP-155-262.md')], False),
         ('ארכיון יומן חדש', [(N, F, 'docs/implog-archive-IMP-263-400.md')], False),
+        ('כלל מחולץ (הנאמנות רצה תמיד, ALWAYS_RUN)', [(F, F, 'docs/rules/I-032.md')], True),
     ]
     bad = []
     for name, ch, want in cases:
@@ -115,7 +120,8 @@ def selftest():
     for d in ('tests', 'tools'):
         for dp, _, fs in os.walk(os.path.join(root, d)):
             for fn in fs:
-                if fn.endswith('.py') and fn != 'fast_path.py':
+                rel = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, '/')
+                if fn.endswith('.py') and fn != 'fast_path.py' and rel not in ALWAYS_RUN:
                     t = open(os.path.join(dp, fn), encoding='utf-8', errors='replace').read()
                     refs |= set(re.findall(r'docs/[A-Za-z0-9א-ת*._/+-]+\.md', t))
                     refs |= set('docs/' + m for m in re.findall(r"'docs'\s*,\s*'([^']+)'", t))
@@ -125,9 +131,40 @@ def selftest():
         if allowed(sample):
             bad.append('בדיקה קוראת מסמך מותר: ' + r)
     print('מסמכים שבדיקות מזכירות:', ', '.join(sorted(refs)) or 'אין')
+    for name in always_run_problems(root):
+        bad.append(name)
     # מוטציה: אם הכלל היה מסתפק בקובץ אחד מותר, המקרה "מסמך וקוד יחד" היה עובר במהיר. הבדיקה הזו תופסת את זה.
     print('הבדיקה העצמית:', 'עברה' if not bad else 'נכשלה: ' + ', '.join(bad))
     return not bad
+
+
+def always_run_problems(root):
+    """כל בדיקה ב-ALWAYS_RUN: קיימת, ורצה ב-tests.yml בשלב בלי תנאי. מחזיר רשימת בעיות."""
+    probs = []
+    wf = os.path.join(root, '.github', 'workflows', 'tests.yml')
+    try:
+        lines = open(wf, encoding='utf-8').read().split('\n')
+    except OSError:
+        return ['אין .github/workflows/tests.yml – אי אפשר לוודא ש-ALWAYS_RUN רצות']
+    steps, cur = [], None
+    for ln in lines:
+        if re.match(r'^ {6}- ', ln):
+            cur = [ln]
+            steps.append(cur)
+        elif cur is not None and (ln.startswith('        ') or not ln.strip()):
+            cur.append(ln)
+        else:
+            cur = None
+    for path in ALWAYS_RUN:
+        if not os.path.isfile(os.path.join(root, path)):
+            probs.append('בדיקה ב-ALWAYS_RUN לא קיימת: ' + path)
+            continue
+        found = [s for s in steps if any(re.search(r'\bpython3? (?:-I )?' + re.escape(path) + r'\b', x) for x in s)]
+        if not found:
+            probs.append('בדיקה ב-ALWAYS_RUN לא רצה ב-tests.yml: ' + path)
+        elif all(any(re.match(r'^ +(?:- )?if:', x) for x in s) for s in found):
+            probs.append('בדיקה ב-ALWAYS_RUN רצה רק בתנאי ב-tests.yml: ' + path)
+    return probs
 
 
 def main(base, head):
