@@ -46,3 +46,4 @@ function growField(attrs,v,{nospace}={}){const t=el('textarea',{rows:1,...attrs,
   return t}
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
 
+/* ניסיון מסלול מלא ל-PR #35: שורת הערה בלבד, לא למזג */
