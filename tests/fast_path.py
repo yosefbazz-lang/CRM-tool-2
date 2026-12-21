@@ -19,6 +19,9 @@ import os, re, subprocess, sys
 # הרשימה המפורשת. רק מסמכים שלא נכנסים לכלי. להוסיף כאן רק אחרי בדיקה ש-tools/build.py לא קורא אותם.
 ALLOWED_ROOT = {'AGENTS.md', 'CLAUDE.md', 'README.md'}
 ALLOWED_DOCS = re.compile(r'^docs/(?:[A-Za-z0-9א-ת._+-]+/)*[A-Za-z0-9א-ת._+-]+\.md$')
+# מסמכים שבדיקה קוראת – לא מותרים, גם אם הם ב-docs. T93 ב-tests/test.py קורא את docs/implog-archive-*.md.
+# הבדיקה העצמית סורקת את tests/ ואת tools/ ונכשלת אם בדיקה קוראת מסמך שעוד מותר כאן.
+DENIED_DOCS = re.compile(r'^docs/implog-archive-[^/]*\.md$')
 REGULAR_MODES = {'100644', '000000'}  # קובץ רגיל; 000000 = הצד שלא קיים (הוספה או מחיקה)
 
 
@@ -26,6 +29,8 @@ def allowed(path):
     if not path or '\n' in path or '\\' in path or path.startswith('/'):
         return False
     if any(part in ('', '.', '..') for part in path.split('/')):
+        return False
+    if DENIED_DOCS.match(path):
         return False
     return path in ALLOWED_ROOT or bool(ALLOWED_DOCS.match(path))
 
@@ -84,6 +89,11 @@ def selftest():
         ('קובץ הרצה ב-docs', [(F, M, 'docs/run.md')], False),
         ('תת-מאגר', [(N, '160000', 'docs/sub.md')], False),
         ('אין שינויים', [], False),
+        ('md בתוך .github', [(F, F, '.github/pull_request_template.md')], False),
+        ('md בתוך tests', [(F, F, 'tests/README.md')], False),
+        ('md בתוך outbox', [(F, F, 'outbox/GPT-001.md')], False),
+        ('ארכיון היומן (T93 קורא אותו)', [(F, F, 'docs/implog-archive-IMP-155-262.md')], False),
+        ('ארכיון יומן חדש', [(N, F, 'docs/implog-archive-IMP-263-400.md')], False),
     ]
     bad = []
     for name, ch, want in cases:
@@ -99,6 +109,22 @@ def selftest():
         bad.append('העברה לא נדחתה')
     except ValueError:
         pass
+    # שומר: מסמך שבדיקה או כלי קוראים לא יכול להיות מותר. סורק את tests/ ואת tools/ (חוץ מהקובץ הזה).
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    refs = set()
+    for d in ('tests', 'tools'):
+        for dp, _, fs in os.walk(os.path.join(root, d)):
+            for fn in fs:
+                if fn.endswith('.py') and fn != 'fast_path.py':
+                    t = open(os.path.join(dp, fn), encoding='utf-8', errors='replace').read()
+                    refs |= set(re.findall(r'docs/[A-Za-z0-9א-ת*._/+-]+\.md', t))
+                    refs |= set('docs/' + m for m in re.findall(r"'docs'\s*,\s*'([^']+)'", t))
+                    refs |= set(m for m in re.findall(r"\b(AGENTS\.md|CLAUDE\.md|README\.md)['\"]\s*\)", t))
+    for r in sorted(refs):
+        sample = r.replace('*', 'X')
+        if allowed(sample):
+            bad.append('בדיקה קוראת מסמך מותר: ' + r)
+    print('מסמכים שבדיקות מזכירות:', ', '.join(sorted(refs)) or 'אין')
     # מוטציה: אם הכלל היה מסתפק בקובץ אחד מותר, המקרה "מסמך וקוד יחד" היה עובר במהיר. הבדיקה הזו תופסת את זה.
     print('הבדיקה העצמית:', 'עברה' if not bad else 'נכשלה: ' + ', '.join(bad))
     return not bad
