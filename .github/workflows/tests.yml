@@ -40,6 +40,10 @@ jobs:
           fi
       - name: בדיקה עצמית של כלל המסלול (tests/fast_path.py --selftest)
         run: python -I tests/fast_path.py --selftest
+      - name: נאמנות הכללים המחולצים ל-docs/rules – רצה בכל מסלול, גם במהיר (tests/rules_fidelity.py, א-1 ב-PR #32)
+        # docs/rules/*.md מותרים במסלול המהיר, ולכן הבדיקה שקוראת אותם לא יכולה להיות מותנית במסלול (#14 7920945812).
+        # בלי תנאי (if) בכוונה. tests/fast_path.py --selftest נכשל אם מוסיפים לכאן תנאי (ALWAYS_RUN). כמה שניות.
+        run: python -I tests/rules_fidelity.py && python -I tests/rules_fidelity_selftest.py
       - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
         env:
           REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}
