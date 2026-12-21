@@ -134,6 +134,7 @@
 | `Claude (security)` | `noreply@anthropic.com` | שיחת Claude להוצאת סיסמאות מהכלי ומהגיבויים |
 | `Claude (versions)` | `noreply@anthropic.com` | שיחת Claude לגרסאות קודמות של משימה (שחזור משימה אחת) |
 | `Claude (layout)` | `noreply@anthropic.com` | שיחת Claude לבדיקת התצוגה ברוחבים שונים (tests/layout.py) |
+| `Claude (release)` | `noreply@anthropic.com` | שיחת בעלים השחרור: ממזגת PR שלא בנתה ולא ביקרה, ומכינה את `index.html` במיזוג (סעיף "Claude במיזוג", שלב 2) |
 | `Claude (contacts)` | `noreply@anthropic.com` | שיחת Claude לתיקונים בקשר בין משימות לאנשי קשר, ברשימות נפתחות ובלשוניות (BOX-63, CNT-2) |
 | `GPT (codex)` | `noreply@openai.com` | GPT / Codex כשהוא מחובר למאגר |
 
