@@ -37,7 +37,7 @@
 <div class="wrap" dir="rtl" lang="he">
   <header>
     <h1>המשימות שלי</h1>
-    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="log-btn">📒 יומן שיפורים</button><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר">⬇️ הורד קוד</button></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
+    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר">⬇️ הורד קוד</button></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
   </header>
   <p class="small-hint" id="mail-sync-msg" hidden></p>
   <div class="fixbanner" id="fix-banner" hidden role="status">מצב תיקון: העבר את העכבר על רכיב כדי לראות את המזהה שלו, ולחץ כדי להעתיק אותו (הלחיצה לא מפעילה את הרכיב). אחר כך הדבק בשיחה וכתוב מה לתקן.</div>
@@ -84,17 +84,6 @@
   <nav role="tablist" id="tabs"></nav>
   <main id="view"></main>
 </div>
-<div class="logwin" id="logwin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="logwin-t"><div class="logbox">
- <div class="loghead"><h2 id="logwin-t">📒 יומן שיפורים</h2><button class="xclose xstatic" type="button" id="logwin-x" aria-label="סגור את יומן השיפורים" title="סגור">✕</button></div>
- <div class="logprot" id="logprot"><b>🔒 רכיבים מוגנים</b> – לא משנים בלי אישור מפורש שלך:<ul>
-  <li>א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים.</li>
-  <li>ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר.</li>
-  <li>ג. הכפתור "עדכן מהמייל עכשיו" והחיבור שלו לבדיקת המייל.</li>
-  <li>ד. הקשרים בין משימות לאנשי קשר.</li></ul></div>
- <input id="logq" type="search" placeholder="מילה או מזהה (IMP-170)" aria-label="חיפוש ביומן">
- <div class="logcount" id="logcount"></div>
- <div class="loglist" id="loglist"></div>
-</div></div>
 <div class="logwin" id="codewin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="codewin-t"><div class="logbox">
  <div class="loghead"><h2 id="codewin-t">📋 קוד הכלי</h2><button class="xclose xstatic" type="button" id="codewin-x" aria-label="סגור את חלון הקוד" title="סגור">✕</button></div>
  <div class="small-hint">ההעתקה האוטומטית לא עבדה. הקוד מסומן: לחץ Ctrl+C כדי להעתיק.</div>

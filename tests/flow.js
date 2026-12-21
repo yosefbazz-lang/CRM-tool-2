@@ -86,11 +86,9 @@ window.__flow = async (w, dark) => {
  await step('מחיקת משימה: "בטל"','המשימה חוזרת',async()=>{await undo();await allTab()},()=>tilesN()===window.__n0||'אריחים '+tilesN());
  await closeWins();
 
- // תפריט עוד, יומן, מצב תיקון, גיבוי, שחזור
+ // תפריט עוד, מצב תיקון, גיבוי, שחזור
  await step('"⚙️ עוד": פתיחה','התפריט נפתח',()=>real(d.getElementById('more-btn'),400),()=>!!q('.morepop')||'לא נפתח');
- await step('"📒 יומן שיפורים"','חלון היומן נפתח עם רשימה',()=>real(d.getElementById('log-btn'),600),()=>(vis(d.getElementById('logwin'))&&d.getElementById('loglist').children.length>0)||'לא נפתח');
- await step('חיפוש ביומן','הרשימה מסתננת',async()=>{window.__g0=qa('#loglist > *').length;typeIn(d.getElementById('logq'),'גיבוי');await sleep(400)},()=>(qa('#loglist > *').length>0&&qa('#loglist > *').length<=window.__g0)||'לא סונן');
- await step('סגירת היומן','החלון נסגר',()=>real(d.getElementById('logwin-x'),400),()=>!vis(d.getElementById('logwin'))||'לא נסגר');
+ await step('"⚙️ עוד": לחיצה נוספת','התפריט נסגר (ו2: אין בו יותר "יומן שיפורים")',()=>real(d.getElementById('more-btn'),400),()=>!q('.morepop')||'לא נסגר');
  await step('"💾 גיבוי נתונים"','נשמר קובץ גיבוי',async()=>{await real(d.getElementById('more-btn'),400);await real(d.getElementById('backup-btn'),800)},()=>(W.__dl.length>0||toastOn())||'לא נשמר קובץ');
  await step('"♻️ שחזור מגיבוי" מקובץ בדיקה','נפתח חלון שחזור עם רשימה',async()=>{const tk=[{id:'zz1',num:999,text:'משימה מהגיבוי',status:'open'}];const bk={schema_version:1,app:'crm',tasks:tk,contacts:[]};const inp=d.getElementById('restore-in');const dt=new W.DataTransfer();dt.items.add(new W.File([JSON.stringify(bk)],'b.json',{type:'application/json'}));inp.files=dt.files;inp.dispatchEvent(new W.Event('change',{bubbles:true}));await sleep(800)},()=>(vis(d.getElementById('restwin'))&&d.getElementById('restbody').textContent.trim().length>0)||'החלון לא נפתח');
  await step('שחזור: "ביטול"','החלון נסגר בלי שינוי',async()=>{window.__n0=null;await real(d.getElementById('rest-no'),400)},()=>!vis(d.getElementById('restwin'))||'לא נסגר');
