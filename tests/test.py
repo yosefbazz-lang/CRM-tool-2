@@ -2761,26 +2761,29 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
-    # T130 (בקשת היזם, 17/12 ו-21/12 ו-22/12: "לבטל את כפתור כבה סימון, אין לי צורך בו"; תור הכלי ו1): אין כפתור "כבה סימון" (HDR-39).
-    # התיבה "בגרסה N השתנו" (BOX-1) עצמה נשארת: היא המקום היחיד בכלי שמראה את מספר הגרסה, והקישורים בה מובילים לרכיבים שהשתנו.
+    # T130 (בקשת היזם 17/12, 21/12 ו-22/12: "לבטל את כפתור כבה סימון", ו-22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה,
+    # ממילא הכל נמצא במאגר"; תור הכלי ו1): אין סימון שינויים בכלי – לא התיבה "בגרסה N השתנו" (BOX-1), לא הכפתור "כבה סימון" (HDR-39),
+    # לא המסגרות המקווקוות ולא התגיות סביב רכיבים שהשתנו. מספר הגרסה נשאר במקום צנוע, בתפריט "⚙️ עוד", כדי שאפשר יהיה לבדוק איזו גרסה רצה.
     try:
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
             for w in (1400,390):
-                pg,eq=await page(b,H,w=w); await pg.wait_for_timeout(300)
+                pg,eq=await page(b,H,w=w); await pg.wait_for_timeout(400)
                 v=await pg.evaluate("""()=>{const bar=document.getElementById('chg-banner');
-                  return {bar:!!bar&&!bar.hidden,btn:document.querySelectorAll('#chg-banner .chgoff').length,
-                    txt:[...document.querySelectorAll('button')].some(x=>(x.textContent||'').includes('כבה סימון')),
-                    ver:!!bar&&/בגרסה \\d+/.test(bar.textContent||'')}}""")
-                r[f'{w}: התיבה "בגרסה N השתנו" מוצגת, עם מספר הגרסה']=v['bar'] and v['ver']
-                r[f'{w}: אין כפתור "כבה סימון" ({v["btn"]})']=v['btn']==0 and not v['txt']
+                  return {bar:!!bar&&!bar.hidden&&bar.offsetParent!==null,btn:[...document.querySelectorAll('button')].some(x=>(x.textContent||'').includes('כבה סימון')),
+                    mark:document.querySelectorAll('.cid-chg').length,tags:document.querySelectorAll('.chgtag').length,
+                    ver:[...document.querySelectorAll('#more-pop *')].some(x=>/גרסה \\d+/.test(x.textContent||''))}}""")
+                r[f'{w}: אין את התיבה "בגרסה N השתנו"']=not v['bar']
+                r[f'{w}: אין כפתור "כבה סימון"']=not v['btn']
+                r[f'{w}: אין מסגרות ותגיות סביב רכיבים ({v["mark"]}, {v["tags"]})']=v['mark']==0 and v['tags']==0
+                r[f'{w}: מספר הגרסה מופיע בתפריט "⚙️ עוד"']=v['ver']
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T130 נכשל:',bad)
-            res['T130 אין כפתור "כבה סימון" (HDR-39), והתיבה עם מספר הגרסה נשארת (ו1)']= not bad
+            res['T130 אין סימון שינויים בכלי (BOX-1, HDR-39, מסגרות), ומספר הגרסה בתפריט "עוד" (ו1)']= not bad
             await b.close()
     except Exception as e:
-        print('T130 קרס:',str(e)[:400]); res['T130 אין כפתור "כבה סימון" (HDR-39), והתיבה עם מספר הגרסה נשארת (ו1)']=False
+        print('T130 קרס:',str(e)[:400]); res['T130 אין סימון שינויים בכלי (BOX-1, HDR-39, מסגרות), ומספר הגרסה בתפריט "עוד" (ו1)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
