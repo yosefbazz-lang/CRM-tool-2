@@ -1,0 +1,67 @@
+name: שומר עצירות (ניסיון D-020)
+# D-020 (היזם, 21/12/2026 15:32): הכנה בלבד של ניסיון שומר של יום אחד. הפעלה רק אחרי אישור מיזוג נפרד של היזם.
+# השומר מוצא PR פתוח שבו השורה האחרונה "⏳ מחכה ל: ... | מאז: ... | נשאל ב: ..." ישנה מ-60 דקות ואין אחריה תגובה,
+# וכותב שם תגובה. תגובה ב-PR מעירה את השיחה שעוקבת אחריו (הוכח 21/12 12:48, #14 7909759062).
+# איך זה לא פועל לפני הזמן:
+#  1. ריצה מתוזמנת של GitHub רצה רק מהענף הראשי, ולכן לא לפני מיזוג.
+#  2. גם אחרי מיזוג, הכתיבה פועלת רק עד TRIAL_UNTIL. כשהוא ריק, הריצה כותבת "לא פעיל" ולא נוגעת בכלום.
+#     ההפעלה ליום אחד היא שינוי של השורה הזו ב-PR נפרד, באישור.
+# בלי העלאת קבצים (האחסון ב-90%), בלי תוויות, בלי שינוי הגדרות, ובלי @.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/watchdog.py'
+      - 'tests/watchdog_selftest.py'
+      - '.github/workflows/watchdog.yml'
+permissions:
+  contents: read
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+env:
+  TRIAL_UNTIL: ''
+  THRESHOLD_MIN: '60'
+  REALERT_MIN: '120'
+  MAX_ALERTS: '2'
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: בדיקה עצמית, כולל פריט תקוע מושתל (בלי רשת)
+        run: python3 tests/watchdog_selftest.py
+  dry:
+    # ב-PR: קריאה בלבד מ-GitHub. מראה בעמוד הריצה מה השומר היה כותב, בלי לכתוב.
+    if: github.event_name == 'pull_request'
+    needs: selftest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: השומר בקריאה בלבד על ה-PR הפתוחים
+        run: python3 tools/watchdog.py --dry-run
+  watch:
+    if: github.event_name != 'pull_request'
+    needs: selftest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: השומר (כותב רק עד TRIAL_UNTIL)
+        run: python3 tools/watchdog.py --write
