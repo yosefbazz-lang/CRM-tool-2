@@ -10,7 +10,7 @@
  /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
  const setH=()=>document.documentElement.style.setProperty('--cmdh',cmd.offsetHeight+'px');
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{chk();setH()});chk();setH()})();
-const APP_VERSION=285;
+const APP_VERSION=286;
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
  const src=document.getElementById('implog-src'), win=document.getElementById('logwin'), list=document.getElementById('loglist'), q=document.getElementById('logq'), cnt=document.getElementById('logcount');
@@ -239,8 +239,8 @@ const CID_ALIAS={"CNT-14": "BOX-18", "EDT-10": "BOX-19", "EDT-11": "BOX-20", "ED
 /* S-80 (RMG+I-004.6 v5): לכל רכיב שהשתנה – מסגרת מקווקוות ותג עם מזהה השיפור. מגרסה 44, CHANGED[גרסה] הוא מפה: מזהה רכיב → מזהה שיפור */
 // מזהי רכיבים בשלוש אותיות מגרסה 39 (RMG+I-004 v3, .4; S-71). הצורות הישנות נשארות שם נוסף (I-029.17); מגרסה 40 לא מוצגות בדף (S-73):
 const CID_OLD={HDR:['R','ר'],TAB:['L','ל'],TSK:['M','מ'],EDT:['E','ע'],CNT:['K','ק']};
-const CHANGED={285:{'EDT-39':'S-358','EDT-72':'S-358','BOX-22':'S-358','EDT-76':'S-358','EDT-79':'S-358','CNT-2':'S-358','BOX-66':'S-358','CNT-66':'S-358','HDR-4':'S-358','HDR-23':'S-358','HDR-19':'S-358','BOX-15':'S-358','TAB-12':'S-358','BOX-61':'S-358','BOX-62':'S-358','CNT-65':'S-358','BOX-42':'S-358','CNT-9':'S-358','CNT-10':'S-358'},284:{'TSK-40':'S-352','TSK-41':'S-352','TSK-44':'S-352','TSK-45':'S-352','TSK-48':'S-352','BOX-50':'S-352','BOX-52':'S-352','TSK-57':'S-348','WIN-15':'S-348','WIN-10':'S-348','WIN-6':'S-350','BOX-61':'S-350','CNT-48':'S-350','CNT-26':'S-349','CNT-27':'S-349','CNT-10':'S-349'}};
-const CHANGED_S={285:'S-358'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
+const CHANGED={286:{'WIN-1':'S-359','WIN-6':'S-359'}};
+const CHANGED_S={286:'S-359'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
 const CIDS=[
  ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
  ['.bdone','BOX-56','כפתור "✓ בוצע" / "✓ השלב בוצע" על הכרטיס'],
