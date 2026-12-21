@@ -4,7 +4,7 @@ on:
   push:
     branches: ['claude/qa-acceptance-286']
 permissions:
-  contents: read
+  contents: write
 jobs:
   accept:
     runs-on: ubuntu-latest
@@ -28,3 +28,9 @@ jobs:
           name: qa286
           retention-days: 3
           path: /tmp/qa286
+      - name: התוצאות והצילומים לענף claude/qa-acceptance-286-shots (קריאה בלי הורדה)
+        if: always()
+        run: |
+          cd /tmp/qa286 && git init -q -b shots && git add -A
+          git -c user.name="Claude (qa-286)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 286 (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-286-shots
