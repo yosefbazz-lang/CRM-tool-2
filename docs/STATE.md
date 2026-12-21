@@ -29,7 +29,7 @@
 6. כל דיווח ליזם נגמר ב"דווח ל-RMG: כן/לא" + סיבה, ובשורה אם אפשר לבצע במודל קל.
 
 ## רכיבים מוגנים – לא נוגעים בלי "מאשר" מפורש של היזם
-שמירה, מחיקה, ביטול וטעינה (`save`, `create`, `remove`, `undo`, טעינת המשימות ואנשי הקשר); שכבת השמירה `Store` (`src/js/01-store.js`); מספרי המשימות (`allocNum`, `saveLastNum`, `meta/numbers`); שחזור מגיבוי (`restorePlan`, `restoreRun`); "עדכן מהמייל עכשיו" (HDR-3, `MailSync`, `fire_trigger`); הקשרים בין משימות לאנשי קשר (`contact_ids`, `removeContact`, `persist`). טביעת אצבע לכל אחד ב-`tests/protected.json` (בדיקה T79). לפני גרסה שנוגעת בשמירה, במספרים או בנתונים: גיבוי ידני ובדיקה שהקובץ נפתח.
+שמירה, מחיקה, ביטול וטעינה (`save`, `create`, `remove`, `undo`, טעינת המשימות ואנשי הקשר); שכבת השמירה `Store` (`src/js/01-store.js`); מספרי המשימות (`allocNum`, `saveLastNum`, `meta/numbers`); שחזור מגיבוי (`restorePlan`, `restoreRun`); "עדכן מהמייל עכשיו" (HDR-3, `MailSync`, `fire_trigger`); הקשרים בין משימות לאנשי קשר (`contact_ids`, `removeContact`, `persist`); השער שמונע ציור מחדש כשיש שינוי שלא נשמר (`unsaved`, `busy`, שלב 2, D-009). טביעת אצבע לכל אחד ב-`tests/protected.json` (בדיקה T79). לפני גרסה שנוגעת בשמירה, במספרים או בנתונים: גיבוי ידני ובדיקה שהקובץ נפתח.
 
 ## החלטות קבועות של היזם
 המלא: AGENTS.md סעיף 10.
