@@ -2782,7 +2782,8 @@ async def main(path):
                   br:(g(ids[2]).branches||[]).some(x=>x&&x.for_id==='c2'),any:window.__all('tasks').filter(t=>(t.contact_ids||[]).includes('c2')||t.vs_id==='c2'||(t.branches||[]).some(x=>x&&x.for_id==='c2')).map(t=>'#'+t.num),
                   c:!!window.__get('contacts','c2'),brTitle:(g(ids[2]).branches||[]).some(x=>x&&x.title==='ענף בדיקה')}}"""
                 await tab(pg,'אנשי קשר'); await csel(pg,'c2')
-                d=pg.locator('[aria-label="מחק את נטע מחיקה"]')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                d=pg.locator('#view #ccard-c2 .trash')
                 r[f'{w}: כפתור "מחק" של איש הקשר']=await d.count()>0
                 if await d.count():
                     await d.first.click(); await pg.wait_for_timeout(900)
