@@ -2775,7 +2775,7 @@ async def main(path):
                 pg,eq=await page(b,H,w=w)
                 tid=await pg.evaluate("""([bad,good])=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox')[0];
                   window.__remote('tasks',T.id,{links:[...bad.map((u,i)=>({title:'מסוכן '+i,url:u})),...good.map((g,i)=>({title:'רגיל '+i,url:g[0]}))]});return T.id}""",[BAD,GOOD])
-                await pg.wait_for_timeout(500)
+                await pg.wait_for_timeout(500); await tab(pg,'כל הפתוחות')
                 chk="""(good)=>{const A=[...document.querySelectorAll('a')];const hrefs=A.map(a=>a.getAttribute('href')).filter(h=>h!=null);
                   const bad=hrefs.filter(h=>/^(javascript|data|vbscript):/i.test(h.replace(/[\u0000-\u0020]/g,'')));
                   const shown=t=>[...document.querySelectorAll('.lnk,.lrow')].some(e=>(e.textContent||'').includes(t));
