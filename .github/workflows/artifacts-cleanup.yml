@@ -1,0 +1,53 @@
+name: ניקוי אחסון – קבצי הרצה ישנים
+# חיסכון באחסון של GitHub Actions (#14, 21/12/2026).
+# כל יום, ובהפעלה ידנית: מוחק קבצי הרצה (artifacts) שגילם יותר מ-3 ימים, וכותב בעמוד ההרצה רשימה של כל מה שנמחק (שם, הרצה, גודל, תאריך).
+# בסוף בודק כמה אחסון נשאר. מעל 400MB ההרצה אדומה, וזו ההתראה.
+# שום קובץ לא נמחק בלי רישום, ושום דבר אחר לא נמחק: לא קוד, לא ענפים ולא צילומי בסיס.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: artifacts-cleanup
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      KEEP_DAYS: '3'
+      LIMIT_MB: '400'
+    steps:
+      - name: מחיקת קבצי הרצה ישנים, עם רישום
+        run: |
+          cutoff=$(date -u -d "-${KEEP_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.expired|not) | select(.created_at < \"$cutoff\") | [.id, .name, .workflow_run.id, .size_in_bytes, .created_at] | @tsv" > old.tsv
+          {
+            echo "### קבצי הרצה שנמחקו (ישנים מ-${KEEP_DAYS} ימים)"
+            echo
+            echo "| שם | הרצה | MB | נוצר |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          n=0; bytes=0
+          while IFS=$'\t' read -r id name run size created; do
+            [ -z "$id" ] && continue
+            gh api -X DELETE "repos/$REPO/actions/artifacts/$id" >/dev/null
+            echo "| $name | $run | $((size/1048576)) | $created |" >> "$GITHUB_STEP_SUMMARY"
+            n=$((n+1)); bytes=$((bytes+size))
+          done < old.tsv
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo "**נמחקו $n קבצים, $((bytes/1048576)) MB.**" >> "$GITHUB_STEP_SUMMARY"
+      - name: כמה אחסון נשאר (מעל הסף – אדום)
+        run: |
+          left=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired|not) | .size_in_bytes] | add // 0' | awk '{s+=$1} END {print int(s/1048576)}')
+          echo "**נשארו ${left} MB בקבצי הרצה. הסף: ${LIMIT_MB} MB.**" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$left" -gt "$LIMIT_MB" ]; then
+            echo "::error::אחסון קבצי ההרצה ${left} MB, מעל הסף ${LIMIT_MB} MB. לבדוק מה ממלא אותו ולדווח ב-#14."
+            exit 1
+          fi
