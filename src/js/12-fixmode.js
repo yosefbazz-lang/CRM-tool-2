@@ -3,12 +3,20 @@
 /* S-107: כשהשדה יוצא מהמסך בגלילה – הוא צף בראש המסך. מקום שמור (cmd-spot) מונע קפיצה של הדף.
    S-109: השדה הצף נשאר ברוחב ובמיקום של העמודה שלו – כדי שלא יכסה את BOX-9 "מה מחכה לך היום" שלידו. */
 (function(){const cmd=document.getElementById('cmd'),spot=document.getElementById('cmd-spot');if(!cmd||!spot)return;
- function chk(){const r=spot.getBoundingClientRect();const fl=cmd.classList.contains('floating');
-  if(!fl&&r.top<0){spot.style.minHeight=cmd.offsetHeight+'px';cmd.classList.add('floating')}
-  else if(fl&&r.top>=0){cmd.classList.remove('floating');spot.style.minHeight='';cmd.style.left=cmd.style.width=''}
-  if(cmd.classList.contains('floating')){cmd.style.left=r.left+'px';cmd.style.width=r.width+'px'}}
- /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
+ /* ג5 (T135, היזם 20/12: "בגלילה השדה נעשה צר באמצע והכרטיסים נחתכים מתחתיו"): הפס הצף נשאר לכל רוחב המסך (IMP-354), אבל השדה שבתוכו
+    נשאר באותו רוחב ובאותו מקום כמו לפני הגלילה – הריווח בצדדים נקבע לפי המקום השמור (cmd-spot), ולא 760 באמצע. והגובה השמור (--cmdh)
+    מתעדכן בכל מעבר לצף ובכניסה ויציאה מהשדה, כי הפס הצף נמוך יותר ובטלפון הכפתורים מופיעים רק בכניסה (IMP-335) */
+ let pad=null;
  const setH=()=>document.documentElement.style.setProperty('--cmdh',cmd.offsetHeight+'px');
+ function chk(){const r=spot.getBoundingClientRect();const fl=cmd.classList.contains('floating');
+  if(!fl&&r.top<0){const cs=getComputedStyle(cmd);pad=[parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth),parseFloat(cs.paddingRight)+parseFloat(cs.borderRightWidth)];
+   spot.style.minHeight=cmd.offsetHeight+'px';cmd.classList.add('floating')}
+  else if(fl&&r.top>=0){cmd.classList.remove('floating');spot.style.minHeight='';cmd.style.left=cmd.style.width=cmd.style.paddingLeft=cmd.style.paddingRight=''}
+  if(cmd.classList.contains('floating')){cmd.style.left=r.left+'px';cmd.style.width=r.width+'px';
+   const vw=document.documentElement.clientWidth;cmd.style.paddingLeft=Math.max(0,r.left+pad[0])+'px';cmd.style.paddingRight=Math.max(0,vw-r.right+pad[1])+'px'}
+  if(fl!==cmd.classList.contains('floating')) setH()}
+ /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
+ for(const ev of ['focusin','focusout']) cmd.addEventListener(ev,()=>setTimeout(setH,0));
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{chk();setH()});chk();setH()})();
 const APP_VERSION=286;
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
