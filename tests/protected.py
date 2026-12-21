@@ -44,6 +44,7 @@ UNITS={
  'א. גרסאות קודמות (keepVersion)':lambda s:block(s,'function keepVersion('),
  'א. גרסאות קודמות (restoreVersion)':lambda s:block(s,'async function restoreVersion('),
  'א. גרסאות קודמות (dropVersions)':lambda s:block(s,'async function dropVersions('),
+ 'א. שער הציור מחדש (unsaved/busy, שלב 2 משימה א)':lambda s:line(s,'const UNSAVED_FORMS=')+line(s,"['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const f=")+line(s,'const unsaved=')+line(s,'const busy='),
 }
 def norm(x): return re.sub(r'\s+','',re.sub(r'/\*.*?\*/','',x,flags=re.S))
 def prints(H): return {k:hashlib.sha256(norm(f(H)).encode()).hexdigest()[:16] for k,f in UNITS.items()}

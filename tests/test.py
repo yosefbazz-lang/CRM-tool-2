@@ -2718,6 +2718,41 @@ async def main(path):
                     cv=await pg.evaluate("()=>{const e=document.querySelector('.cform #c-name');return e?e.value:null}")
                     if cv!='שם שלא נשמר': await failshot(pg,f'T125_{w}_contact')
                     r[f'{w}: טופס איש קשר – השם שהוקלד נשאר אחרי העדכון ברקע (היה: {cv!r})']= cv=='שם שלא נשמר'
+                VAL="(s)=>{const e=document.querySelector(s);return e?e.value:null}"
+                async def keep(nm,sel,txt,remote):
+                    # ממלאים, מוציאים את הסמן, עדכון ברקע, ובודקים שמה שהוקלד נשאר
+                    ok=await has(pg,sel); r[f'{w}: {nm} – השדה נפתח (תנאי הבדיקה)']= ok
+                    if not ok: await failshot(pg,f'T125_{w}_{len(r)}'); return
+                    await pg.fill(sel,txt); await pg.evaluate(BLUR)
+                    await pg.evaluate(remote); await pg.wait_for_timeout(400)
+                    v=await pg.evaluate(VAL,sel)
+                    if v!=txt: await failshot(pg,f'T125_{w}_{len(r)}')
+                    r[f'{w}: {nm} – מה שהוקלד נשאר אחרי העדכון ברקע (היה: {v!r})']= v==txt
+                RC="()=>window.__remote('contacts','c1',{role:'עדכון ברקע '+Date.now()})"
+                RT="()=>window.__remote('tasks','t1',{details:'עדכון ברקע '+Date.now()})"
+                if ok: await pg.click('.cform .cf-cancel'); await pg.wait_for_timeout(300)
+                # ה. טופס עריכה של איש קשר קיים (אותו .cform, מסלול פתיחה אחר)
+                await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(300)
+                await keep('עריכת איש קשר קיים','.cform #c-name','שם בעריכה שלא נשמר',RC)
+                if await has(pg,'.cform .cf-cancel'): await pg.click('.cform .cf-cancel'); await pg.wait_for_timeout(300)
+                # ז. טיוטת משימה חדשה בכרטיס איש קשר (cDraft, IMP-217)
+                await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.ft[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .ct-tadd'): await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
+                if await has(pg,'#view #ccard-c2 .addpop .cnewbtn'): await pg.click('#view #ccard-c2 .addpop .cnewbtn'); await pg.wait_for_timeout(250)
+                await keep('טיוטת משימה בכרטיס איש קשר','#cnew-c2','טיוטת משימה שלא נשמרה',RC)
+                # ד. איש קשר חדש מתוך חלון העריכה (nc-name)
+                await tab(pg,'כל הפתוחות'); await open_edit()
+                for sel in ('.twin .efold .foldbtn.fc','.twin .ctside.ed .ct-add','.twin .ctside.ed .addpop #ct-new'):
+                    if await has(pg,sel): await pg.click(sel); await pg.wait_for_timeout(250)
+                await keep('איש קשר חדש מתוך חלון העריכה','.twin #nc-name','שם חדש שלא נשמר',RT)
+                if await has(pg,'#edit-text'): await pg.focus('#edit-text'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+                # ו. הוספת קישור בכרטיס המשימה (לא בחלון העריכה)
+                await peek(pg,'t1')
+                for sel in (C+' .foldbtn.fl',C+' .lkbox .addmenu-btn','.addpop-item:has-text("קישור חדש")'):
+                    if await has(pg,sel): await pg.locator(sel).first.click(); await pg.wait_for_timeout(200)
+                await keep('הוספת קישור בכרטיס','[id^=clk-title-]','קישור שלא נשמר',RT)
                 r[f'{w}: בלי שגיאות']= not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T125 נכשל:',bad)
