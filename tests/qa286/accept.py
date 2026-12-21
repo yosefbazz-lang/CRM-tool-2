@@ -109,6 +109,13 @@ async def run(b, v, H, w):
             await pg.locator('.twin .ebar .btn.primary').first.click(); await pg.wait_for_timeout(700)
         msg = await pg.evaluate("()=>[...document.querySelectorAll('.banner,[role=alert],#toast')].filter(e=>!e.hidden&&e.offsetParent!==null).map(e=>e.textContent.trim()).join(' | ')")
         rec(v, w, S, 'אחרי "שמור" – מופיעה הודעה', bool(msg), msg)
+        VIS = """()=>{const L=[...document.querySelectorAll('.banner,[role=alert],#toast')].filter(e=>!e.hidden&&e.offsetParent!==null&&e.textContent.trim());
+          return L.map(e=>{const r=e.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+Math.min(r.height/2,10);
+            const inView=r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth; const top=inView?document.elementFromPoint(cx,cy):null;
+            return {cls:e.className,id:e.id,top:Math.round(r.top),h:Math.round(r.height),inView,covered:inView?!(top&&(e===top||e.contains(top))):null,by:top&&top!==e&&!e.contains(top)?(top.className||top.tagName):''}})}"""
+        vis = await pg.evaluate(VIS)
+        seen = any(x['inView'] and not x['covered'] for x in vis)
+        rec(v, w, S, 'אחרי "שמור" – ההודעה נראית על המסך (לא מוסתרת מאחורי החלון ולא מחוץ למסך)', seen, json.dumps(vis, ensure_ascii=False))
         rec(v, w, S, 'אחרי "שמור" – הנושא מהמייל לא נדרס בשקט', await pg.evaluate(GET, ['tasks', 't1', 'text']) == 'נושא שהגיע מהמייל' or bool(msg), await pg.evaluate(GET, ['tasks', 't1', 'text']))
         await shot(pg, v, w, 'task-5-same-field-save')
     else: rec(v, w, S, 'חלון העריכה נפתח', False)
