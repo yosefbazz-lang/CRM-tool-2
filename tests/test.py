@@ -2695,6 +2695,19 @@ async def main(path):
                     await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(500)
                 r[f'{w}: אחרי "שמור" – הנושא שהוקלד נשמר']= await pg.evaluate(GET,['t1','text'])=='טיוטה שלא נשמרה'
                 r[f'{w}: אחרי "שמור" – העדכון ברקע לא נדרס']= await pg.evaluate(GET,['t1','details'])=='עדכון ברקע 2'
+                # ב2. (T111, חוות דעת בטיחות נתונים 7910793509) אותו שדה השתנה גם ברקע, והסמן לא בשדה: לא נשמר כלום, הודעה, ומה שהוקלד עדיין בחלון
+                UPD="()=>(window.__w||[]).filter(x=>x[0]==='update'&&x[1]==='tasks'&&x[2]==='t1').length"
+                await open_edit(); await pg.fill('#edit-text','נושא שלי בלי סמן'); await pg.evaluate(BLUR)
+                n1=await pg.evaluate(UPD)
+                await pg.evaluate("()=>window.__remote('tasks','t1',{text:'נושא מהרקע'})"); await pg.wait_for_timeout(400)
+                kept=await pg.evaluate("()=>{const e=document.getElementById('edit-text');return e?e.value:null}")
+                if await has(pg,'.twin .ebar .btn.primary'):
+                    await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(400)
+                r[f'{w}: התנגשות באותו שדה בלי סמן – מה שהוקלד נשאר בחלון (היה: {kept!r})']= kept=='נושא שלי בלי סמן'
+                r[f'{w}: התנגשות באותו שדה בלי סמן – לא נשמר כלום']= await pg.evaluate(UPD)==n1 and await pg.evaluate(GET,['t1','text'])=='נושא מהרקע'
+                r[f'{w}: התנגשות באותו שדה בלי סמן – הודעה גלויה']= await pg.evaluate("()=>[...document.querySelectorAll('.banner[role=alert]')].some(e=>!e.hidden&&e.textContent.includes('באותו שדה'))")
+                if await has(pg,'#edit-text'):
+                    await pg.focus('#edit-text'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
                 # ג. הכללה: טופס איש קשר חדש באנשי קשר
                 await tab(pg,'אנשי קשר'); await cnew(pg); await pg.wait_for_timeout(300)
                 ok=await has(pg,'.cform #c-name')

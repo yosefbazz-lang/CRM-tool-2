@@ -49,7 +49,12 @@ async function pollSync(){
     }
   });
 })();
-const busy=()=>{const a=document.activeElement;return a&&a.closest&&a.closest('.editor,.ctside.ed,.ctside .lnrow,.ctside .addpop,.cpanel .lkadd,.cpanel .addpop,.xask,.cform,.sfail,.ai,.cprep,.cnew,.efold .ep-fl,.efold .ep-fr')}; /* IMP-248 */
+/* שלב 2, משימה א (Issue #5, D-009): חלון עריכה או טופס איש קשר עם שינוי שלא נשמר – לא מציירים מחדש, גם כשהסמן כבר לא בשדה.
+   העדכון שהגיע ברקע לא אובד: "שמור" כותב רק את השדות ששינית (IMP-345), ושדה שהשתנה גם ברקע מקבל הודעה */
+/* טופס איש קשר: מסומן כשמקלידים בו או משנים בחירה; טופס חדש שנבנה בציור מחדש מתחיל לא מסומן */
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const f=e.target&&e.target.closest&&e.target.closest('.cform');if(f)f._touched=true},true));
+const unsaved=()=>[...document.querySelectorAll('.editor,.cform')].some(b=>{try{return !!(b._touched||(b._dirty&&b._dirty()))}catch(_){return false}});
+const busy=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('.editor,.ctside.ed,.ctside .lnrow,.ctside .addpop,.cpanel .lkadd,.cpanel .addpop,.xask,.cform,.sfail,.ai,.cprep,.cnew,.efold .ep-fl,.efold .ep-fr'))||unsaved()}; /* IMP-248 */
 render();
 (async()=>{
   try{db=await window.claude?.use?.('db')}catch(e){}
