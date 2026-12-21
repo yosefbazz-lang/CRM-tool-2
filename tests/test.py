@@ -2770,7 +2770,7 @@ async def main(path):
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
             BAD=['javascript:alert(1)','JaVaScRiPt:alert(2)',' javascript:alert(3)','java\tscript:alert(4)','data:text/html,<b>x</b>','vbscript:msgbox(5)']
-            GOOD=[('https://ok.example/a','https://ok.example/a'),('ok2.example/b','https://ok2.example/b'),('mailto:a@b.example','mailto:a@b.example'),('tel:+97250000000','tel:+97250000000')]
+            GOOD=[('https://ok.example/a','https://ok.example/a'),('ok2.example/b','https://ok2.example/b'),('mailto:a@example.com','mailto:a@example.com'),('tel:+97250000000','tel:+97250000000')]
             for w in (1400,390):
                 pg,eq=await page(b,H,w=w)
                 tid=await pg.evaluate("""([bad,good])=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox')[0];
