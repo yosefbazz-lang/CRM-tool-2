@@ -211,6 +211,7 @@ function editor(t){
     if(cur&&mine.some(k=>!same(cur[k],b0[k]))){
       staleMsg.hidden=false;
       staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "סגור", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.scrollIntoView({block:'center'}); /* ב2 (T129, דוח הקבלה של 286): ההודעה בתחתית החלון – גוללים אליה, כדי שלא ייראה ש"שמור" לא עשה כלום */
       return;
     }
     openId=null; if(mine.length) save('tasks',t.id,Object.fromEntries(mine.map(k=>[k,patch[k]]))); else render(); /* בלי שינוי – לא נכתב כלום, והחלון נסגר */
