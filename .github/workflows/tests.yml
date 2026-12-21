@@ -22,6 +22,24 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
+      - name: מסלול – מהיר רק כשכל הקבצים שהשתנו הם מסמכים מהרשימה המפורשת (tests/fast_path.py מהגרסה הקודמת, #14)
+        # דרך א (#14, 7914093564): הכלי נבנה רק מ-src/. ב-PR של מסמכים בלבד הוא זהה לבסיס, ולכן אין צילומי דפדפן.
+        # הבדיקה עצמה תמיד רצה ומדווחת בשמה, גם במסלול המהיר – כך הגנת main לא נחסמת ולא עוברת בלי בדיקה.
+        # הכלל נלקח מהגרסה הקודמת, כדי ש-PR לא ישנה לעצמו את הכלל. בלי כלל בגרסה הקודמת, ובכל אירוע שאינו PR – מסלול מלא.
+        id: route
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = pull_request ] && [ -n "$BASE" ] && git show "$BASE:tests/fast_path.py" > "$RUNNER_TEMP/fast_path.py" 2>/dev/null; then
+            python -I "$RUNNER_TEMP/fast_path.py" "$BASE" "$HEAD_SHA"
+          else
+            echo "מסלול מלא: האירוע $EVENT, או שאין כלל מסלול בגרסה הקודמת"
+            echo "fast=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: בדיקה עצמית של כלל המסלול (tests/fast_path.py --selftest)
+        run: python -I tests/fast_path.py --selftest
       - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
         env:
           REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}
@@ -43,7 +61,7 @@ jobs:
             fi
           done
       - name: index.html תואם ל-src/ (ב-PR שכבר כולל אותו – ההכנה של Claude למיזוג)
-        if: github.event_name == 'pull_request'
+        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -53,10 +71,12 @@ jobs:
             python tools/build.py --check
           fi
       - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
-        if: github.event_name == 'pull_request'
+        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
         run: python tools/build.py
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+        if: steps.route.outputs.fast != 'true'
       - name: צילומי בסיס ל-T80 על המחשב הזה – תמיד מהגרסה הקודמת (IMP-347)
+        if: steps.route.outputs.fast != 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -103,15 +123,17 @@ jobs:
             echo "T80_APPROVED=0" >> "$GITHUB_ENV"; echo "אין PR ממוזג עם התווית – T80 בודק בלי אישור"
           fi
       - name: כל הבדיקות הקבועות (tests/test.py)
+        if: steps.route.outputs.fast != 'true'
         working-directory: tests
         run: python test.py ../index.html
       - name: מעבר הלחיצות הכתוב – 390 ו-1280, בהיר וכהה, גלילה, תפריטים ומקלדת טלפון (tests/flow.py)
-        if: always()
+        if: always() && steps.route.outputs.fast != 'true'
         run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
       - name: עותק הדגמה
+        if: steps.route.outputs.fast != 'true'
         run: python tools/make_demo.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.route.outputs.fast != 'true'
         with:
           name: demo-and-screenshots
           retention-days: 3  # חיסכון באחסון (#14): נשמר 3 ימים, לא 90
