@@ -2733,6 +2733,7 @@ async def main(path):
                 if ok: await pg.click('.cform .cf-cancel'); await pg.wait_for_timeout(300)
                 # ה. טופס עריכה של איש קשר קיים (אותו .cform, מסלול פתיחה אחר)
                 await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)  # "ערוך" נמצא בתיבת הפעולות
                 if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(300)
                 await keep('עריכת איש קשר קיים','.cform #c-name','שם בעריכה שלא נשמר',RC)
                 if await has(pg,'.cform .cf-cancel'): await pg.click('.cform .cf-cancel'); await pg.wait_for_timeout(300)

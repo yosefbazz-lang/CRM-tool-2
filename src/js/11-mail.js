@@ -55,7 +55,7 @@ async function pollSync(){
    כל עוד הטופס פתוח, עדכון ברקע לא מצייר מחדש (הכיוון הבטוח). טופס חדש שנבנה בציור מחדש מתחיל לא מסומן.
    כשל בבדיקה נחשב "יש שינוי שלא נשמר": עדיף לא לצייר מחדש מאשר למחוק טקסט בשקט */
 /* מוגן: ה. השער שמונע ציור מחדש כשיש שינוי שלא נשמר (UNSAVED_FORMS, unsaved, busy) – לא לשנות בלי אישור מפורש של היזם (D-009, טביעה ב-tests/protected.json) */
-const UNSAVED_FORMS='.cform,.lkadd,.sfail';
+const UNSAVED_FORMS='.cform,.lkadd,.sfail,.efold'; /* .efold: הריבועים שמתחת לחלון העריכה (אנשי קשר, קישורים, משימות קשורות) – נשמרים רק ב"שמור", ולכן גם הם שינוי שלא נשמר */
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const f=e.target&&e.target.closest&&e.target.closest(UNSAVED_FORMS);if(f)f._touched=true},true));
 const unsaved=()=>[...document.querySelectorAll('.editor,'+UNSAVED_FORMS)].some(b=>{try{return !!(b._touched||(b._dirty&&b._dirty()))}catch(_){return true}});
 const busy=()=>{const a=document.activeElement;return !!(a&&a.closest&&a.closest('.editor,.ctside.ed,.ctside .lnrow,.ctside .addpop,.cpanel .lkadd,.cpanel .addpop,.xask,.cform,.sfail,.ai,.cprep,.cnew,.efold .ep-fl,.efold .ep-fr'))||unsaved()}; /* IMP-248 */
