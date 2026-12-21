@@ -14,7 +14,7 @@ function newRelBox(t,f){
       f.commit(async()=>{
         const num=await allocNum(); if(num==null) return; /* IMP-208 */ const a=tasks.find(x=>x.id===t.id)||t;
         let lid=null;
-        const rid=await create('tasks',{num,text:v,status:'open',due:null,nag:false,...copy,related:[t.id],notes:logLine('','נוצרה כמשימה קשורה ל-#'+a.num+' '+a.text),created:new Date().toISOString()},id=>{
+        const rid=await create('tasks',{num,text:v,status:'open',due:null,nag:false,...copy,...(cP.checked&&a.vs_id?{vs_id:a.vs_id}:{}),related:[t.id],notes:logLine('','נוצרה כמשימה קשורה ל-#'+a.num+' '+a.text),created:new Date().toISOString()},id=>{
           lid=id; const cur=tasks.find(x=>x.id===t.id)||a;
           save('tasks',t.id,{related:[...new Set([...(cur.related||[]),id])],notes:logLine(cur.notes||'','נוצרה משימה קשורה #'+num+' '+v)});
           returnTo[id]=t.id; openNewTask(id,'נוצרה #'+num+', מקושרת ל-#'+a.num+'. אפשר לערוך עכשיו.');
