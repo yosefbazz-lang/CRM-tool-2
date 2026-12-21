@@ -38,6 +38,26 @@ for n, (cm, want) in CASES.items():
     if n == 12 and f and f['minutes'] != 70:
         bad.append(f'PR 12: צפוי 70 דקות, התקבל {f["minutes"]}')
 
+# הספים של הניסיון (פסק Muse, #34 7913948732): 15 דקות, התראה חוזרת 30
+T = lambda cm: W.check_pr({'number': 0}, cm, NOW, 15, 30, 2)
+for name, cm, want in [
+    ('מושתל, 20 דקות', [c(20, mark('Muse', ago(20)))], 'תקוע'),
+    ('טרי, 10 דקות', [c(10, mark('Muse', ago(10)))], None),
+    ('התראה לפני 20 דקות', [c(60, mark('Muse', ago(60))), c(20, ALERT)], None),
+    ('התראה לפני 40 דקות', [c(90, mark('Muse', ago(90))), c(40, ALERT)], 'תקוע'),
+    ('מבנה שגוי, 20 דקות', [c(20, '⏳ מחכה ל: Muse')], 'שורה במבנה שגוי'),
+]:
+    f = T(cm); got = f['kind'] if f else None
+    if got != want: bad.append(f'סף 15: {name}: צפוי {want}, התקבל {got}')
+# ברירת המחדל של הסקריפט היא הספים של הניסיון
+import inspect
+src = inspect.getsource(W.main)
+if "'THRESHOLD_MIN', '15'" not in src or "'REALERT_MIN', '30'" not in src: bad.append('ברירת המחדל איננה 15/30')
+# התראה על מבנה שגוי אומרת שהמבנה שגוי ונותנת את המבנה הנכון
+fb = W.check_pr({'number': 7}, CASES[7][0], NOW, 60, 120, 2)
+bb = W.alert_body(fb)
+if 'מבנה שגוי' not in bb or '⏳ מחכה ל: <בעלים> | מאז:' not in bb: bad.append('התראה על מבנה שגוי בלי המבנה הנכון')
+
 # ההתראה עצמה: בלי @ (לא מזכירה אף אחד), עם התג, ועם הבעלים והקישור
 f = W.check_pr({'number': 1}, CASES[1][0], NOW, 60, 120, 2)
 body = W.alert_body(f)
@@ -61,4 +81,4 @@ for until in ('', '2020-01-01T00:00:00+00:00', 'לא תאריך'):
 
 if bad:
     print('השומר נכשל בבדיקה העצמית:'); [print(' -', b) for b in bad]; sys.exit(1)
-print(f'✓ השומר: {len(CASES)} מקרים, כולל הפריט המושתל (PR 1), התראה חוזרת, מבנה שגוי ומצב לא פעיל')
+print(f'✓ השומר: {len(CASES)} מקרים ועוד 5 בספים של הניסיון (15/30), כולל הפריט המושתל (PR 1), התראה חוזרת, מבנה שגוי ומצב לא פעיל')

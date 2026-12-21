@@ -3,12 +3,13 @@
 פריט תקוע: בתגובה ב-PR יש שורה במבנה הקבוע
     ⏳ מחכה ל: <בעלים> | מאז: <שעה ISO, למשל 2026-12-21T15:40+02:00> | נשאל ב: <קישור>
 והשורה האחרונה כזו ישנה מהסף (THRESHOLD_MIN), ואין אחריה שום תגובה.
+גבול מתועד: רק PRs פתוחים. עצירה ב-Issue בלי PR לא מכוסה, כי תגובה ב-Issue לא מעירה שיחה.
 תגובה של השומר עצמו לא נחשבת "תגובה אחריה", אבל השומר לא מתריע שוב לפני REALERT_MIN, ולכל היותר MAX_ALERTS פעמים לאותה שורה.
 
 הפעלה:
     python3 tools/watchdog.py --dry-run        # קורא בלבד, כותב דוח. לא כותב שום דבר ב-GitHub
     python3 tools/watchdog.py --write          # כותב תגובה בכל PR תקוע (רק מהריצה המתוזמנת, אחרי מיזוג)
-משתנים: GITHUB_TOKEN, GITHUB_REPOSITORY, THRESHOLD_MIN (ברירת מחדל 60), REALERT_MIN (120), MAX_ALERTS (2),
+משתנים: GITHUB_TOKEN, GITHUB_REPOSITORY, THRESHOLD_MIN (ברירת מחדל 15), REALERT_MIN (30), MAX_ALERTS (2),
 TRIAL_UNTIL (ISO). בלי TRIAL_UNTIL, או אחריו, מצב --write לא עושה כלום: ההפעלה היא שינוי מפורש של השעה, באישור.
 רק ספריות של פייתון עצמו. לא מעלה קבצים, לא יוצר תוויות, לא משנה הגדרות, ולא מזכיר אף אחד ב-@."""
 import json, os, re, sys, urllib.request
@@ -101,8 +102,8 @@ def main(argv):
     write = '--write' in argv
     token = os.environ.get('GITHUB_TOKEN', '')
     repo = os.environ.get('GITHUB_REPOSITORY', '')
-    threshold = int(os.environ.get('THRESHOLD_MIN', '60'))
-    realert = int(os.environ.get('REALERT_MIN', '120'))
+    threshold = int(os.environ.get('THRESHOLD_MIN', '15'))
+    realert = int(os.environ.get('REALERT_MIN', '30'))
     max_alerts = int(os.environ.get('MAX_ALERTS', '2'))
     now = datetime.now(timezone.utc)
     summary = os.environ.get('GITHUB_STEP_SUMMARY')
