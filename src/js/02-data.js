@@ -48,7 +48,7 @@ async function removeContact(c){
   const has=t=>(t.contact_ids||[]).includes(c.id)||t.vs_id===c.id||(t.branches||[]).some(b=>b&&b.for_id===c.id);
   const linked=tasks.filter(has).map(t=>t.id);
   const refs=tasks.filter(has).map(t=>({id:t.id,ci:(t.contact_ids||[]).includes(c.id),vs:t.vs_id===c.id,br:(t.branches||[]).map((b,i)=>b&&b.for_id===c.id?[i,b.id||null]:null).filter(Boolean)}));
-  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':linked.length+' משימות'):''));
+  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':'־'+linked.length+' משימות'):''));
   if(undoData&&undoData.item&&undoData.item.id===c.id){undoData.links=refs.filter(x=>x.ci).map(x=>x.id); undoData.refs=refs}
   await p;
   if(contacts.some(x=>x.id===c.id)) return; /* המחיקה נכשלה, או "בטל" – לא מנתקים */

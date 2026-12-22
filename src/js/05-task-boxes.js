@@ -60,7 +60,11 @@ function addMenu(btnClass,items){
     const draw=()=>{const q=norm(inp.value), n=(q.match(/^#?(\d+)$/)||[])[1], ex=x=>!!n&&String(x.label||'').startsWith('#'+n+' ');
       const L=list().filter(x=>!q||norm(x.label).includes(q)).sort((a,b)=>ex(b)-ex(a)).slice(0,8);
       res.replaceChildren(...(L.length?L.map(x=>el('button',{type:'button',class:'addpop-item',disabled:x.done||null,onclick:()=>{close();pick(x.id)}},x.label,x.done?el('span',{class:'addpop-done'},' ✓ מקושר'):null)):[el('div',{class:'small-hint'},'לא נמצא')]))};
-    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=res.querySelector('button:not([disabled])');b&&b.click()}});
+    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();
+      /* ט5 (T149): ברשימת משימות, מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */
+      const n=(norm(inp.value).match(/^#?(\d+)$/)||[])[1], L=list();
+      if(n&&L.some(x=>/^#\d+ /.test(String(x.label||'')))){const x=L.find(x=>String(x.label||'').startsWith('#'+n+' '));if(x&&x.done){toast('משימה #'+n+' כבר מקושרת.');return} if(x){close();pick(x.id)} else toast('לא נמצאה משימה #'+n+'.'); return}
+      const b=res.querySelector('button:not([disabled])');b&&b.click()}});
     open([inp,res]); draw(); place(); setTimeout(()=>inp.focus({preventScroll:true}),0);
   };
   abtn=el('button',{type:'button',class:'addmenu-btn '+btnClass,'aria-haspopup':'true','aria-expanded':'false',onclick:()=>pop?close():menu()},'＋ הוסף ▾'); wrap.append(abtn);

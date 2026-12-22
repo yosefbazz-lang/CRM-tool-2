@@ -3542,6 +3542,108 @@ async def main(path):
         bad=[k for k,v in r.items() if not v]
         if bad: print('T152 נכשל:',bad)
         res['T152 תמונה גדולה מ-3 מגה: "🗜 הקטן ושלח לדרייב" שולח עותק מוקטן לגיבוי (ח5)']= not bad
+    # T151 (סעיף 3 בביקורת 284, שורה 6; תור הכלי ב7): מחיקת איש קשר מנתקת אותו מכמה משימות, שמירה אחרי שמירה. כשהשמירה של אחת
+    # המשימות נכשלת באמצע: איש הקשר נמחק, המשימות האחרות נותקו, מופיעה הודעה שהשינוי לא נשמר, ובמשימה שנכשלה לא מופיע "undefined"
+    # ולא שגיאה בדף. (בדיקה בלבד: הרכיב "ד. removeContact" מוגן.)
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                ids=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox');
+                  for(const t of window.__all('tasks')) window.__remote('tasks',t.id,{contact_ids:(t.contact_ids||[]).filter(i=>i!=='c2'),vs_id:t.vs_id==='c2'?null:(t.vs_id||null),
+                    branches:(t.branches||[]).map(x=>x&&x.for_id==='c2'?{...x,for_id:null}:x)});
+                  window.__remote('contacts','c2',{name:'נטע מחיקה'});
+                  for(const t of T.slice(0,3)) window.__remote('tasks',t.id,{contact_ids:['c2']});
+                  window.__failUpd=(n,id,d)=>n==='tasks'&&id===T[1].id&&d&&'contact_ids' in d;
+                  return [T[0].id,T[1].id,T[2].id,T[1].num]}""")
+                await pg.wait_for_timeout(400)
+                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                d=pg.locator('#view #ccard-c2 .trash')
+                r[f'{w}: כפתור "מחק" של איש הקשר']=await d.count()>0
+                if await d.count():
+                    await d.first.click(); await pg.wait_for_timeout(1200)
+                    v=await pg.evaluate("""(ids)=>{const g=i=>(window.__get('tasks',i)||{}).contact_ids||[];
+                      return {c:!!window.__get('contacts','c2'),a:g(ids[0]).includes('c2'),b:g(ids[1]).includes('c2'),cc:g(ids[2]).includes('c2'),t:document.body.innerText}}""",ids)
+                    r[f'{w}: איש הקשר נמחק']=not v['c']
+                    r[f'{w}: המשימות האחרות נותקו']=not v['a'] and not v['cc']
+                    r[f'{w}: הודעה שהשינוי לא נשמר']='לא נשמר' in v['t']
+                    await tab(pg,'כל הפתוחות'); await peek(pg,ids[1]); await pg.wait_for_timeout(300)
+                    await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                    txt=await pg.evaluate("()=>{const e=document.querySelector('#view .twin');return e?e.innerText:''}")
+                    r[f'{w}: במשימה שנכשלה אין "undefined" ({ids[3]})']='undefined' not in txt
+                    if not all(r.values()): await failshot(pg,f't151_{w}')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T151 נכשל:',bad)
+            res['T151 מחיקת איש קשר: כשל שמירה באמצע הניתוק – השאר נותקו, הודעה, ובלי "undefined" (ב7)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T151 קרס:',str(e)[:400]); res['T151 מחיקת איש קשר: כשל שמירה באמצע הניתוק – השאר נותקו, הודעה, ובלי "undefined" (ב7)']=False
+    # T149 (ממצא הבודק על #65, תור הכלי ט5): כשמקלידים מספר משימה מלא, ו-Enter, והמשימה הזו כבר מקושרת – לא מקשרים משימה אחרת
+    # (קודם Enter קישר את הבאה ברשימה, למשל #12 במקום #1), ומופיעה הודעה שהמשימה כבר מקושרת. נבדק ב"קשר למשימה קיימת" בכרטיס איש קשר,
+    # וב"＋ הוסף" ← "קשר למשימה קיימת" במשימות קשורות בחלון העריכה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                pick=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.num&&t.id!=='t2');
+                  const t=T.find(a=>T.some(x=>x!==a&&String(x.num).startsWith(String(a.num))));if(!t) return null;
+                  window.__remote('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),'c2'])]});return [t.id,t.num]}""")
+                r[f'{w}: יש משימה שהמספר שלה הוא תחילת מספר של משימה אחרת (תנאי הבדיקה)']=bool(pick)
+                if pick:
+                    tid,num=pick; await pg.wait_for_timeout(400)
+                    linked=lambda: pg.evaluate("()=>window.__all('tasks').filter(t=>(t.contact_ids||[]).includes('c2')).map(t=>t.id).sort().join(',')")
+                    before=await linked()
+                    await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                    if await has(pg,'#view #ccard-c2 .foldbtn.ft[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
+                    await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
+                    await pg.click('#view #ccard-c2 .addpop .clinkbtn'); await pg.wait_for_timeout(250)
+                    await pg.fill('#clink-c2',str(num)); await pg.wait_for_timeout(200)
+                    await pg.press('#clink-c2','Enter'); await pg.wait_for_timeout(800)
+                    after=await linked()
+                    r[f'{w}: כרטיס איש קשר – Enter לא קישר משימה אחרת']=after==before
+                    msg=await pg.evaluate("()=>document.body.innerText")
+                    r[f'{w}: כרטיס איש קשר – הודעה ש-#{num} כבר מקושרת']=('#%d כבר מקושרת'%num) in msg
+                    if after!=before or ('#%d כבר מקושרת'%num) not in msg: await failshot(pg,f't149_c_{w}')
+                    # חלון העריכה, משימות קשורות
+                    await pg.close(); pg,eq2=await page(b,H,w=w); eq=eq or eq2
+                    big=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.num&&t.id!=='t2');
+                      const t=T.find(a=>T.some(x=>x!==a&&String(x.num).startsWith(String(a.num))));return t?t.num:null}""")
+                    await tab(pg,'כל הפתוחות'); await pg.locator('#task-t2 .bopen').first.click(); await pg.wait_for_timeout(500)
+                    await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
+                    cnt=lambda: pg.evaluate("()=>{const f=[...document.querySelectorAll('.twin .efold')].map(e=>{const c=e.cloneNode(true);c.querySelectorAll('.addpop').forEach(x=>x.remove());return c.innerText}).join(' ');return (f.match(/#\\d+/g)||[]).length}")
+                    async def addexist():
+                        ad=pg.locator('.twin .efold .cbox .addmenu-btn, .twin .efold .cbox button:has-text("הוסף")').first
+                        if await ad.count(): await ad.click(); await pg.wait_for_timeout(200)
+                        await pg.locator('.addpop-item:has-text("קשר למשימה קיימת")').first.click(); await pg.wait_for_timeout(250)
+                        await pg.keyboard.type(str(big)); await pg.wait_for_timeout(250); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(500)
+                    if big:
+                        await addexist(); c1=await cnt()
+                        await addexist(); c2=await cnt()
+                        r[f'{w}: משימות קשורות – Enter שני על #{big} לא הוסיף משימה אחרת ({c1} → {c2})']=c1==c2
+                        msg=await pg.evaluate("()=>document.body.innerText")
+                        r[f'{w}: משימות קשורות – הודעה ש-#{big} כבר מקושרת']=('#%d כבר מקושרת'%big) in msg
+                        if c1!=c2: await failshot(pg,f't149_r_{w}')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T149 נכשל:',bad)
+            res['T149 מספר משימה מלא ו-Enter: משימה שכבר מקושרת לא גורמת לקישור של משימה אחרת (ט5)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T149 קרס:',str(e)[:400]); res['T149 מספר משימה מלא ו-Enter: משימה שכבר מקושרת לא גורמת לקישור של משימה אחרת (ט5)']=False
+    # T150 (ממצאי הבודק על #49 ו-#47, תור הכלי ט1 ו-ט2): הטקסטים אומרים את מה שעל המסך. בחלון העריכה הכפתור נקרא "ביטול", ולכן
+    # שום הודעה לא אומרת ללחוץ "סגור". ובהודעה על מחיקת איש קשר, מספר המשימות כתוב עם מקף ("מ־3 משימות"), ולא "מ3".
+    if True:
+        r={}
+        r['אין הודעה שאומרת ללחוץ "סגור"']='לחץ "סגור"' not in H
+        r['בחלון העריכה יש כפתור "ביטול"']="' ביטול')" in H or "'ביטול')" in H
+        r['מחיקת איש קשר: "מ־3 משימות" עם מקף']="'־'+linked.length+' משימות'" in H and "' ונותק מ'+(linked.length===1?'משימה אחת':linked.length+' משימות')" not in H
+        bad=[k for k,v in r.items() if not v]
+        if bad: print('T150 נכשל:',bad)
+        res['T150 הטקסטים תואמים למסך: "ביטול" ולא "סגור", ו"מ־3 משימות" עם מקף (ט1, ט2)']= not bad
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
