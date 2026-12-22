@@ -114,7 +114,7 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
     const list=el('div',{class:'clist'});
     const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();const b=list.querySelector('.clinkitem');if(b)b.click()}}});
     const fill=()=>{const q=inp.value.trim().replace(/^#/,''), isNum=/^\d+$/.test(q);
-      const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(b.num||0)-(a.num||0)).slice(0,8);
+      const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(isNum?(String(b.num)===q)-(String(a.num)===q):0)||(b.num||0)-(a.num||0)).slice(0,8); /* ט3 (T145): מספר מלא – המשימה המדויקת ראשונה */
       list.replaceChildren(...(pool.length?pool.map(t=>el('button',{class:'clinkitem',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;linkDone={cid:c.id,num:t.num};save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]});toast((c.name||'')+' קושר למשימה #'+t.num+'.')}},'#'+t.num+' '+(t.text||''))):[el('div',{class:'small-hint'},'לא נמצאה משימה פתוחה מתאימה.')]))};
     fill();
     card.append(el('div',{class:'cnew clink'},el('div',{class:'clrow'},inp,el('button',{class:'btn ghost small',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;render()}},'סגור')),list));
