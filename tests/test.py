@@ -2774,7 +2774,10 @@ async def main(path):
                 await pg.evaluate("()=>{document.body.style.minHeight='4000px';window.scrollTo(0,1500)}"); await pg.wait_for_timeout(300)
                 f=await pg.evaluate(G)
                 r[f'{w}: השדה צף בגלילה']=f['fl']
-                r[f'{w}: שדה ההקלדה באותו רוחב ובאותו מקום (לפני {a["l"]}/{a["w"]}, צף {f["l"]}/{f["w"]})']=abs(a['l']-f['l'])<=2 and abs(a['w']-f['w'])<=2
+                if w==390:  # בטלפון הכפתורים מוסתרים כשהשדה צף (T102, IMP-335), ולכן השדה מתרחב למקום שלהם – רק לא מצטמצם
+                    r[f'{w}: שדה ההקלדה לא מצטמצם (לפני {a["l"]}/{a["w"]}, צף {f["l"]}/{f["w"]})']=f['w']>=a['w']-2
+                else:
+                    r[f'{w}: שדה ההקלדה באותו רוחב ובאותו מקום (לפני {a["l"]}/{a["w"]}, צף {f["l"]}/{f["w"]})']=abs(a['l']-f['l'])<=2 and abs(a['w']-f['w'])<=2
                 r[f'{w}: הגובה השמור שווה לגובה הפס הצף ({f["v"]} מול {f["h"]})']=abs(f['v']-f['h'])<=2
                 await pg.focus('#capture'); await pg.wait_for_timeout(200); g=await pg.evaluate(G)
                 r[f'{w}: אחרי כניסה לשדה – הגובה השמור שווה לגובה הפס ({g["v"]} מול {g["h"]})']=abs(g['v']-g['h'])<=2
