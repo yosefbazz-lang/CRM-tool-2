@@ -2922,6 +2922,159 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T131 קרס:',str(e)[:400]); res['T131 אין בכלי מסך "יומן שיפורים" ולא כפתור אליו; היומן נשאר בקוד (ו2)']=False
+    # T128 (דוח הקבלה של 286, תקלה 1, #14 7929227019; תור הכלי ב1): "שמור" בטופס איש קשר קיים לא דורס שדה שהמשתמש לא שינה והשתנה בינתיים מבחוץ.
+    # קודם הטופס כתב את כל השדות שלו, ולכן שדה שהגיע מהמייל בזמן העריכה (למשל תפקיד) נדרס בערך הישן. כמו בחלון המשימה (IMP-345).
+    # בשני הנתיבים: הטופס ברשימת אנשי הקשר, והטופס שנפתח מתוך חלון העריכה של משימה (opts.onDone).
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('contacts','c2',{role:null})"); await pg.wait_for_timeout(300)
+                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
+                ok=await has(pg,'.cform #c-name'); r[f'{w}: טופס איש הקשר נפתח (תנאי הבדיקה)']=ok
+                if ok:
+                    await pg.fill('.cform #c-name','שם חדש לבדיקה'); await pg.evaluate("()=>{const a=document.activeElement;if(a&&a.blur)a.blur()}")
+                    await pg.evaluate("()=>window.__remote('contacts','c2',{role:'תפקיד שהגיע מהמייל',department:'מחלקה שהגיעה מהמייל'})"); await pg.wait_for_timeout(600)
+                    await pg.locator('.cform .cf-save').first.click(); await pg.wait_for_timeout(700)
+                    c=await pg.evaluate("()=>window.__get('contacts','c2')")
+                    r[f'{w}: השם החדש נשמר (היה: {c.get("name")!r})']=c.get('name')=='שם חדש לבדיקה'
+                    r[f'{w}: התפקיד שהגיע מהמייל לא נדרס (היה: {c.get("role")!r})']=c.get('role')=='תפקיד שהגיע מהמייל'
+                    r[f'{w}: המחלקה שהגיעה מהמייל לא נדרסה (היה: {c.get("department")!r})']=c.get('department')=='מחלקה שהגיעה מהמייל'
+                    if c.get('role')!='תפקיד שהגיע מהמייל': await failshot(pg,f'T128_{w}')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T128 נכשל:',bad)
+            res['T128 "שמור" בטופס איש קשר לא דורס שדה שהגיע מהמייל בזמן העריכה (ב1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T128 קרס:',str(e)[:400]); res['T128 "שמור" בטופס איש קשר לא דורס שדה שהגיע מהמייל בזמן העריכה (ב1)']=False
+    # T132 (דיווח היזם 18/12, תור הכלי ב4): משימה שנוצרת מכרטיס איש קשר – "מול מי" הוא איש הקשר הזה, לא ריק.
+    # הכללה: "➕ משימה קשורה חדשה" עם "אנשי הקשר" מסומן מעתיקה גם את "מול מי" של המשימה המקורית.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); TX='משימה עם מול מי '+str(w)
+                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
+                await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
+                await pg.click('#view #ccard-c2 .addpop .cnewbtn'); await pg.wait_for_timeout(250)
+                await pg.fill('#cnew-c2',TX); await pg.press('#cnew-c2','Enter'); await pg.wait_for_timeout(700)
+                t=await pg.evaluate("(x)=>window.__all('tasks').find(t=>t.text===x)||null",TX)
+                r[f'{w}: המשימה נוצרה']=bool(t)
+                r[f'{w}: "מול מי" הוא איש הקשר שממנו נוצרה (היה: {t and t.get("vs_id")})']=bool(t) and t.get('vs_id')=='c2'
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            pg,eq=await page(b,H,w=1400)
+            await pg.evaluate("()=>window.__remote('tasks','t2',{vs_id:'c3'})"); await tab(pg,'כל הפתוחות')
+            await pg.locator('#task-t2 .bopen').click(); await pg.wait_for_timeout(500)
+            await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
+            ad=pg.locator('.twin .efold .cbox .addmenu-btn, .twin .efold .cbox button:has-text("הוסף")').first
+            if await ad.count(): await ad.click(); await pg.wait_for_timeout(200)
+            await pg.locator('#newrel-open').click(); await pg.wait_for_timeout(300)
+            await pg.fill('#newrel-text','קשורה עם מול מי'); await pg.click('#newrel-go'); await pg.wait_for_timeout(900)
+            t=await pg.evaluate("()=>window.__all('tasks').find(t=>t.text==='קשורה עם מול מי')||null")
+            r['משימה קשורה: נוצרה']=bool(t)
+            r[f'משימה קשורה: "מול מי" הועתק (היה: {t and t.get("vs_id")})']=bool(t) and t.get('vs_id')=='c3'
+            r['משימה קשורה: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T132 נכשל:',bad)
+            res['T132 משימה מכרטיס איש קשר, ומשימה קשורה: "מול מי" לא נשאר ריק (ב4)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T132 קרס:',str(e)[:400]); res['T132 משימה מכרטיס איש קשר, ומשימה קשורה: "מול מי" לא נשאר ריק (ב4)']=False
+    # T133 (דיווח היזם 20/12, #14 שורה 21; תור הכלי ב3): כמה קבצים בבת אחת – הכרטיס לא נסגר ונפתח בין קובץ לקובץ.
+    # כל הקבצים נוספים, ברישום אחד של המשימה (לא רישום וציור מחדש לכל קובץ), וחלק הקבצים נשאר פתוח, בכרטיס ובחלון העריכה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            F=[{'name':f'קובץ {i}.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'} for i in (1,2,3)]
+            for where in ('card','editor'):
+                pg,eq=await page(b,H,w=1400); await tab(pg,'כל הפתוחות')
+                if where=='card':
+                    await peek(pg,'t0'); B='#task-t0'
+                    await pg.locator(B+' .foldbtn.ff').click(); await pg.wait_for_timeout(200)
+                else:
+                    await pg.locator('#task-t0 .bopen').click(); await pg.wait_for_timeout(500); B='.twin'
+                    await pg.locator(B+' .efold .foldbtn.ff').click(); await pg.wait_for_timeout(200)
+                n0=await pg.evaluate("()=>((window.__get('tasks','t0')||{}).files||[]).length")
+                await pg.evaluate("()=>{window.__w=[]; window.__redraw=0; const v=document.getElementById('view'); new MutationObserver(m=>{for(const x of m) for(const n of x.removedNodes) if(n.nodeType===1&&(n.id==='task-t0'||n.querySelector&&n.querySelector('.fibox'))) window.__redraw++}).observe(document.body,{childList:true,subtree:true})}")
+                await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1200)
+                st=await pg.evaluate("()=>({n:((window.__get('tasks','t0')||{}).files||[]).length,w:(window.__w||[]).filter(x=>x[1]==='tasks'&&x[2]==='t0'&&x[3]&&x[3].files).length,rd:window.__redraw})")
+                r[f'{where}: שלושת הקבצים נוספו ({n0} ← {st["n"]})']=st['n']==n0+3
+                r[f'{where}: רישום אחד של המשימה, לא אחד לכל קובץ (נמצאו {st["w"]})']=st['w']==1
+                r[f'{where}: הכרטיס לא נבנה מחדש בין קובץ לקובץ (נבנה {st["rd"]} פעמים, 3 קבצים)']=st['rd']<len(F)
+                r[f'{where}: חלק הקבצים נשאר פתוח']=await pg.locator(B+' .fibox').count()>=1
+                r[f'{where}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T133 נכשל:',bad)
+            res['T133 כמה קבצים בבת אחת: רישום אחד והכרטיס לא נסגר ונפתח בין קובץ לקובץ (ב3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T133 קרס:',str(e)[:400]); res['T133 כמה קבצים בבת אחת: רישום אחד והכרטיס לא נסגר ונפתח בין קובץ לקובץ (ב3)']=False
+    # T134 (תור הכלי ד1; נכתבה כ-T126 בענף הישן fixmode-missing-id, מספר חדש כי T126 תפוס; היזם 20/12/2026: "כאשר אני לוחץ על [b8cjex56pd3ctop2dqea] undefined – בשורה של משימה 30. אין לזה מזהה - איך הבדיקה לא תפסה את זה"):
+    # כל רכיב שמסומן למצב תיקון (data-cid) – המזהה בתבנית של הכלי (אותיות-מספר) ויש לו שם. קודם השם של איש קשר בריבוע אנשי הקשר
+    # השתמש ב-data-cid לשמירת מזהה איש הקשר, ולכן במצב תיקון הוצג מזהה איש הקשר ו-undefined. נבדק בכרטיס המשימה, בחלון העריכה, באנשי קשר ובבית.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            BAD="()=>[...document.querySelectorAll('[data-cid]')].filter(e=>!/^[A-Z]{2,5}-\\d+$/.test(e.dataset.cid||'')||!e.dataset.cname||e.dataset.cname==='undefined').map(e=>(e.dataset.cid||'')+' '+(e.className||e.tagName)).slice(0,6)"
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c1']});return t.id}")
+                await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
+                await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                n=await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').count()
+                r[f'{w}: שם איש הקשר מופיע בריבוע אנשי הקשר של המשימה']=n>0
+                if n: await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                v=await pg.evaluate(BAD); r[f'{w}: כרטיס המשימה – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
+                if v: await failshot(pg,f'T134_card_{w}')
+                await pg.close(); pg,eq2=await page(b,H,w=w); eq=eq or eq2  # חלון העריכה נפתח בדף חדש, בכפתור "פתיחה" (.bopen)
+                await pg.evaluate("(i)=>window.__remote('tasks',i,{contact_ids:['c1']})",tid); await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
+                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                r[f'{w}: חלון העריכה נפתח, עם שם איש הקשר']=await pg.locator('.twin #edit-text').count()==1 and await pg.locator('.ctside.ed .ctlinked .lnbtn').count()>0
+                v=await pg.evaluate(BAD); r[f'{w}: חלון העריכה – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+                for nm in ('אנשי קשר',):
+                    await tab(pg,nm); await csel(pg,'c1'); v=await pg.evaluate(BAD); r[f'{w}: {nm} – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T134 נכשל:',bad)
+            res['T134 במצב תיקון לכל רכיב מסומן יש מזהה ושם, גם לשם איש קשר בריבוע אנשי הקשר של משימה (TSK-5, EDT-72)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T134 קרס:',str(e)[:400]); res['T134 במצב תיקון לכל רכיב מסומן יש מזהה ושם, גם לשם איש קשר בריבוע אנשי הקשר של משימה (TSK-5, EDT-72)']=False
+    # T136 (היזם 21/12 00:19, #14 שורה 28; תור הכלי ד2): "BOX-63, אריח משימה 30: במצב תיקון אי אפשר להצביע על כל שדה באריח ולקבל לו מזהה".
+    # הכללה (I-040B.1): בכל מסך ראשי, בכל חלק שיש בו טקסט משלו או שאפשר ללחוץ עליו, בתוך אריח משימה, כרטיס במסך הראשון או כרטיס איש קשר,
+    # המזהה הקרוב הוא של החלק עצמו ולא של האריח או הכרטיס כולו. חריגים, עם סיבה: טקסט בתוך חלק שכבר יש לו מזהה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            BAD="""()=>{const C='li.item, #brief .bcard, .ccard';const out=[];
+              for(const e of document.querySelectorAll('#view *')){
+                if(!e.getClientRects().length) continue;
+                const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().length>1), act=e.matches('button,a,input,select,textarea');
+                if(!own&&!act) continue;
+                const c=e.closest('[data-cid]'); if(!c||!c.matches(C)||!e.closest(C)||c!==e.closest(C)) continue;
+                if(e===c) continue;
+                out.push(c.dataset.cid+' > '+(e.className||e.tagName)+': '+(e.textContent||'').trim().slice(0,20))}
+              return [...new Set(out)].slice(0,12)}"""
+            for w in (1400,390):
+                for nm in ('מה מחכה לך','כל הפתוחות','אנשי קשר'):
+                    pg,eq=await page(b,H,w=w); await tab(pg,nm)
+                    if nm=='אנשי קשר': await csel(pg,'c1')
+                    await pg.wait_for_timeout(300); v=await pg.evaluate(BAD)
+                    r[f'{w} {nm}: חלקים בלי מזהה משלהם: {v or "אין"}']=not v
+                    r[f'{w} {nm}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T136 נכשל:',bad)
+            res['T136 לכל חלק באריח ובכרטיס מזהה משלו במצב תיקון, לא של האריח כולו (ד2, I-040B.1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T136 קרס:',str(e)[:400]); res['T136 לכל חלק באריח ובכרטיס מזהה משלו במצב תיקון, לא של האריח כולו (ד2, I-040B.1)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
