@@ -173,7 +173,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
   const last=el('input',{id:'c-last',value:f('last_name'),placeholder:'למשל: כהן'});
   const phone=telField(f('phone'),{id:'c-phone'}); phone.querySelector('.tpfx').id='c-phone-pfx'; /* IMP-300 */
   /* ה4 (T141, היזם 20/12: "טלפון וקידומת לא אחידים"): לקידומת תווית משלה בתוך התיבה, כמו בשאר השדות */
-  {const pf=phone.querySelector('.tpfx'), pw=el('span',{class:'pfxw'}); pf.replaceWith(pw); pw.append(el('label',{for:'c-phone-pfx'},'קידומת'),pf)}
+  {const pf=phone.querySelector('.tpfx'), pw=el('span',{class:'pfxw'}); pf.replaceWith(pw); pw.append(el('label',{for:'c-phone-pfx'},'קידומת'),pf); if(pf.options&&pf.options[0]&&pf.options[0].value==='') pf.options[0].textContent='–'} /* בלי "קידומת קידומת": התווית כבר אומרת מה השדה */
   const email=growField({id:'c-email',dir:'ltr',inputmode:'email',autocomplete:'email'},f('email'),{nospace:true}); /* IMP-357: כתובת ארוכה גלויה כולה */
   /* S-146: שורות נוספות (CNT-29 שדה, CNT-30 תווית, CNT-31 ✕, CNT-32/33 "+ נוסף") */
   const xRows=(kind,init)=>{const box=el('div',{class:'xrows'});const rows=[];
