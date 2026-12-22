@@ -127,7 +127,8 @@ function cardFilesBox(t){
   const wrap=el('div',{class:'lbox fibox'}); const cur=()=>tasks.find(x=>x.id===t.id)||t;
   const addRec=f=>{const fs=[...(cur().files||[])]; if(fs.some(x=>x.id===f.id)){toast('הקובץ כבר נמצא במשימה');return false} fs.push(f); save('tasks',t.id,{files:fs}); return true};
   const inp=el('input',{type:'file',multiple:true,hidden:true,id:'cfi-in-'+t.id,accept:Object.keys(FILE_TYPES).map(e=>'.'+e).join(',')});
-  inp.addEventListener('change',async()=>{const L=[...inp.files]; inp.value='';
+  /* 26 (T158, בקשת היזם 20/12): גם גרירה של קבצים על חלק הקבצים מוסיפה אותם – אותה דרך כמו בחירה מהמחשב */
+  const addFiles=async L=>{
     if(!assetsApi){toast('שמירת קבצים לא זמינה בתצוגה הזו');return}
     /* ב3 (T133): כמה קבצים בבת אחת – מעלים את כולם, ורושמים במשימה פעם אחת בסוף. כך הכרטיס לא נבנה מחדש בין קובץ לקובץ */
     const got=[], skip=[]; /* skip: קבצים שלא נוספו, עם הסיבה – מופיעים בהודעה האחרונה, כי הודעה על קובץ אחד מוחלפת מיד בהודעה על הבא */
@@ -142,7 +143,12 @@ function cardFilesBox(t){
     const fs=[...(cur().files||[])], add=got.filter(f=>!fs.some(x=>x.id===f.id));
     if(!add.length){toast('הקובץ כבר נמצא במשימה');return}
     save('tasks',t.id,{files:fs.concat(add)});
-    toast((add.length===1?'הקובץ "'+add[0].name+'" נוסף למשימה #'+(t.num||''):(skip.length?add.length+' מתוך '+L.length:add.length)+' קבצים נוספו למשימה #'+(t.num||''))+'.'+why)});
+    toast((add.length===1?'הקובץ "'+add[0].name+'" נוסף למשימה #'+(t.num||''):(skip.length?add.length+' מתוך '+L.length:add.length)+' קבצים נוספו למשימה #'+(t.num||''))+'.'+why)};
+  inp.addEventListener('change',()=>{const L=[...inp.files]; inp.value=''; addFiles(L)});
+  const hasFiles=e=>!!(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'));
+  wrap.addEventListener('dragover',e=>{if(!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; wrap.classList.add('fdrop')});
+  wrap.addEventListener('dragleave',e=>{if(!wrap.contains(e.relatedTarget)) wrap.classList.remove('fdrop')});
+  wrap.addEventListener('drop',e=>{if(!hasFiles(e)) return; e.preventDefault(); wrap.classList.remove('fdrop'); const L=[...e.dataTransfer.files]; if(L.length) addFiles(L)});
   const fs=cur().files||[];
   wrap.append(inp,
     el('div',{class:'lhead'},addMenu('fil-add',[
