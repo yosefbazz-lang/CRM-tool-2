@@ -131,12 +131,12 @@ function contactsEditor(t,opts={}){
     const head=el('div',{class:'lhead'},el('span',{class:'lttl'},el('span',{class:'lbig'},'👤'),' אנשי קשר · '+linked.length),
       addMenu('ct-add',[
         {label:'👤 שייך איש קשר קיים…',search:{id:'ct-pick',placeholder:'חפש איש קשר',
-          list:()=>contacts.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','he')).map(c=>({id:c.id,label:c.name,done:ids.includes(c.id)})),
+          list:()=>contacts.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','he')).map(c=>{const sb=subLine(c,[c.role,c.department,c.company]); return {id:c.id,label:c.name+(sb?' · '+sb:''),done:ids.includes(c.id)}}) /* ה1 */,
           pick:id=>{ids.push(id);draw();persist();if(L)toast('איש הקשר שויך למשימה.')}}},
         {label:'➕ איש קשר חדש',id:'ct-new',run:()=>{adding=true;draw()}}]));
     const body=el('div',{class:'lbody'},
       ...linked.map(c=>el('div',{class:'lrow ctlinked'},el('span',{class:'lav'},(String(c.name||'?').trim()[0]||'?')),
-        el('button',{class:'lname lnbtn',type:'button','aria-expanded':String(viewingC===c.id),title:'הצג את פרטי איש הקשר',onclick:()=>{viewingC=viewingC===c.id?null:c.id;editingC=null;draw();const b=wrap.querySelector('.lnbtn[data-contact="'+c.id+'"]');b&&b.focus()},'data-contact':c.id},c.name,(c.role||c.company)?el('span',{class:'lsub'},[c.role,c.company].filter(Boolean).join(' · ')):null) /* IMP-308: במקום ההערה */,...icons(c),
+        el('button',{class:'lname lnbtn',type:'button','aria-expanded':String(viewingC===c.id),title:'הצג את פרטי איש הקשר',onclick:()=>{viewingC=viewingC===c.id?null:c.id;editingC=null;draw();const b=wrap.querySelector('.lnbtn[data-contact="'+c.id+'"]');b&&b.focus()},'data-contact':c.id},c.name,(sb=>sb?el('span',{class:'lsub'},sb):null)(subLine(c,[c.role,c.department,c.company])) /* ה1 (בקשת היזם 43): גם המחלקה, כמו בכרטיס איש הקשר */) /* IMP-308: במקום ההערה */,...icons(c),
         el('button',{class:'lx led',type:'button','data-contact':c.id,'aria-label':'ערוך את '+c.name,'aria-expanded':String(editingC===c.id),title:'ערוך את פרטי איש הקשר',onclick:()=>{editingC=editingC===c.id?null:c.id;viewingC=null;draw();if(editingC)setTimeout(()=>{const f=wrap.querySelector('#c-name');f&&f.focus()},0)}},'✏️'),
         el('button',{class:'lx',type:'button','aria-label':'הסר את '+c.name,title:'נתק מהמשימה (איש הקשר לא נמחק)',onclick:()=>{ids.splice(ids.indexOf(c.id),1);if(editingC===c.id)editingC=null;if(viewingC===c.id)viewingC=null;draw();persist();if(L)toast((c.name||'')+' הוסר מהמשימה.')}},'➖'))).flatMap(r=>{const id=r.querySelector('.led').dataset.contact;
           if(viewingC===id){const c=contacts.find(x=>x.id===id); /* S-162: לחיצה על השם – כרטיס איש הקשר מתחת לשורה */
@@ -181,7 +181,7 @@ function contactsEditor(t,opts={}){
 /* IMP-205 (EDT-76): "עבור מי מטפלים" – בחירה מאנשי הקשר שמסומנים "עבורו אני מטפל" */
 /* IMP-255, EDT-76, EDT-79 (Issue #13): "עבור מי מטפלים" – שדה אחד עם רשימה נפתחת במקום שורת כפתורים. רואים רק מה שנבחר; לחיצה פותחת רשימה עם חיפוש בהקלדה.
    היזם, 01/12/2026: "[EDT-76]... לא אמור להופיע כלום זה צריך להיות שדה עם רשימה נפתחת"; בחירה: "א. שדה עם רשימה נפתחת". */
-document.addEventListener('pointerdown',e=>{document.querySelectorAll('.fdd.open').forEach(w=>{if(!w.contains(e.target)&&w._close) w._close()})},true);
+document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; /* ג2 */ document.querySelectorAll('.fdd.open').forEach(w=>{if(!w.contains(e.target)&&w._close) w._close()})},true);
 function forPicker(ctEd){
   const box=el('div',{class:'forpick fdd'}); let open=false, q='';
   /* IMP-257 (Issue #13): "שאר אנשי הקשר" – בחירה מסמנת אותו "עבורו אני מטפל" רק ב"שמור" (ctEd._mk), כדי לא לבנות את החלון מחדש ולמחוק שינויים */
