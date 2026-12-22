@@ -3605,7 +3605,8 @@ async def main(path):
                 else: r[f'{w}: המשימה מופיעה בתוצאות']=False
                 await pg.evaluate("()=>{const x=document.querySelector('#view .twin.tpeek .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(300)
                 await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
-                cs='#cmd-res .ritem:has-text("משה כהן")'
+                if await pg.locator('#cmd-res .ritem.rmore').count(): await pg.locator('#cmd-res .ritem.rmore').first.click(); await pg.wait_for_timeout(400)  # המשימות של איש הקשר באות קודם; איש הקשר אחרי "הצג את כל התוצאות"
+                cs='#cmd-res .ritem:has-text("👤 משה כהן")'
                 if await pg.locator(cs).count():
                     await pg.locator(cs).first.click(); await pg.wait_for_timeout(600)
                     r[f'{w}: מסך החיפוש מציג את כרטיס איש הקשר']=await pg.locator('#view .sgroup #ccard-c2').count()==1
