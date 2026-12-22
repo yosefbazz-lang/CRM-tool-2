@@ -73,6 +73,8 @@ async function createForContact(c,txt){
   await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],created:new Date().toISOString()},
     id=>{newTaskFor=null; newTaskDone=null; openNewTask(id,'נוצרה #'+num+', מקושרת ל'+c.name+'. אפשר לערוך עכשיו.')});
 }
+/* ח3 (T140, היזם 13/12, בחירה א): השורה שמתחת לשם – בלי חברה, מחלקה או תפקיד שכבר כתובים בשם */
+const subLine=(c,parts)=>{const nm=c.name||''; return parts.filter(x=>x&&!nm.includes(x)).join(' · ')};
 function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null}={}){
   const related=open().filter(t=>taskOfContact(t,c)); /* IMP-358: גם "מול מי" */
   const details=[
@@ -81,7 +83,7 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
     c.site?siteField(c.site,c.site_title):null,
     (!allPhones(c).length&&!allEmails(c).length&&!c.site)?el('div',{class:'small-hint'},'לא נרשמו טלפון, דוא"ל או אתר.'):null];
   /* S-158: חברה, תפקיד, וסוג איש קשר (גורם / עבורו אני מטפל) */
-  const sub=(c.org?[c.role]:[c.role,c.department,c.company]).filter(Boolean).join(' · '); /* IMP-289 (CNT-53): גם מחלקה; IMP-318: בחברה (org) החברה והמחלקה כבר בשם */
+  const sub=subLine(c,[c.role,c.department,c.company]); /* IMP-289 (CNT-53): גם מחלקה; IMP-318 וח3 (T140): מה שכבר כתוב בשם לא חוזר */
   const head=el('div',{class:'chead'},el('div',{},el('span',{class:'cname'},c.name),c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null));
   /* S-200: בכרטיס שנפתח מתוך משימה (בשורה ובחלון העריכה) אין "ערוך" ו"הסר מהמשימה" – הם כבר ✏️ ו-➖ בשורה שמעל (היזם בחר א, 18/11) */
   /* ה3 (T138, היזם 18/12 ו-20/12: "EDT-39: השם מופיע פעמיים בשני הכרטיסים"): בכרטיס שנפתח מתחת לשורה של איש הקשר – בלי השם, כי הוא כבר בשורה */
