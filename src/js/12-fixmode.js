@@ -10,33 +10,11 @@
  /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
  const setH=()=>document.documentElement.style.setProperty('--cmdh',cmd.offsetHeight+'px');
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{chk();setH()});chk();setH()})();
-const APP_VERSION=286;
+const APP_VERSION=287;
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
- const src=document.getElementById('implog-src'), win=document.getElementById('logwin'), list=document.getElementById('loglist'), q=document.getElementById('logq'), cnt=document.getElementById('logcount');
- let rows=null;
- function parse(){
-  const out=[]; let sec='';
-  for(const ln of (src?src.textContent:'').split('\n')){
-   if(/^## א\./.test(ln)) sec='כלי'; else if(/^## ב\./.test(ln)) sec='תהליך'; else if(/^## /.test(ln)) sec='';
-   const m=sec&&ln.match(/^\| *(IMP-(\d+))[^|]*\|/); if(!m) continue;
-   const c=ln.split('|').slice(1,-1).map(x=>x.trim());
-   out.push({id:m[1],n:+m[2],kind:sec,date:c[1]||'',what:c[2]||'',why:c[3]||'',where:c[4]||'',st:sec==='כלי'?(c[6]||''):(c[6]||''),comp:sec==='כלי'?(c[7]||''):''});
-  }
-  return out.sort((a,b)=>b.n-a.n);
- }
- function draw(){
-  rows=rows||parse(); const t=(q.value||'').trim().toLowerCase();
-  const f=t?rows.filter(r=>(r.id+' '+r.what+' '+r.why+' '+r.where+' '+r.comp).toLowerCase().includes(t)):rows;
-  cnt.textContent=(t?'נמצאו '+f.length+' מתוך ':'')+rows.length+' שיפורים, מהחדש לישן';
-  list.replaceChildren(...f.slice(0,t?400:60).map(r=>el('div',{class:'logitem'},
-   el('div',{class:'lh'},el('span',{class:'lid'},r.id),el('span',{},r.date),el('span',{class:'lkind'},r.kind),r.st?el('span',{class:'lst'},r.st):''),
-   el('div',{class:'lw'},r.what),
-   el('details',{},el('summary',{},'למה ואיפה'),el('div',{},r.why),el('div',{},'איפה: '+r.where)),
-   r.comp?el('div',{class:'lc'},r.comp):'')));
-  if(!t&&rows.length>60) list.append(el('div',{class:'small-hint'},'מוצגים 60 האחרונים. לשיפור ישן יותר – חיפוש.'));
- }
-
+ /* ו2 (בקשת היזם 22/12): מסך "יומן שיפורים" הוסר מהכלי. היומן נשאר בקוד (implog-src, src/implog.md) ובמאגר.
+    המזהים HDR-44, HDR-46, HDR-48, BOX-39, BOX-40 ו-WIN-7 הוסרו ולא יינתנו שוב (I-040B.1) */
  /* S-172: בעותק שמועתק בלבד – שמות של אנשים מרשימת אנשי הקשר מוחלפים ב-[שם] בתוך היומן. היומן בכלי לא משתנה */
  function anonLog(code){
   const he=/[\u0590-\u05FF]/, STOP=new Set(['עו"ד','עו״ד','עוד','שירות','לקוחות','כרטיסי','אשראי','לישראל','ביטחון','בירורי','חו"ל']);
@@ -55,8 +33,6 @@ const APP_VERSION=286;
   }
   return {code:code.slice(0,a)+mid+code.slice(b),n};
  }
- function open(){win.hidden=false;draw();q.focus()}
- function close(){win.hidden=true;document.getElementById('more-btn').focus()}
  /* S-187: תפריט "⚙️ עוד" – נפתח בלחיצה, נסגר בלחיצה נוספת, בלחיצה מחוץ לו, ב-Esc או אחרי בחירה */
  const mb=document.getElementById('more-btn'), mp=document.getElementById('more-pop');
  const setMore=on=>{mp.hidden=!on; mb.setAttribute('aria-expanded',String(on)); mb.querySelector('.fcaret').textContent=on?'▴':'▾'};
@@ -64,13 +40,9 @@ const APP_VERSION=286;
  mp.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; if(e.target.closest('button')) setMore(false)});
  document.addEventListener('click',e=>{if(!mp.hidden&&!e.target.closest('.moremenu')) setMore(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}});
- document.getElementById('log-btn').addEventListener('click',open);
- document.getElementById('logwin-x').addEventListener('click',close);
- win.addEventListener('click',e=>{if(e.target===win)close()});
- q.addEventListener('input',draw);
  const cw=document.getElementById('codewin'), cb=document.getElementById('codebox');
  document.getElementById('codewin-x').addEventListener('click',()=>{cw.hidden=true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!win.hidden)close(); if(!cw.hidden)cw.hidden=true}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cw.hidden)cw.hidden=true});
  /* S-186: אותו קוד בדיוק משמש להעתקה ולהורדה – בלי משימות, והשמות ביומן מוחלפים */
  /* IMP-213 (HDR-45, HDR-49): לא מעתיקים ולא מורידים לפני שאנשי הקשר נטענו – אחרת השמות לא מוסתרים (ביקורת GPT 2.3) */
  const NOT_READY='אנשי הקשר עוד נטענים, ולכן עוד אי אפשר להסתיר את השמות בקוד. נסה שוב בעוד רגע.';
@@ -239,17 +211,17 @@ const CID_ALIAS={"CNT-14": "BOX-18", "EDT-10": "BOX-19", "EDT-11": "BOX-20", "ED
 /* S-80 (RMG+I-004.6 v5): לכל רכיב שהשתנה – מסגרת מקווקוות ותג עם מזהה השיפור. מגרסה 44, CHANGED[גרסה] הוא מפה: מזהה רכיב → מזהה שיפור */
 // מזהי רכיבים בשלוש אותיות מגרסה 39 (RMG+I-004 v3, .4; S-71). הצורות הישנות נשארות שם נוסף (I-029.17); מגרסה 40 לא מוצגות בדף (S-73):
 const CID_OLD={HDR:['R','ר'],TAB:['L','ל'],TSK:['M','מ'],EDT:['E','ע'],CNT:['K','ק']};
-const CHANGED={286:{'WIN-1':'S-359','WIN-6':'S-359'}};
-const CHANGED_S={286:'S-359'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
+const CHANGED={287:{'WIN-1':'S-360','WIN-6':'S-360','HDR-73':'S-360'}};
+const CHANGED_S={287:'S-360'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
 const CIDS=[
- ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
+ ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view li.item.cardrow.tile .ccat','TSK-62','שורת הסוג והמספר באריח המשימה'],['#view li.item.cardrow.tile .bnext','TSK-63','"הצעד הבא" באריח המשימה'],['#view li.item.cardrow.tile .blastl','TSK-64','העדכון האחרון באריח המשימה'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
  ['.bdone','BOX-56','כפתור "✓ בוצע" / "✓ השלב בוצע" על הכרטיס'],
  ['.cfield a.csite','CNT-64','קישור האתר בכרטיס איש קשר (פותח את האתר בלשונית חדשה)'],['.cform .cf-err','CNT-60','הודעה בתוך טופס איש קשר כשהשמירה נעצרת'],['.cform .etog','CNT-61','בורר "חברה / מחלקה | אדם" בראש טופס איש קשר'],['.cform .etog button:nth-of-type(1)','CNT-62','כפתור "🏢 חברה / מחלקה" (טופס איש קשר)'],['.cform .etog button:nth-of-type(2)','CNT-63','כפתור "👤 אדם" (טופס איש קשר)'],['.ccard .acts .cf-save','CNT-26','כפתור "שמור" (איש קשר)'],['.ccard .acts .cf-cancel','CNT-27','כפתור "ביטול" (איש קשר)'],
  ['.ltwo.ntwo>.swarn','EDT-90','אזהרה "זה נראה כמו סיסמה" בחלון העריכה (מתחת לפרטים ולעדכונים)'],['.csplit','BOX-61','אנשי קשר: רשימה מימין ופרטים משמאל (בטלפון – רשימה, והפרטים במגירה)'],['.crow','CNT-65','שורת איש קשר ברשימה (שם, סוג, חברה, מספר משימות) – לחיצה מציגה את הפרטים'],['.cpane','BOX-62','חלונית הפרטים של איש הקשר שנבחר (בטלפון – מגירה על כל המסך עם X)'],['.ccard .accard','BOX-41','כרטיס "⚡ פעולות" פתוח (איש קשר)'],['.ccard .acts','BOX-42','תיבת הכפתורים (איש קשר)'],['.ccard .tkcard','BOX-43','כרטיס "📋 משימות" פתוח (איש קשר)'],
  ['.ccard .foldbtn.fa','CNT-45','כפתור "⚡ פעולות" (איש קשר)'],['.ccard .foldbtn.ft','CNT-46','כפתור "📋 משימות" (איש קשר)'],
  ['.ccard .acts .edbtn','CNT-9','כפתור "✏️ ערוך" (איש קשר)'],['.ccard .acts .trash','CNT-10','כפתור "🗑️ מחק" (איש קשר)'],
  ['#c-site-title','CNT-44','שדה "שם הקישור לאתר" (איש קשר)'],
- ['#brief .bcard .bfootc','BOX-53','שורת "פתיחה ←" בתחתית כרטיס במסך הראשון, עם קו מעליה'],['li.item.cardrow .cfoot','BOX-54','שורת "פתיחה ←" בתחתית כרטיס המשימה ברשימה, עם קו מעליה'],['.failitem','TSK-59','כרטיס קטן "⚠️ משימה – לא הוצגה בגלל תקלה" במקום משימה שנכשלה בציור'],['#brief .bkbar','BOX-55','פס "💾 עברו N ימים מהגיבוי האחרון" עם "גיבוי עכשיו" במסך הראשון (תזכורת לגיבוי)'],['#last-backup','HDR-64','שורת "💾 גיבוי אחרון" במסך הראשון (אדומה אחרי יומיים)'],['#restore-btn','HDR-60','כפתור "♻️ שחזור מגיבוי" ברשימת "⚙️ עוד" (מוסיף מקובץ גיבוי רק את מה שחסר)'],['#restwin .logbox','WIN-14','חלון "שחזור מגיבוי"'],['#restwin-x','HDR-61','כפתור "✕ סגור" (שחזור מגיבוי)'],['#rest-go','HDR-62','כפתור "➕ הוסף את החסרים" / "♻️ שחזר את מה שסימנת" (שחזור מגיבוי)'],['#rest-no','HDR-63','כפתור "ביטול" (שחזור מגיבוי)'],['#restbody','BOX-59','רשימת מה יתווסף ומה נשאר (שחזור מגיבוי)'],['#backup-btn','HDR-57','כפתור "💾 גיבוי נתונים" ברשימת "⚙️ עוד" (שומר קובץ עם כל המשימות ואנשי הקשר)'],['#more-btn','HDR-50','כפתור "⚙️ עוד" (פותח את יומן שיפורים, גיבוי נתונים, העתק קוד, הורד קוד)'],['#more-pop','BOX-44','רשימת "⚙️ עוד"'],['#log-btn','HDR-44','כפתור "📒 יומן שיפורים"'],['#copy-code','HDR-45','כפתור "📋 העתק קוד"'],['#dl-code','HDR-49','כפתור "⬇️ הורד קוד"'],['#logq','HDR-46','חיפוש ביומן השיפורים'],['#codebox','HDR-47','תיבת הקוד להעתקה ידנית'],['#logprot','BOX-39','רשימת הרכיבים המוגנים (ביומן השיפורים)'],['#loglist','BOX-40','רשימת השיפורים (ביומן)'],['#logwin .logbox','WIN-7','חלון "יומן שיפורים"'],['#codewin .logbox','WIN-13','חלון "קוד הכלי" (העתקה ידנית)'] /* IMP-293: היה WIN-7, כמו יומן השיפורים */,['#logwin-x','HDR-48','כפתור "✕ סגור" (יומן שיפורים)'],['#codewin-x','HDR-59','כפתור "✕ סגור" (קוד הכלי)'] /* IMP-293: היה HDR-48 */,
+ ['#brief .bcard .bfootc','BOX-53','שורת "פתיחה ←" בתחתית כרטיס במסך הראשון, עם קו מעליה'],['li.item.cardrow .cfoot','BOX-54','שורת "פתיחה ←" בתחתית כרטיס המשימה ברשימה, עם קו מעליה'],['.failitem','TSK-59','כרטיס קטן "⚠️ משימה – לא הוצגה בגלל תקלה" במקום משימה שנכשלה בציור'],['#brief .bkbar','BOX-55','פס "💾 עברו N ימים מהגיבוי האחרון" עם "גיבוי עכשיו" במסך הראשון (תזכורת לגיבוי)'],['#last-backup','HDR-64','שורת "💾 גיבוי אחרון" במסך הראשון (אדומה אחרי יומיים)'],['#restore-btn','HDR-60','כפתור "♻️ שחזור מגיבוי" ברשימת "⚙️ עוד" (מוסיף מקובץ גיבוי רק את מה שחסר)'],['#restwin .logbox','WIN-14','חלון "שחזור מגיבוי"'],['#restwin-x','HDR-61','כפתור "✕ סגור" (שחזור מגיבוי)'],['#rest-go','HDR-62','כפתור "➕ הוסף את החסרים" / "♻️ שחזר את מה שסימנת" (שחזור מגיבוי)'],['#rest-no','HDR-63','כפתור "ביטול" (שחזור מגיבוי)'],['#restbody','BOX-59','רשימת מה יתווסף ומה נשאר (שחזור מגיבוי)'],['#backup-btn','HDR-57','כפתור "💾 גיבוי נתונים" ברשימת "⚙️ עוד" (שומר קובץ עם כל המשימות ואנשי הקשר)'],['#more-btn','HDR-50','כפתור "⚙️ עוד" (פותח את העתק קוד, גיבוי נתונים, שחזור מגיבוי, הורד קוד)'],['#more-pop','BOX-44','רשימת "⚙️ עוד"'],['#copy-code','HDR-45','כפתור "📋 העתק קוד"'],['#dl-code','HDR-49','כפתור "⬇️ הורד קוד"'],['#codebox','HDR-47','תיבת הקוד להעתקה ידנית'],['#codewin .logbox','WIN-13','חלון "קוד הכלי" (העתקה ידנית)'] /* IMP-293: היה WIN-7, כמו יומן השיפורים */,['#codewin-x','HDR-59','כפתור "✕ סגור" (קוד הכלי)'] /* IMP-293: היה HDR-48 */,
  ['.fold .accard','BOX-38','כרטיס "⚡ פעולות" פתוח (כפתור ותיבת הכפתורים יחד)'],
  ['.clink input','CNT-39','שדה חיפוש משימה (קשר למשימה, בכרטיס)'],['.ccard .clinkbtn','CNT-40','אפשרות "🔗 קשר למשימה קיימת" (תפריט "הוסף", איש קשר)'],['.clink .clinkitem','CNT-41','משימה ברשימה (קשר למשימה)'],['.clink .tlink','CNT-43','קישור "פתח" (אחרי קשר למשימה)'],['.clink .btn','CNT-42','כפתור "סגור" (קשר למשימה)'],['.ccard .clink','BOX-37','תיבת "קשר למשימה" בכרטיס'],
  ['#fix-float-btn','HDR-40','לשונית "מצב תיקון" (בקצה הימני)'],['#fix-float-copy','HDR-41','תגית "📋 HDR-40" (העתקת מזהה הכפתור הצף)'],
@@ -288,7 +260,7 @@ const CIDS=[
  ['#cmd-res','BOX-15','תוצאות החיפוש בשדה'],
  ['#ai','WIN-4','תשובת Claude'],
  
- ['#chg-banner','BOX-1','תיבת "בגרסה N השתנו" (מה חדש בגרסה)'],['#chg-banner .chgoff','HDR-39','כפתור "כבה סימון"'],['#chg-banner .chglink','HDR-51','קישור לרכיב שהשתנה (בתיבת "בגרסה N השתנו")'],
+ ['#more-ver','HDR-73','מספר הגרסה (בתפריט "⚙️ עוד")'], /* ו1: BOX-1, HDR-39 ו-HDR-51 הוסרו ולא יינתנו שוב (I-040B.1) */
  ['header h1','HDR-12','כותרת הדף'],
  // לשוניות
  ['#tabs','TAB-12','שורת הלשוניות למעלה'],['#tab-home','TAB-11','לשונית "🏠 מה מחכה לך"'],['#tab-today','TAB-1','לשונית "להיום"'],['#tab-inbox','TAB-2','לשונית "למיון"'],['#tab-all','TAB-3','לשונית "כל הפתוחות"'],
@@ -335,7 +307,6 @@ const BYLABEL=[ // רכיבים שמזוהים לפי הטקסט שלהם
 function tagCids(){
   for(const [sel,id,name] of CIDS) document.querySelectorAll(sel).forEach(e=>{if(!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}});
   for(const [sel,txt,id,name,pick] of BYLABEL) document.querySelectorAll(sel).forEach(x=>{if((x.textContent||'').trim().replace(/^[^\p{L}"]+/u,'').startsWith(txt)){const e=pick?pick(x):x;if(e&&!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}}});
-  markChanged();
 }
 let tagQueued=false;
 new MutationObserver(recs=>{if(recs.every(r=>r.target.id==='chg-layer'||(r.target.closest&&r.target.closest('#chg-layer'))))return;if(tagQueued)return;tagQueued=true;queueMicrotask(()=>{tagQueued=false;tagCids()})}).observe(document.body,{childList:true,subtree:true});
@@ -379,7 +350,7 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.editor,input,textarea,select,[contenteditable="true"],.ccard,.cmd,#ai,.logwin,.toast')) return;
-  for(const id of ['logwin','codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
+  for(const id of ['codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
   if(typeof askOpenId!=='undefined'&&askOpenId) return;
   if(!document.querySelector('.editor')) return;
   const id=openId; openId=null; actsOpen.delete(id); render();
@@ -401,38 +372,10 @@ const fixHover=e=>{if(!fixMode)return;const c=e.target.closest&&e.target.closest
 document.addEventListener('mouseover',fixHover);
 let fixLastDis=null; document.addEventListener('mousemove',e=>{if(!fixMode)return;const d=hitDisabled(e.clientX,e.clientY)||null;if(d!==fixLastDis){fixLastDis=d;fixHover(e)}});
 document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixTip.style.top=Math.min(innerHeight-40,e.clientY+18)+'px';fixTip.style.left=Math.max(8,Math.min(innerWidth-fixTip.offsetWidth-8,e.clientX-fixTip.offsetWidth/2))+'px'});
-/* סימון רכיבים שהשתנו בגרסה הזו */
-function chgOff(){try{return localStorage.getItem('chg-off-'+APP_VERSION)==='1'}catch(_){return false}}
-/* S-144: מזהה השיפור מוצג IMP- (I-040D.2); S-N נשאר שם נוסף */
-const toImp=x=>String(x||'').replace(/\bS-(\d+)/g,'IMP-$1');
-function chgMap(){const c=CHANGED[APP_VERSION]; if(!c) return {}; const m={}; if(Array.isArray(c)){c.forEach(id=>m[id]=toImp(CHANGED_S[APP_VERSION]));return m} for(const k in c) m[k]=toImp(c[k]); return m}
-function cidName(id){const x=CIDS.find(c=>c[1]===id); if(x) return x[2]; const y=BYLABEL.find(c=>c[2]===id); return y?y[3]:''}
-let chgLayer=null, chgSig='';
-function drawChgTags(off){
-  if(!chgLayer){chgLayer=document.createElement('div');chgLayer.id='chg-layer';chgLayer.setAttribute('aria-hidden','true');document.body.append(chgLayer)}
-  const m=chgMap(); const items=[];
-  if(!off) document.querySelectorAll('.cid-chg').forEach(e=>{const r=e.getBoundingClientRect(); if(!r.width&&!r.height) return; const sid=m[e.dataset.cid]; if(!sid) return;
-    items.push([sid,Math.round(r.top+scrollY-10),Math.round(r.left+scrollX-4)])});
-  const sig=JSON.stringify(items); if(sig===chgSig) return; chgSig=sig;
-  chgLayer.replaceChildren(...items.map(([t,top,left])=>{const d=document.createElement('span');d.className='chgtag';d.textContent=t;d.style.top=Math.max(0,top)+'px';d.style.left=Math.max(0,left)+'px';return d}));
-  chgLayer.querySelectorAll('.chgtag').forEach(d=>{const o=d.getBoundingClientRect().right-document.documentElement.clientWidth+2;if(o>0)d.style.left=Math.max(0,parseFloat(d.style.left)-o)+'px'}); /* S-185: תג שיוצא מהמסך (למשל על הלשונית בקצה) נכנס פנימה */
-}
-function goChanged(id){
-  const els=[...document.querySelectorAll('[data-cid="'+id+'"]')].filter(e=>{const r=e.getBoundingClientRect();return r.width||r.height});
-  if(!els.length){toast(id+' '+cidName(id)+' לא מוצג עכשיו. הוא נמצא בחלון או בלשונית שסגורים כרגע.');return}
-  const e=els[0]; e.scrollIntoView({behavior:'smooth',block:'center'}); e.classList.add('chg-flash'); setTimeout(()=>e.classList.remove('chg-flash'),1600);
-}
-function markChanged(){
-  const m=chgMap(); const ids=Object.keys(m); const bar=document.getElementById('chg-banner'); const off=chgOff()||!ids.length;
-  document.querySelectorAll('[data-cid]').forEach(e=>e.classList.toggle('cid-chg',!off&&ids.includes(e.dataset.cid)));
-  if(bar){bar.hidden=off; if(!off&&!bar.dataset.done){bar.dataset.done='1';
-    const parts=[el('span',{},'בגרסה '+APP_VERSION+(CHANGED_S[APP_VERSION]?' ('+toImp(CHANGED_S[APP_VERSION])+')':'')+' השתנו (לחיצה מובילה לרכיב):')];
-    ids.forEach((id,i)=>{parts.push(el('button',{class:'chglink',type:'button',title:'הצג את הרכיב',onclick:()=>goChanged(id)},id+' '+cidName(id)+(m[id]?' ('+m[id]+')':'')));});
-    parts.push(el('button',{class:'chgoff',type:'button',onclick:()=>{try{localStorage.setItem('chg-off-'+APP_VERSION,'1')}catch(_){};bar.hidden=true;markChanged()}},el('span',{'aria-hidden':'true'},'✕'),'כבה סימון'));
-    bar.replaceChildren(...parts)}}
-  requestAnimationFrame(()=>drawChgTags(off));
-}
-addEventListener('resize',()=>{chgSig='';markChanged()});
+/* ו1 (T130; היזם 22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה, ממילא הכל נמצא במאגר"):
+   סימון השינויים הוסר – התיבה "בגרסה N השתנו", "כבה סימון", המסגרות והתגיות. CHANGED ו-CHANGED_S נשארים כרישום (T67), ולא מוצגים.
+   מספר הגרסה מוצג בצניעות בתפריט "⚙️ עוד" (HDR-73), כדי שאפשר יהיה לדעת איזו גרסה רצה */
+{const v=document.getElementById('more-ver'); if(v) v.textContent='גרסה '+APP_VERSION;}
 tagCids();
 
 })();

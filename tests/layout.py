@@ -97,7 +97,6 @@ async def search(pg):
 async def newtask(pg):
     await pg.fill('#capture', 'משימה חדשה לבדיקת הפריסה עם נושא ארוך שצריך להיכנס בשורה'); await pg.press('#capture', 'Enter'); await pg.wait_for_timeout(800)
 async def more(pg): await js_click(pg, '#more-btn', 0, 300)
-async def logwin(pg): await more(pg); await js_click(pg, '#log-btn', 0, 600)
 async def fixmode(pg): await pg.evaluate("()=>document.getElementById('fix-float-btn').click()"); await pg.wait_for_timeout(300)
 DARK = {'color_scheme': 'dark'}
 
@@ -114,7 +113,7 @@ SCREENS = [('home', home, 'המסך הראשון'), ('tasks', all_, 'כל הפת
            ('contact-edit', cedit, 'עריכת איש קשר'), ('contact-new', cnew, 'איש קשר חדש'),
            ('today', tabn('להיום'), 'להיום'), ('inbox', tabn('למיון'), 'למיון'), ('done', tabn('הסתיימו'), 'הסתיימו'),
            ('search', search, 'חיפוש'), ('new-task', newtask, 'משימה חדשה'), ('more', more, 'תפריט "עוד"'),
-           ('log', logwin, 'יומן שיפורים'), ('fix', fixmode, 'מצב תיקון'),
+           ('fix', fixmode, 'מצב תיקון'),
            ('dark-tasks', all_, 'כהה – כל הפתוחות', DARK), ('dark-task-card', peek_tab(1), 'כהה – חלון הכרטיס', DARK),
            ('dark-contact-edit', cedit, 'כהה – עריכת איש קשר', DARK), ('dark-task-edit', edit, 'כהה – חלון עריכה', DARK)]
 

@@ -56,7 +56,9 @@ function addMenu(btnClass,items){
   const menu=()=>open(items.map(it=>el('button',{type:'button',class:'addpop-item'+(it.cls?' '+it.cls:''),id:it.id||null,onclick:()=>{if(it.search){search(it.search)}else{close();it.run()}}},it.label)));
   const search=({id,placeholder,list,pick})=>{
     const inp=el('input',{id,placeholder,autocomplete:'off'}); const res=el('div',{class:'addpop-res'});
-    const draw=()=>{const q=norm(inp.value); const L=list().filter(x=>!q||norm(x.label).includes(q)).slice(0,8);
+    /* ט4 (T146): מספר משימה מלא – המשימה עם המספר הזה בדיוק ראשונה, גם אם מספר אחר מזכיר אותו בנושא */
+    const draw=()=>{const q=norm(inp.value), n=(q.match(/^#?(\d+)$/)||[])[1], ex=x=>!!n&&String(x.label||'').startsWith('#'+n+' ');
+      const L=list().filter(x=>!q||norm(x.label).includes(q)).sort((a,b)=>ex(b)-ex(a)).slice(0,8);
       res.replaceChildren(...(L.length?L.map(x=>el('button',{type:'button',class:'addpop-item',disabled:x.done||null,onclick:()=>{close();pick(x.id)}},x.label,x.done?el('span',{class:'addpop-done'},' ✓ מקושר'):null)):[el('div',{class:'small-hint'},'לא נמצא')]))};
     inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=res.querySelector('button:not([disabled])');b&&b.click()}});
     open([inp,res]); draw(); place(); setTimeout(()=>inp.focus({preventScroll:true}),0);
@@ -81,7 +83,7 @@ function cardLinksBox(t){
         {label:'📎 קישור קיים ממשימה אחרת…',search:{id:'clk-pick-'+t.id,placeholder:'חפש קישור לפי שם או משימה',
           list:()=>{const seen=new Set(), out=[]; for(const x of tasks) if(x.id!==t.id) for(const l of (x.links||[])) if(l.url&&!seen.has(l.url)){seen.add(l.url); out.push({id:l.url,label:(l.title||l.url)+' · #'+x.num,done:(cur().links||[]).some(y=>y.url===l.url),l})} return out},
           pick:url=>{for(const x of tasks) for(const l of (x.links||[])) if(l.url===url){add({title:l.title||'',url});return}}}}])),
-      el('div',{class:'lbody'},...ls.map((l,i)=>el('div',{class:'lrow'},el('a',{class:'lnk',href:l.url,target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)),
+      el('div',{class:'lbody'},...ls.map((l,i)=>el('div',{class:'lrow'},el('a',{class:'lnk',href:safeHref(l.url),target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)),
           /* IMP-237 (TSK-46): מחיקת קישור – סמל פח בלבד; "בטל" בהודעה מחזיר */
           el('button',{class:'lx lkdel',type:'button','aria-label':'מחק את הקישור '+(l.title||l.url),title:'מחק קישור',onclick:()=>{const c=cur(); undoData={coll:'tasks',item:clone(c)}; const nl=(c.links||[]).filter(x=>x.url!==l.url); save('tasks',t.id,{links:nl.length?nl:null}); toast('הקישור "'+(l.title||l.url)+'" נמחק')}},'🗑️'))),
         fm, ls.length||form?null:el('div',{class:'lempty'},'אין קישורים')));

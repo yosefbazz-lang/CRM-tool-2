@@ -70,9 +70,11 @@ async function createForContact(c,txt){
   const v=(txt||'').trim(); if(!v) return; delete cDraft['n'+c.id];
   const num=await allocNum(); if(num==null) return; /* IMP-208 */
   /* S-86: אחרי "צור" בכרטיס – עוברים מיד לחלון העריכה. S-90: מיד, בלי לחכות לשמירה ברשת */
-  await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],created:new Date().toISOString()},
+  await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],vs_id:c.id,created:new Date().toISOString()}, /* ב4 (T132): "מול מי" הוא איש הקשר שממנו נוצרה */
     id=>{newTaskFor=null; newTaskDone=null; openNewTask(id,'נוצרה #'+num+', מקושרת ל'+c.name+'. אפשר לערוך עכשיו.')});
 }
+/* ח3 (T140, היזם 13/12, בחירה א): השורה שמתחת לשם – בלי חברה, מחלקה או תפקיד שכבר כתובים בשם */
+const subLine=(c,parts)=>{const nm=c.name||''; return parts.filter(x=>x&&!nm.includes(x)).join(' · ')};
 function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null}={}){
   const related=open().filter(t=>taskOfContact(t,c)); /* IMP-358: גם "מול מי" */
   const details=[
@@ -81,10 +83,12 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
     c.site?siteField(c.site,c.site_title):null,
     (!allPhones(c).length&&!allEmails(c).length&&!c.site)?el('div',{class:'small-hint'},'לא נרשמו טלפון, דוא"ל או אתר.'):null];
   /* S-158: חברה, תפקיד, וסוג איש קשר (גורם / עבורו אני מטפל) */
-  const sub=(c.org?[c.role]:[c.role,c.department,c.company]).filter(Boolean).join(' · '); /* IMP-289 (CNT-53): גם מחלקה; IMP-318: בחברה (org) החברה והמחלקה כבר בשם */
+  const sub=subLine(c,[c.role,c.department,c.company]); /* IMP-289 (CNT-53): גם מחלקה; IMP-318 וח3 (T140): מה שכבר כתוב בשם לא חוזר */
   const head=el('div',{class:'chead'},el('div',{},el('span',{class:'cname'},c.name),c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null));
   /* S-200: בכרטיס שנפתח מתוך משימה (בשורה ובחלון העריכה) אין "ערוך" ו"הסר מהמשימה" – הם כבר ✏️ ו-➖ בשורה שמעל (היזם בחר א, 18/11) */
-  if(inEditor||inTask) return el('div',{class:'ccard'},head,...details);
+  /* ה3 (T138, היזם 18/12 ו-20/12: "EDT-39: השם מופיע פעמיים בשני הכרטיסים"): בכרטיס שנפתח מתחת לשורה של איש הקשר – בלי השם, כי הוא כבר בשורה */
+  if(inEditor||inTask){const hd=(c.kind==='client'||sub)?el('div',{class:'chead'},el('div',{},c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null)):null;
+    return el('div',{class:'ccard'},...(hd?[hd]:[]),...details)}
   if(!manage||task) return el('div',{class:'ccard'},head,...details);
   /* S-178: כמו בשורת משימה – בצד שמאל "⚡ פעולות" ו"📋 משימות", מתקפלים; כשפתוח, הכפתור והתוכן כרטיס אחד */
   const main=el('div',{class:'cmain'},head,...details);
@@ -114,7 +118,7 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
     const list=el('div',{class:'clist'});
     const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();const b=list.querySelector('.clinkitem');if(b)b.click()}}});
     const fill=()=>{const q=inp.value.trim().replace(/^#/,''), isNum=/^\d+$/.test(q);
-      const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(b.num||0)-(a.num||0)).slice(0,8);
+      const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(isNum?(String(b.num)===q)-(String(a.num)===q):0)||(b.num||0)-(a.num||0)).slice(0,8); /* ט3 (T145): מספר מלא – המשימה המדויקת ראשונה */
       list.replaceChildren(...(pool.length?pool.map(t=>el('button',{class:'clinkitem',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;linkDone={cid:c.id,num:t.num};save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]});toast((c.name||'')+' קושר למשימה #'+t.num+'.')}},'#'+t.num+' '+(t.text||''))):[el('div',{class:'small-hint'},'לא נמצאה משימה פתוחה מתאימה.')]))};
     fill();
     card.append(el('div',{class:'cnew clink'},el('div',{class:'clrow'},inp,el('button',{class:'btn ghost small',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;render()}},'סגור')),list));
@@ -200,14 +204,19 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
   /* IMP-301 (CNT-25 הוסר): השדה "מילת זיהוי" והתצוגה שלו (BOX-17) הוסרו מהטופס. מילים שכבר נשמרו (keys) נשארות בנתונים ולא נמחקות:
      בדיקת המייל ממשיכה להשתמש בהן, ובלעדיהן – במילה הראשונה בשם, כמו קודם. הטופס לא כותב את השדה keys בכלל */
   let softOk=null;
-  const commit=()=>{
+  /* ב1 (T128, דוח הקבלה של 286): collect בונה את הנתונים מהטופס. init – אותו דבר ברגע הפתיחה; "שמור" באיש קשר קיים כותב רק מה שהשתנה מאז, כמו בחלון המשימה (IMP-345) */
+  const collect=()=>{
     const data={name:split?[name.value.trim(),last.value.trim()].filter(Boolean).join(' '):name.value.trim(),phone:phone.get().trim(),email:email.value.trim(),phones:xPhones.values(),emails:xEmails.values(),site:site.value.trim()||null,site_title:siteTitle.value.trim()||null,company:company.value.trim()||null,department:dept.value.trim()||null,role:role.value.trim()||null,kind:kind.value||null};
     if(!data.phone&&data.phones.length) data.phone=data.phones.shift().v; if(!data.email&&data.emails.length) data.email=data.emails.shift().v;
     if(split){data.first_name=name.value.trim(); data.last_name=last.value.trim()||null} /* IMP-302 */
     /* IMP-318 (BOX-41): אין שם אבל יש חברה – נשמר כחברה: השם = החברה · המחלקה */
     /* IMP-323: בורר "🏢 חברה / מחלקה" – השם תמיד מהחברה והמחלקה */
-    if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
     data.org=null; if(isOrg||(!data.name&&data.company)){data.name=[data.company,data.department].filter(Boolean).join(' · '); data.org=true; data.first_name=null; data.last_name=null}
+    return data};
+  let init=null, raw0=null;
+  const commit=()=>{
+    const data=collect();
+    if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
     if(!data.name){name.focus({preventScroll:true});cfErr('חסר שם. כתוב שם של איש קשר, או שם של חברה בשדה "חברה / גוף", ולחץ שוב "שמור".');return}
     /* IMP-212 (CNT-23, CNT-29): דוא"ל לא תקין – לא שומרים, ואומרים איזה */
     const badE=[data.email,...(data.emails||[]).map(x=>x.v)].find(x=>x&&!EMAIL_RE.test(x));
@@ -217,6 +226,9 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     /* IMP-316: אותו טלפון או דוא"ל – אזהרה; לחיצה שנייה על "שמור" שומרת (למשל מחלקה עם מספר משותף) */
     const soft=findSoftDup(data,c&&c.id);
     if(soft&&softOk!==soft.id){softOk=soft.id;cfErr('ל"'+soft.name+'"'+(cd(soft)?' ('+cd(soft)+')':'')+' יש אותו טלפון או דוא"ל. אם זה בסדר, לחץ שוב "שמור".');return}
+    /* ב1: שדה שהמשתמש לא שינה בטופס, והשתנה בינתיים מבחוץ (למשל מהמייל) – לא נכתב, כדי לא לדרוס את הערך החדש. כל שאר השדות נכתבים כמו קודם */
+    if(c&&init&&raw0){const J=v=>JSON.stringify(v===undefined?null:v), cur=contacts.find(x=>x.id===c.id)||c;
+      for(const k of Object.keys(data)) if(J(data[k])===J(init[k])&&J(cur[k])!==J(raw0[k])) delete data[k]}
     if(opts&&opts.onDone&&c){const cc=contacts.find(x=>x.id===c.id); const prev={}; if(cc){for(const k in data) prev[k]=Object.prototype.hasOwnProperty.call(cc,k)?cc[k]:undefined; Object.assign(cc,data)}
       /* IMP-209 (CNT-26): כשל בשמירת איש קשר מתוך חלון העריכה של משימה – הערכים הקודמים חוזרים (רק בשדות שלא השתנו מאז ממקור אחר), כמו save (IMP-207) */
       if(db) Store.update('contacts',c.id,data).catch(()=>{const cur=contacts.find(x=>x.id===c.id);
@@ -251,6 +263,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
       split?el('div',{},el('label',{for:'c-last'},'שם משפחה'),last):null,
       el('div',{},el('label',{for:'c-kind'},'סוג'),kind)].filter(Boolean))};
   drawName();
+  if(c){try{init=collect(); raw0=JSON.parse(JSON.stringify(contacts.find(x=>x.id===c.id)||c))}catch(_){init=null}} /* ב1: אם לא הצלחנו לקרוא – כותבים הכל, כמו קודם */
   /* IMP-349 (בדיקת התצוגה 14/12, במקום S-150 ו-S-182): הטופס והפעולות יחידה אחת – "שמור", "ביטול" ו"מחק" בשורה בתחתית הטופס,
      שנשארת גלויה בגלילה (sticky). כך זה בכל מקום: איש קשר חדש, עריכה במסך אנשי קשר ועריכה מתוך משימה */
   const del=(c&&!(opts&&opts.onDone))?el('button',{class:'btn ghost trash cf-del',type:'button','aria-label':'מחק את '+c.name,onclick:()=>removeContact(c)},el('span',{'aria-hidden':'true'},'🗑️'),' מחק'):null;
