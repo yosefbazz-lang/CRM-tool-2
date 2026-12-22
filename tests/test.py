@@ -25,7 +25,7 @@ async def edit(pg,sel,nth=0):
     # 291: באריח אין "פתיחה ←". לחיצה על האריח פותחת את חלון המשימה, ושם "פתיחה ←" פותח את העריכה
     li=pg.locator(sel).nth(nth)  # locator, כי יש בדיקות עם :has-text
     await li.evaluate("li=>li.querySelector('.ccat').click()"); await pg.wait_for_timeout(300)
-    await pg.locator('#view .twin .bopen').first.click()
+    await pg.evaluate("()=>document.querySelector('#view .twin .bopen').click()")
 async def ftile(pg,cls):
     # IMP-340: מספר האריח שבכרטיס שלו (בחלון) הלשונית cls מציינת לפחות פריט אחד ("· 1" ומעלה); -1 אם אין
     return await pg.evaluate("""async(cls)=>{const L=()=>[...document.querySelectorAll('#view section.group li.item.cardrow.tile')];const w=ms=>new Promise(r=>setTimeout(r,ms));const n=L().length;
@@ -356,7 +356,7 @@ async def main(path):
             n0=await pw.evaluate("document.querySelectorAll('#view section.group li.item.cardrow').length")
             op=pw.locator('#view section.group li.item.cardrow .ccat').nth(2); await op.scroll_into_view_if_needed(); await pw.wait_for_timeout(200)
             y0=await pw.evaluate('scrollY'); b0=await op.bounding_box()
-            await op.click(); await pw.wait_for_timeout(300); await pw.locator('#view .twin .bopen').first.click(); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←"
+            await op.evaluate('e=>e.click()'); await pw.wait_for_timeout(300); await pw.evaluate("()=>document.querySelector('#view .twin .bopen').click()"); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←" (לחיצה כמו של משתמש, בלי הגלילה האוטומטית של Playwright)
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin .twin-box li.item.editing'),y:scrollY,n:document.querySelectorAll('#view section.group li.item.cardrow').length,ph:document.querySelectorAll('#view section.group li.twin-ph').length,ids:document.querySelectorAll('[id^=task-]').length===new Set([...document.querySelectorAll('[id^=task-]')].map(e=>e.id)).size})")
             r32[f'open_{w}']=g['win'] and g['y']==y0 and g['n']==n0 and g['ph']==1 and g['ids'] and await pw.evaluate(TOP,'.twin-box')
             if not r32[f'open_{w}']: print('T32o',w,y0,g)
@@ -367,7 +367,7 @@ async def main(path):
             if await pw.locator('.xask .xa-drop').count(): await pw.locator('.xask .xa-drop').first.click(); await pw.wait_for_timeout(300)
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin'),y:scrollY,lock:document.documentElement.classList.contains('twin-on')})")
             r32[f'esc_{w}']=(not g['win']) and (not g['lock']) and g['y']==y0
-            await op.click(); await pw.wait_for_timeout(300); await pw.locator('#view .twin .bopen').first.click(); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←"
+            await op.evaluate('e=>e.click()'); await pw.wait_for_timeout(300); await pw.evaluate("()=>document.querySelector('#view .twin .bopen').click()"); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←" (לחיצה כמו של משתמש, בלי הגלילה האוטומטית של Playwright)
             await pw.fill('.twin #edit-text','בדיקה T32'); await pw.locator('.twin .ebar .btn.primary').click(); await pw.wait_for_timeout(400)
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin'),y:scrollY,w:JSON.stringify(window.__w||[])})")
             r32[f'save_{w}']=(not g['win']) and abs(g['y']-y0)<=30 and 'בדיקה T32' in g['w']  # הכרטיס שנשמר יכול להתקצר (שם קצר יותר) – הדפדפן מיישר עד כמה נקודות
