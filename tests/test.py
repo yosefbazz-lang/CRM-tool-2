@@ -3776,6 +3776,7 @@ async def main(path):
                 await pg.locator('#task-t3 .fibox .lrow .lnk').first.click(); await pg.wait_for_timeout(900)
                 fv=await pg.evaluate("()=>{const e=[...document.querySelectorAll('.fvhead button')].find(x=>/הורד/.test(x.textContent));return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
                 r[f'{w}: בחלון הצגת הקובץ – "הורד" עם חץ אל קו, בלי ⬇️']=bool(fv) and fv['svg'] and not fv['emo']
+                if not (fv and fv['svg']): print('T160v',w,fv,(await pg.evaluate("()=>{const v=document.querySelector('.fview');return v?v.outerHTML.slice(0,400):'אין חלון'}")),await pg.evaluate("()=>document.getElementById('toast').textContent"))
                 sz=await pg.evaluate("()=>[...document.querySelectorAll('svg.i-down')].filter(s=>s.getBoundingClientRect().width).map(s=>Math.round(s.getBoundingClientRect().width))")
                 r[f'{w}: הסמל בגודל סביר ({sz})']=bool(sz) and all(10<=x<=28 for x in sz)
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
