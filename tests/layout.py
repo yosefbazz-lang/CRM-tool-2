@@ -188,6 +188,14 @@ CHECK = r"""()=>{
  /* (ג) ✕ אדום מנותק: עיגול/ריבוע אדום עם ✕ שאינו כפתור הסגירה בשורת הכותרת של חלון */
  for(const b of [...document.querySelectorAll('button')].filter(vis)){const t=(b.textContent||'').trim(); if(!/^[✕×xX✖]$/.test(t)||b.closest('.twin-btns,.logbox>.loghead,.verhead')) continue;
    const m=getComputedStyle(b).backgroundColor.match(/\d+/g); if(m&&+m[0]>170&&+m[1]<90&&+m[2]<90&&(m[3]===undefined||+m[3]>0)) out.push(['error','כפתור סגירה אדום מנותק',nm(b)])}
+ /* ח1 (#14 שורה 38, היזם 21/12): שדה רחב בהרבה מהתוכן שלו – אזהרה בלבד, רשימה לסקירה. שדה מעל 420 נקודות, שהתוכן שלו (הערך, או הדוגמה כשהוא ריק) תופס פחות מחצי ממנו */
+ {const cv=document.createElement('canvas').getContext('2d');
+  for(const f of [...root.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=time]):not([type=range]),textarea.grow,select')].filter(vis)){
+   const r=f.getBoundingClientRect(); if(r.width<420) continue;
+   const s=getComputedStyle(f); cv.font=s.font||(s.fontSize+' '+s.fontFamily);
+   const txt=f.tagName==='SELECT'?((f.options[f.selectedIndex]||{}).text||''):(f.value||f.placeholder||'');
+   const tw=Math.max(0,...txt.split('\n').map(x=>cv.measureText(x).width))+parseFloat(s.paddingLeft||0)+parseFloat(s.paddingRight||0)+30;
+   if(tw<r.width*0.5) out.push(['warn','שדה רחב בהרבה מהתוכן שלו (ח1)',nm(f)+' «'+(f.getAttribute('aria-label')||(f.labels&&f.labels[0]&&f.labels[0].textContent)||'').trim().slice(0,30)+'» ('+Math.round(r.width)+' נקודות, התוכן '+Math.round(tw)+')'])}}
  const seen=new Set(); return out.filter(x=>{const k=x.join('|'); if(seen.has(k)) return false; seen.add(k); return true}).slice(0,80);
 }"""
 
