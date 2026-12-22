@@ -18,7 +18,7 @@
 | כללי RMG | דרייב: "RMG+015 מפתח הכללים", "RMG+011 פרופיל היזם", "RMG+010 פרופילי המודלים" |
 
 ## הגרסה הנוכחית
-גרסה 287 (IMP-360), לפי `APP_VERSION` ב-`src/js/12-fixmode.js`. מזהים גבוהים, לפי `src/template.html`: IMP-360, HDR-73, BOX-66, WIN-16, TSK-64, EDT-91, CNT-66, TAB-12, TBL-1.
+גרסה 288 (IMP-361), לפי `APP_VERSION` ב-`src/js/12-fixmode.js`. מזהים גבוהים, לפי `src/template.html`: IMP-361, HDR-73, BOX-66, WIN-16, TSK-64, EDT-91, CNT-66, TAB-12, TBL-1.
 
 ## איך מוציאים גרסה (Claude בלבד)
 1. שינוי אחד לכל גרסה, ב-`src/` וב-`tests/` בלבד.

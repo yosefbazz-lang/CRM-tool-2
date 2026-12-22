@@ -176,6 +176,8 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
   const name=el('input',{id:'c-name',value:c&&c.org?'':split?(c?c.first_name||'':''):f('name'),placeholder:c&&c.org?'שם איש קשר (לא חובה)':'למשל: מורן'});
   const last=el('input',{id:'c-last',value:f('last_name'),placeholder:'למשל: כהן'});
   const phone=telField(f('phone'),{id:'c-phone'}); phone.querySelector('.tpfx').id='c-phone-pfx'; /* IMP-300 */
+  /* ה4 (T141, היזם 20/12: "טלפון וקידומת לא אחידים"): לקידומת תווית משלה בתוך התיבה, כמו בשאר השדות */
+  {const pf=phone.querySelector('.tpfx'), pw=el('span',{class:'pfxw'}); pf.replaceWith(pw); pw.append(el('label',{for:'c-phone-pfx'},'קידומת'),pf); if(pf.options&&pf.options[0]&&pf.options[0].value==='') pf.options[0].textContent='–'} /* בלי "קידומת קידומת": התווית כבר אומרת מה השדה */
   const email=growField({id:'c-email',dir:'ltr',inputmode:'email',autocomplete:'email'},f('email'),{nospace:true}); /* IMP-357: כתובת ארוכה גלויה כולה */
   /* S-146: שורות נוספות (CNT-29 שדה, CNT-30 תווית, CNT-31 ✕, CNT-32/33 "+ נוסף") */
   const xRows=(kind,init)=>{const box=el('div',{class:'xrows'});const rows=[];
@@ -271,7 +273,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
         saveBtn,
         el('button',{class:'btn ghost cf-cancel',type:'button',onclick:cancel},el('span',{'aria-hidden':'true'},'✕'),' ביטול'),del);
   const box=el('div',{class:'panel cform flab'}, /* IMP-297: שם השדה בתוך השדה (תווית צפה), טופס ברוחב 780 */
-    el('div',{class:'cf-head'},el('h3',{},c?'עריכת איש קשר':'איש קשר חדש')),
+    el('div',{class:'cf-head'},el('h3',{},c?(c.name||'איש קשר בלי שם'):'איש קשר חדש')), /* ח2 (T139, היזם 16/12): הכותרת אומרת על מי הטופס */
     entTog,nameRow,orgRow, /* IMP-323 */
     el('div',{class:'two'},
       el('div',{},el('label',{for:'c-phone'},'טלפון'),mainRow(phone,xPhones,'את הטלפון'),xPhones),

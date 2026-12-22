@@ -1036,3 +1036,20 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}
 
 .morepop .more-ver{display:block;padding:6px 10px 2px;font-size:12px;color:var(--muted)} /* ו1: מספר הגרסה, בצניעות */
+/* ה6 (T137): אזור הפרטים באנשי קשר לפני שבוחרים איש קשר – הנחיה שקטה. בטלפון האזור מוסתר ממילא עד שבוחרים (המגירה) */
+#view .cpane.cpempty .cpick{margin:12px 4px;color:var(--muted)}
+/* ה4 (T141): הקידומת בטופס איש קשר – תווית קטנה בתוך התיבה למעלה והערך מתחתיה, באותו ריווח כמו שאר השדות */
+.cform .tel .pfxw{position:relative;display:flex;flex:none}
+.cform.flab .tel .pfxw>.tpfx{padding:19px 8px 5px}
+/* ח1 (EDT-1, היזם 21/12): שדה "נושא המשימה" ברוחב התוכן שלו – נושא קצר ברוחב של "מול מי" (360), נושא ארוך גדל עד רוחב החלון ושם עובר שורה */
+@supports (field-sizing:content){
+  .editor.flab .fl:has(>#edit-text){width:fit-content;min-width:min(100%,360px);max-width:100%;box-sizing:border-box}
+  .editor.flab .fl>#edit-text{width:auto;min-width:100%;max-width:100%}
+}
+/* ח1 (#14 שורה 38, היזם 21/12; לפי סריקת השדות ב-#67): בטופס איש קשר ובחיפוש אנשי הקשר, שדה ברוחב התוכן שלו.
+   ערך קצר – רוחב 300 לפחות; ערך ארוך – השדה גדל עד רוחב הטופס. "דוא"ל" וטלפון לא משתנים: הם בשורה עם 🗑️, וכבר ברוחב המקום שלהם. בלי תמיכה בדפדפן – כמו קודם */
+@supports (field-sizing:content){
+  .cform.flab :is(#c-name,#c-last,#c-company,#c-dept,#c-role,#c-site-title,#c-kind){field-sizing:content;width:auto;min-width:min(100%,300px);max-width:100%;box-sizing:border-box}
+  .cbar .csearch{flex:0 1 auto}
+  .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
+}

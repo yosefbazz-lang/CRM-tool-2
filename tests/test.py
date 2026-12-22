@@ -1428,7 +1428,7 @@ async def main(path):
         r['1800: שורה לכל איש קשר']=v['rows']==3
         r['1800: הרשימה מימין, הפרטים משמאל, באותו גובה']=bool(v['list'] and v['pane']) and v['list'][0]>=v['pane'][2]-1 and abs(v['list'][1]-v['pane'][1])<4
         r['1800: הרשימה צרה (עד 400)']=bool(v['list']) and v['list'][2]-v['list'][0]<=400
-        r['1800: הראשון ברשימה מוצג ומסומן']=v['pvis'] and len(v['cur'])==1 and v['card']=='ccard-'+v['cur'][0][5:]
+        r['1800: לפני בחירה – אזור הפרטים ריק, בלי כרטיס ובלי שורה מסומנת (ה6, היזם 17/12: "כרטיס איש קשר פתוח בלי שלחצו עליו"; היה: הראשון מוצג)']=v['pvis'] and not v['cur'] and v['card'] is None
         await pg.click('#crow-c2'); await pg.wait_for_timeout(250); v=await pg.evaluate(G)
         r['1800: לחיצה על שורה מחליפה את הפרטים']=v['card']=='ccard-c2' and v['cur']==['crow-c2']
         r['1800: בלי X ובלי מגירה במחשב']=not v['x'] and not v['pfix']
@@ -3247,6 +3247,246 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T142 קרס:',str(e)[:400]); res['T142 שיוך איש קשר בכרטיס המשימה שנכשל בשמירה לא נשאר על המסך (ב5, GPT 284 3א-2)']=False
+    # T133 (דיווח היזם 20/12, #14 שורה 21; תור הכלי ב3): כמה קבצים בבת אחת – הכרטיס לא נסגר ונפתח בין קובץ לקובץ.
+    # כל הקבצים נוספים, ברישום אחד של המשימה (לא רישום וציור מחדש לכל קובץ), וחלק הקבצים נשאר פתוח, בכרטיס ובחלון העריכה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            F=[{'name':f'קובץ {i}.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'} for i in (1,2,3)]
+            for where in ('card','editor'):
+                pg,eq=await page(b,H,w=1400); await tab(pg,'כל הפתוחות')
+                if where=='card':
+                    await peek(pg,'t0'); B='#task-t0'
+                    await pg.locator(B+' .foldbtn.ff').click(); await pg.wait_for_timeout(200)
+                else:
+                    await pg.locator('#task-t0 .bopen').click(); await pg.wait_for_timeout(500); B='.twin'
+                    await pg.locator(B+' .efold .foldbtn.ff').click(); await pg.wait_for_timeout(200)
+                n0=await pg.evaluate("()=>((window.__get('tasks','t0')||{}).files||[]).length")
+                await pg.evaluate("()=>{window.__w=[]; window.__redraw=0; const v=document.getElementById('view'); new MutationObserver(m=>{for(const x of m) for(const n of x.removedNodes) if(n.nodeType===1&&(n.id==='task-t0'||n.querySelector&&n.querySelector('.fibox'))) window.__redraw++}).observe(document.body,{childList:true,subtree:true})}")
+                await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1200)
+                st=await pg.evaluate("()=>({n:((window.__get('tasks','t0')||{}).files||[]).length,w:(window.__w||[]).filter(x=>x[1]==='tasks'&&x[2]==='t0'&&x[3]&&x[3].files).length,rd:window.__redraw})")
+                r[f'{where}: שלושת הקבצים נוספו ({n0} ← {st["n"]})']=st['n']==n0+3
+                r[f'{where}: רישום אחד של המשימה, לא אחד לכל קובץ (נמצאו {st["w"]})']=st['w']==1
+                r[f'{where}: הכרטיס לא נבנה מחדש בין קובץ לקובץ (נבנה {st["rd"]} פעמים, 3 קבצים)']=st['rd']<len(F)
+                r[f'{where}: חלק הקבצים נשאר פתוח']=await pg.locator(B+' .fibox').count()>=1
+                if where=='card':  # הבודק העצמאי (#14, דוח #53): קובץ שלא נשמר מופיע בהודעה האחרונה, עם השם והסיבה
+                    await pg.set_input_files('#cfi-in-t0',files=[{'name':'עוד.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'טופס.docx','mimeType':'application/octet-stream','buffer':b'PK'}]); await pg.wait_for_timeout(900)
+                    tt=await pg.evaluate("()=>{const t=document.getElementById('toast');return t?t.innerText:''}")
+                    r[f'card: ההודעה האחרונה אומרת שקובץ אחד לא נוסף ולמה (נמצא: {tt[:60]})']='טופס.docx' in tt and 'סוג קובץ' in tt
+                    # הבודק העצמאי (#14, דוח #53 שני): ההודעה הקופצת מימין לשמאל, כדי שהודעה שמתחילה במספר לא תוצג עם המספר בסוף. צילום לתיאור ה-PR.
+                    dr=await pg.evaluate("()=>{const t=document.getElementById('toast-msg');return t?getComputedStyle(t).direction:''}")
+                    r[f'card: ההודעה הקופצת מימין לשמאל ({dr})']=dr=='rtl'
+                    try: await pg.locator('#toast').screenshot(path='tests/proof_t133_toast.png')
+                    except Exception: pass
+                r[f'{where}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T133 נכשל:',bad)
+            res['T133 כמה קבצים בבת אחת: רישום אחד והכרטיס לא נסגר ונפתח בין קובץ לקובץ (ב3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T133 קרס:',str(e)[:400]); res['T133 כמה קבצים בבת אחת: רישום אחד והכרטיס לא נסגר ונפתח בין קובץ לקובץ (ב3)']=False
+    # T144 (היזם 20/12, #14 שורה 20; תור הכלי ה5): "TSK-54 ו-TSK-49 לא מיושרים, והמרחק ביניהם משתנה". בחלק הקבצים, בכרטיס ובחלון המשימה,
+    # כפתור ההורדה (⬇️) ופח ההוצאה (🗑️) באותו מקום בכל שורה, ובאותו מרחק זה מזה, בלי קשר לאורך שם הקובץ.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            F=[{'name':'א.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'מסמך עם שם ארוך מאוד לבדיקת היישור של הכפתורים.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'}]
+            G="""(B)=>[...document.querySelectorAll(B+' .fibox .lrow')].filter(e=>e.getClientRects().length).map(row=>{const d=row.querySelector('.fdown'),x=row.querySelector('.lkdel');
+              if(!d||!x)return null;const a=d.getBoundingClientRect(),c=x.getBoundingClientRect();return [Math.round(a.left),Math.round(c.left),Math.round(Math.abs(c.left-a.right))]})"""
+            for w in (1400,390):
+                for where in ('card','editor'):
+                    pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
+                    if where=='card':
+                        await peek(pg,'t0'); await pg.wait_for_timeout(300); B='#view .twin li.item.cardrow'
+                    else:
+                        await pg.locator('#task-t0 .bopen').first.click(); await pg.wait_for_timeout(500); B='.twin .efold'
+                    FF=B+' .foldbtn.ff'
+                    await pg.evaluate("(s)=>{const f=document.querySelector(s);if(f)f.click()}",FF); await pg.wait_for_timeout(250)
+                    await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1000)
+                    await pg.evaluate("(s)=>{const f=document.querySelector(s);if(f&&f.getAttribute('aria-expanded')==='false')f.click()}",FF); await pg.wait_for_timeout(250)
+                    v=[x for x in await pg.evaluate(G,B) if x]
+                    # צילום חלק הקבצים לתיאור ה-PR (לפני ואחרי), נשמר בתוצאות הריצה (demo-and-screenshots). נתוני בדיקה בלבד.
+                    try: await pg.locator(B+' .fibox').first.screenshot(path=f'tests/proof_t144_{w}_{where}.png')
+                    except Exception: pass
+                    r[f'{w} {where}: שתי שורות קבצים ({len(v)})']=len(v)>=2
+                    if len(v)>=2:
+                        r[f'{w} {where}: ⬇️ באותו מקום בכל שורה ({[x[0] for x in v]})']=max(x[0] for x in v)-min(x[0] for x in v)<=2
+                        r[f'{w} {where}: 🗑️ באותו מקום בכל שורה ({[x[1] for x in v]})']=max(x[1] for x in v)-min(x[1] for x in v)<=2
+                        r[f'{w} {where}: אותו מרחק ביניהם ({[x[2] for x in v]})']=max(x[2] for x in v)-min(x[2] for x in v)<=2
+                    r[f'{w} {where}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T144 נכשל:',bad)
+            res['T144 כפתורי הקובץ (⬇️, 🗑️) באותו מקום ובאותו מרחק בכל שורה (ה5, TSK-54, TSK-49)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T144 קרס:',str(e)[:400]); res['T144 כפתורי הקובץ (⬇️, 🗑️) באותו מקום ובאותו מרחק בכל שורה (ה5, TSK-54, TSK-49)']=False
+    # T135 (דיווח היזם 20/12, #14 שורה 14; תור הכלי ג5): "HDR-4: בגלילה השדה נעשה צר באמצע והכרטיסים נחתכים מתחתיו".
+    # כשהשדה צף בגלילה, שדה ההקלדה נשאר באותו רוחב ובאותו מקום כמו לפני הגלילה (לא מצטמצם לאמצע), והגובה ששמור לו (--cmdh)
+    # שווה לגובה האמיתי של הפס הצף, גם כשנכנסים לשדה ונפתחים הכפתורים. כך קפיצה למשימה עוצרת מתחת לפס ולא נחתכת מתחתיו.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            G="()=>{const c=document.getElementById('cmd'),i=document.getElementById('capture').getBoundingClientRect();return {fl:c.classList.contains('floating'),l:Math.round(i.left),w:Math.round(i.width),h:Math.round(c.getBoundingClientRect().height),v:Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0)}}"
+            for w in (390,1024,1400,1800):
+                pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות'); await pg.wait_for_timeout(200)
+                a=await pg.evaluate(G)
+                await pg.evaluate("()=>{document.body.style.minHeight='4000px';window.scrollTo(0,1500)}"); await pg.wait_for_timeout(300)
+                f=await pg.evaluate(G)
+                r[f'{w}: השדה צף בגלילה']=f['fl']
+                if w==390:  # בטלפון הכפתורים מוסתרים כשהשדה צף (T102, IMP-335), ולכן השדה מתרחב למקום שלהם – רק לא מצטמצם
+                    r[f'{w}: שדה ההקלדה לא מצטמצם (לפני {a["l"]}/{a["w"]}, צף {f["l"]}/{f["w"]})']=f['w']>=a['w']-2
+                else:
+                    r[f'{w}: שדה ההקלדה באותו רוחב ובאותו מקום (לפני {a["l"]}/{a["w"]}, צף {f["l"]}/{f["w"]})']=abs(a['l']-f['l'])<=2 and abs(a['w']-f['w'])<=2
+                r[f'{w}: הגובה השמור שווה לגובה הפס הצף ({f["v"]} מול {f["h"]})']=abs(f['v']-f['h'])<=2
+                await pg.focus('#capture'); await pg.wait_for_timeout(200); g=await pg.evaluate(G)
+                r[f'{w}: אחרי כניסה לשדה – הגובה השמור שווה לגובה הפס ({g["v"]} מול {g["h"]})']=abs(g['v']-g['h'])<=2
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T135 נכשל:',bad)
+            res['T135 השדה הצף בגלילה לא מצטמצם, והגובה השמור לו נכון (ג5, HDR-4)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T135 קרס:',str(e)[:400]); res['T135 השדה הצף בגלילה לא מצטמצם, והגובה השמור לו נכון (ג5, HDR-4)']=False
+    # T137 (היזם 17/12, #14 שורה 1; תור הכלי ה6): "BOX-5: כרטיס איש קשר פתוח בלי שלחצו עליו". במסך "אנשי קשר", לפני שבוחרים מישהו
+    # מהרשימה, לא נפתח כרטיס של איש קשר (קודם נפתח הראשון ברשימה), ובמקומו הנחיה קצרה. בחירה בשורה פותחת את הכרטיס שלה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,1024):
+                pg,eq=await page(b,H,w=w); await tab(pg,'אנשי קשר'); await pg.wait_for_timeout(300)
+                v=await pg.evaluate("()=>({card:[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).length,cur:document.querySelectorAll('#view .crow[aria-current=\"true\"]').length,hint:!!document.querySelector('#view .cpane .cpick')})")
+                r[f'{w}: לפני בחירה – אין כרטיס פתוח ({v["card"]})']=v['card']==0
+                r[f'{w}: לפני בחירה – אף שורה לא מסומנת כנבחרת ({v["cur"]})']=v['cur']==0
+                r[f'{w}: לפני בחירה – הנחיה לבחור איש קשר']=v['hint']
+                await csel(pg,'c1'); await pg.wait_for_timeout(300)
+                n=await pg.evaluate("()=>[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).length")
+                r[f'{w}: אחרי בחירה – הכרטיס של איש הקשר שנבחר פתוח']=n==1 and await pg.locator('#view .cpane #ccard-c1').count()==1
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            # הבודק העצמאי (#14, דוח #47): בטלפון, אחרי מחיקת איש קשר מהמגירה, המגירה לא מציגה מיד איש קשר אחר כאילו נבחר
+            pg,eq=await page(b,H,w=390); await tab(pg,'אנשי קשר'); await pg.click('#crow-c2'); await pg.wait_for_timeout(300)
+            if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+            ok=await has(pg,'#view #ccard-c2 .trash'); r['390: יש "מחק" במגירה']=ok
+            if ok:
+                await pg.click('#view #ccard-c2 .trash'); await pg.wait_for_timeout(600)
+                v=await pg.evaluate("()=>({open:!!document.querySelector('#view .csplit.open'),card:[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).map(e=>e.id)})")
+                r[f'390: אחרי מחיקה המגירה סגורה, בלי איש קשר אחר ({v})']=not v['open'] and not v['card']
+            r['390 מחיקה: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T137 נכשל:',bad)
+            res['T137 באנשי קשר, כרטיס לא נפתח לפני שבוחרים איש קשר (ה6, BOX-5)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T137 קרס:',str(e)[:400]); res['T137 באנשי קשר, כרטיס לא נפתח לפני שבוחרים איש קשר (ה6, BOX-5)']=False
+    # T139 (היזם 16/12, #14 שורה 35; תור הכלי ח2): כותרת טופס העריכה של איש קשר אומרת על מי הטופס – שם איש הקשר, ולא "עריכת איש קשר".
+    # בשני המקומות שבהם הטופס נפתח: מסך "אנשי קשר", ובחלון העריכה של משימה (✏️ ליד איש קשר משויך). חלון העריכה של משימה כבר מציג מספר ונושא.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            HD="()=>{const h=[...document.querySelectorAll('.cform .cf-head h3')].find(e=>e.getClientRects().length);return h?h.textContent.trim():null}"
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
+                h=await pg.evaluate(HD); r[f'{w}: אנשי קשר – הכותרת היא שם איש הקשר (נמצא: {h})']=h=='משה כהן'
+                await pg.close(); pg,eq2=await page(b,H,w=w)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c2']});return t.id}")
+                await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
+                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside.ed .ctlinked .led').count(): await pg.locator('.ctside.ed .ctlinked .led').first.click(); await pg.wait_for_timeout(400)
+                h=await pg.evaluate(HD); r[f'{w}: חלון העריכה – הכותרת היא שם איש הקשר (נמצא: {h})']=h=='משה כהן'
+                r[f'{w}: בלי שגיאות']=not eq and not eq2; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T139 נכשל:',bad)
+            res['T139 כותרת טופס העריכה של איש קשר היא השם שלו (ח2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T139 קרס:',str(e)[:400]); res['T139 כותרת טופס העריכה של איש קשר היא השם שלו (ח2)']=False
+    # T141 (היזם 20/12, #14 שורה 17; תור הכלי ה4): "CNT-22 ו-CNT-56: טלפון וקידומת לא אחידים". בטופס איש קשר, הקידומת נראית כמו שאר השדות:
+    # תווית קטנה "קידומת" בתוך התיבה למעלה והערך מתחתיה, באותו ריווח ובאותו גובה כמו שדה הטלפון שלידה ושדה הבחירה "סוג".
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            G="""()=>{const P=document.getElementById('c-phone-pfx'),T=document.getElementById('c-phone'),K=document.getElementById('c-kind');if(!P||!T||!K)return null;
+              const cs=e=>getComputedStyle(e),R=e=>e.getBoundingClientRect(),rp=R(P);
+              const lab=[...document.querySelectorAll('.cform label')].find(l=>l.textContent.trim()==='קידומת'&&l.getClientRects().length);
+              const lr=lab&&R(lab);
+              return {pt:[cs(P).paddingTop,cs(K).paddingTop],h:[Math.round(rp.height),Math.round(R(T).height)],
+                lab:!!lab&&lr.top>=rp.top-1&&lr.bottom<=rp.bottom+1&&lr.left>=rp.left-1&&lr.right<=rp.right+1}}"""
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
+                v=await pg.evaluate(G); r[f'{w}: הטופס נפתח']=bool(v)
+                if v:
+                    r[f'{w}: תווית "קידומת" בתוך התיבה של הקידומת']=v['lab']
+                    r[f'{w}: אותו ריווח עליון כמו "סוג" ({v["pt"]})']=v['pt'][0]==v['pt'][1]
+                    r[f'{w}: אותו גובה כמו שדה הטלפון ({v["h"]})']=abs(v['h'][0]-v['h'][1])<=2
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T141 נכשל:',bad)
+            res['T141 הקידומת בטופס איש קשר נראית כמו שאר השדות (ה4, CNT-22, CNT-56)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T141 קרס:',str(e)[:400]); res['T141 הקידומת בטופס איש קשר נראית כמו שאר השדות (ה4, CNT-22, CNT-56)']=False
+    # T147 (היזם 21/12, #14 שורה 38; תור הכלי ח1): "[EDT-1] שדה "נושא המשימה" – בשורה של משימה 30". רוחב השדה לפי התוכן:
+    # נושא קצר – השדה צר (לא יותר מ-380, כמו "מול מי" ו"עבור מי"), נושא ארוך – השדה עד רוחב החלון, לא יוצא ממנו, וכל הטקסט גלוי.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            M="""()=>{const f=document.getElementById('edit-text'),e=f&&f.closest('.editor');if(!f||!e)return null;const a=f.getBoundingClientRect(),c=e.getBoundingClientRect();
+              return {w:Math.round(a.width),ew:Math.round(c.width),out:Math.round(Math.max(c.left-a.left,a.right-c.right)),hid:f.scrollHeight-f.clientHeight,sw:f.scrollWidth-f.clientWidth}}"""
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
+                await pg.locator('#task-t0 .bopen').first.click(); await pg.wait_for_timeout(500)
+                f=pg.locator('#edit-text')
+                await f.fill('קצר'); await pg.wait_for_timeout(200); s1=await pg.evaluate(M)
+                r[f'{w}: שדה הנושא נמצא']=bool(s1)
+                if s1:
+                    r[f'{w}: נושא קצר – השדה צר ({s1["w"]} מתוך {s1["ew"]})']=s1['w']<=380
+                    r[f'{w}: נושא קצר – לא יוצא מהחלון ({s1["out"]})']=s1['out']<=1
+                L='לברר מול חברת הביטוח למה לא התקבל עדיין ההחזר על תיקון הרכב מחודש שעבר ולבקש מספר פנייה, ולשלוח את האישור לרואה החשבון'
+                await f.fill(L); await pg.wait_for_timeout(200); s2=await pg.evaluate(M)
+                if s2:
+                    r[f'{w}: נושא ארוך – השדה גדל עד רוחב החלון ({s2["w"]} מתוך {s2["ew"]})']=s2['w']>=(s1['w'] if s1 else 0) and s2['w']>=s2['ew']-60
+                    r[f'{w}: נושא ארוך – לא יוצא מהחלון ({s2["out"]})']=s2['out']<=1
+                    r[f'{w}: נושא ארוך – כל הטקסט גלוי ({s2["hid"]}, {s2["sw"]})']=s2['hid']<=2 and s2['sw']<=1
+                r[f'{w}: בלי שגיאות']=not eq
+                if not all(r.values()): await failshot(pg,f't147_{w}')
+                await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T147 נכשל:',bad)
+            res['T147 רוחב שדה "נושא המשימה" לפי התוכן (ח1, EDT-1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T147 קרס:',str(e)[:400]); res['T147 רוחב שדה "נושא המשימה" לפי התוכן (ח1, EDT-1)']=False
+    # T148 (היזם 21/12, #14 שורה 38; תור הכלי ח1, לפי סריקת השדות ב-#67): בטופס איש קשר ובחיפוש אנשי הקשר, שדה ברוחב התוכן שלו.
+    # ערך קצר – השדה לא רחב מ-330 (רוחב מינימום 300). "סוג" – לא רחב מ-420 (האפשרות הארוכה). ערך ארוך – השדה גדל, ולא יוצא מהטופס.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            M="""(id)=>{const f=document.getElementById(id);if(!f||!f.getClientRects().length)return null;const a=f.getBoundingClientRect(),c=(f.closest('.cform')||f.closest('#view')).getBoundingClientRect();
+              return {w:Math.round(a.width),pw:Math.round(f.parentElement.getBoundingClientRect().width),out:Math.round(Math.max(c.left-a.left,a.right-c.right))}}"""
+            pg,eq=await page(b,H,w=1400); await tab(pg,'אנשי קשר')
+            s0=await pg.evaluate(M,'c-search'); r[f'חיפוש אנשי קשר ריק – השדה צר ({s0 and s0["w"]})']=bool(s0) and s0['w']<=330
+            await cnew(pg); await pg.wait_for_timeout(400)
+            for fid in ('c-name','c-company','c-site-title'):  # "דוא"ל" בשורה עם 🗑️, כמו הטלפון, ולכן לא נבדק כאן (T68 בודקת שהשורה לא יוצאת מהמסך)
+                if await pg.locator('#'+fid).count()==0: r[f'{fid}: השדה נמצא']=False; continue
+                await pg.fill('#'+fid,'קצר'); await pg.wait_for_timeout(120); s1=await pg.evaluate(M,fid)
+                r[f'{fid}: ערך קצר – השדה צר ({s1 and s1["w"]})']=bool(s1) and s1['w']<=330
+                await pg.fill('#'+fid,'ערך ארוך מאוד שנכתב בשדה כדי לראות שהשדה גדל לפי התוכן שלו ולא יוצא מהטופס'); await pg.wait_for_timeout(120); s2=await pg.evaluate(M,fid)
+                r[f'{fid}: ערך ארוך – השדה גדל, או כבר ברוחב המקום שלו ({s2 and s2["w"]} מתוך {s2 and s2["pw"]})']=bool(s2) and bool(s1) and (s2['w']>s1['w'] or s2['w']>=s2['pw']-2)
+                r[f'{fid}: ערך ארוך – לא יוצא מהטופס ({s2 and s2["out"]})']=bool(s2) and s2['out']<=1
+            sk=await pg.evaluate(M,'c-kind'); r[f'סוג – לא רחב מהאפשרות הארוכה ({sk and sk["w"]})']=bool(sk) and sk['w']<=420
+            r['בלי שגיאות']=not eq
+            if not all(r.values()): await failshot(pg,'t148')
+            await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T148 נכשל:',bad)
+            res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T148 קרס:',str(e)[:400]); res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
