@@ -2761,6 +2761,37 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T147 (היזם 21/12, #14 שורה 38; תור הכלי ח1): "[EDT-1] שדה "נושא המשימה" – בשורה של משימה 30". רוחב השדה לפי התוכן:
+    # נושא קצר – השדה צר (לא יותר מ-380, כמו "מול מי" ו"עבור מי"), נושא ארוך – השדה עד רוחב החלון, לא יוצא ממנו, וכל הטקסט גלוי.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            M="""()=>{const f=document.getElementById('edit-text'),e=f&&f.closest('.editor');if(!f||!e)return null;const a=f.getBoundingClientRect(),c=e.getBoundingClientRect();
+              return {w:Math.round(a.width),ew:Math.round(c.width),out:Math.round(Math.max(c.left-a.left,a.right-c.right)),hid:f.scrollHeight-f.clientHeight,sw:f.scrollWidth-f.clientWidth}}"""
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
+                await pg.locator('#task-t0 .bopen').first.click(); await pg.wait_for_timeout(500)
+                f=pg.locator('#edit-text')
+                await f.fill('קצר'); await pg.wait_for_timeout(200); s1=await pg.evaluate(M)
+                r[f'{w}: שדה הנושא נמצא']=bool(s1)
+                if s1:
+                    r[f'{w}: נושא קצר – השדה צר ({s1["w"]} מתוך {s1["ew"]})']=s1['w']<=380
+                    r[f'{w}: נושא קצר – לא יוצא מהחלון ({s1["out"]})']=s1['out']<=1
+                L='לברר מול חברת הביטוח למה לא התקבל עדיין ההחזר על תיקון הרכב מחודש שעבר ולבקש מספר פנייה, ולשלוח את האישור לרואה החשבון'
+                await f.fill(L); await pg.wait_for_timeout(200); s2=await pg.evaluate(M)
+                if s2:
+                    r[f'{w}: נושא ארוך – השדה רחב יותר ({s2["w"]})']=s2['w']>(s1['w'] if s1 else 0)
+                    r[f'{w}: נושא ארוך – לא יוצא מהחלון ({s2["out"]})']=s2['out']<=1
+                    r[f'{w}: נושא ארוך – כל הטקסט גלוי ({s2["hid"]}, {s2["sw"]})']=s2['hid']<=2 and s2['sw']<=1
+                r[f'{w}: בלי שגיאות']=not eq
+                if not all(r.values()): await failshot(pg,f't147_{w}')
+                await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T147 נכשל:',bad)
+            res['T147 רוחב שדה "נושא המשימה" לפי התוכן (ח1, EDT-1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T147 קרס:',str(e)[:400]); res['T147 רוחב שדה "נושא המשימה" לפי התוכן (ח1, EDT-1)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
