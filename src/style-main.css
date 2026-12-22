@@ -1055,3 +1055,5 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 }
 #view .cfold .accard .acts{justify-content:flex-start}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}
+/* ה6 (T137): אזור הפרטים באנשי קשר לפני שבוחרים איש קשר – הנחיה שקטה. בטלפון האזור מוסתר ממילא עד שבוחרים (המגירה) */
+#view .cpane.cpempty .cpick{margin:12px 4px;color:var(--muted)}
