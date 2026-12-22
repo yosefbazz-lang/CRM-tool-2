@@ -2761,6 +2761,34 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T146 (הכללה של ט3, תור הכלי ט4): בכל רשימת בחירה עם חיפוש ("＋ הוסף" ← "קשר למשימה קיימת" בתוך משימה, ועוד), מספר משימה מלא
+    # מעמיד ראשונה את המשימה עם המספר הזה בדיוק, גם כשמספר נמוך יותר מופיע לפניה (למשל בנושא של משימה אחרת), ו-Enter בוחר אותה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                pick=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.num);T.sort((a,b)=>a.num-b.num);
+                  const big=T.find(t=>t.num>=10&&t.id!=='t2'), low=T.find(t=>t.num<(big?big.num:0)&&t.id!=='t2'&&t.id!==(big&&big.id));
+                  if(!big||!low) return null; window.__remote('tasks',low.id,{text:'משימה שמזכירה את '+big.num+' בנושא'}); return [big.id,big.num]}""")
+                r[f'{w}: יש משימה לבדיקה']=bool(pick)
+                if pick:
+                    bid,bnum=pick; await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
+                    await pg.locator('#task-t2 .bopen').first.click(); await pg.wait_for_timeout(500)
+                    await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
+                    ad=pg.locator('.twin .efold .cbox .addmenu-btn, .twin .efold .cbox button:has-text("הוסף")').first
+                    if await ad.count(): await ad.click(); await pg.wait_for_timeout(200)
+                    await pg.locator('.addpop-item:has-text("קשר למשימה קיימת")').first.click(); await pg.wait_for_timeout(250)
+                    await pg.keyboard.type(str(bnum)); await pg.wait_for_timeout(250)
+                    first=await pg.evaluate("()=>{const b=[...document.querySelectorAll('.addpop .addpop-item')].find(x=>!x.disabled&&x.getClientRects().length);return b?b.textContent:''}")
+                    r[f'{w}: #{bnum} ראשונה (נמצא: {first[:30]})']=first.startswith(f'#{bnum} ')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T146 נכשל:',bad)
+            res['T146 ברשימות בחירה עם חיפוש, מספר משימה מלא מעמיד את המשימה המדויקת ראשונה (ט4)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T146 קרס:',str(e)[:400]); res['T146 ברשימות בחירה עם חיפוש, מספר משימה מלא מעמיד את המשימה המדויקת ראשונה (ט4)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
