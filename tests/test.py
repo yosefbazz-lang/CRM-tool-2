@@ -3589,6 +3589,34 @@ async def main(path):
         bad=[k for k,v in r.items() if not v]
         if bad: print('T150 נכשל:',bad)
         res['T150 הטקסטים תואמים למסך: "ביטול" ולא "סגור", ו"מ־3 משימות" עם מקף (ט1, ט2)']= not bad
+    # T156 (ה1, בקשת היזם 43, 21/12: "בתגית איש קשר במשימה מוצגת החברה בלי המחלקה"): בשורת איש הקשר בכרטיס המשימה מופיעה גם המחלקה,
+    # וגם ברשימת הבחירה "שייך איש קשר קיים". מה שכבר כתוב בשם לא חוזר (subLine, ח3)
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('contacts','c2',{company:'חברת בדיקה',department:'מחלקת שירות',role:'נציג'})"); await pg.wait_for_timeout(300)
+                await tab(pg,'כל הפתוחות'); await peek(pg,'t1')
+                if await pg.locator(C+' .foldbtn.fc').count():
+                    await pg.locator(C+' .foldbtn.fc').first.click(); await pg.wait_for_timeout(300)
+                    sub=await pg.evaluate("()=>{const b=document.querySelector('#view .twin .lnbtn[data-contact=\"c2\"] .lsub');return b?b.textContent:''}")
+                    r[f'{w}: בשורת איש הקשר: תפקיד, מחלקה וחברה ("{sub}")']='מחלקת שירות' in sub and 'חברת בדיקה' in sub and 'נציג' in sub
+                    await pg.evaluate("()=>{const b=document.querySelector('#view .twin .lnbtn[data-contact=\"c2\"]');const x=b&&b.closest('.lbox')&&b.closest('.lbox').querySelector('.addmenu-btn');if(x)x.click()}"); await pg.wait_for_timeout(250)
+                    it=pg.locator('.addpop-item:has-text("שייך איש קשר קיים")')
+                    if await it.count():
+                        await it.first.click(); await pg.wait_for_timeout(300)
+                        lab=await pg.evaluate("()=>{const e=[...document.querySelectorAll('.addpop-item')].find(x=>x.textContent.includes('משה כהן'));return e?e.textContent:''}")
+                        r[f'{w}: ברשימת הבחירה גם המחלקה ("{lab}")']='מחלקת שירות' in lab
+                    else: r[f'{w}: "שייך איש קשר קיים" ברשימה']=False
+                else: r[f'{w}: לשונית אנשי הקשר בכרטיס']=False
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T156 נכשל:',bad)
+            res['T156 המחלקה של איש הקשר מופיעה בשורה שלו בכרטיס המשימה וברשימת הבחירה (ה1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T156 קרס:',str(e)[:400]); res['T156 המחלקה של איש הקשר מופיעה בשורה שלו בכרטיס המשימה וברשימת הבחירה (ה1)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
