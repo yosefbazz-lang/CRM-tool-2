@@ -15,12 +15,12 @@
 
   ===== כרטיס עבודה למודל אחר (Lovable, GPT, Gemini וכו') – לקרוא לפני כל שינוי =====
   (היזם, 16/11/2026: "אני רוצה שהכל יהיה מתועד בקוד כדי שלא אשכח לצרף מידע")
-  • הבית של הקוד: המאגר yosefbazz-lang/CRM-tool ב-GitHub (גלוי לציבור, כל הזכויות שמורות). המתחזק: Claude, במחקר CRM. הקובץ הזה: גרסה 286 (APP_VERSION).
+  • הבית של הקוד: המאגר yosefbazz-lang/CRM-tool ב-GitHub (גלוי לציבור, כל הזכויות שמורות). המתחזק: Claude, במחקר CRM. הקובץ הזה: גרסה 289 (APP_VERSION).
   • הקוד מפוצל: src/style-base.css, src/style-main.css (עיצוב), src/js/*.js (קוד, קובץ לכל נושא – טבלה ב-AGENTS.md), src/implog.md (יומן), src/template.html (מבנה וכרטיס זה).
     index.html נבנה מהם: python3 tools/build.py. לא עורכים את index.html ישירות. כללי העבודה המלאים: AGENTS.md במאגר.
     בזמן שאתה עובד, הכלי ממשיך להשתנות שם. השינויים שלך יוכנסו לגרסה החיה בידי Claude, ולא יחליפו אותה.
   • אל תיתן מזהים חדשים (IMP-, HDR-, BOX-, TSK- וכו'), ואל תשנה את מספר הגרסה. רכיב חדש: סמן בקוד "חדש-1", "חדש-2".
-    המזהים הגבוהים שכבר ניתנו: IMP-359, HDR-72, BOX-66, WIN-16, TSK-61, EDT-91, CNT-66, TAB-12, TBL-1.
+    המזהים הגבוהים שכבר ניתנו: IMP-362, HDR-73, BOX-66, WIN-16, TSK-64, EDT-91, CNT-66, TAB-12, TBL-1.
   • התלות בסביבה (חלון של Claude): המייל – MailSync בראש src/js/11-mail.js (IMP-285). השמירה – עדיין ישירות ב-db (02-data.js, 11-mail.js; שלב 3 יעביר ל-Store). עוד לא הופרדו: קבצים מצורפים (assets), הורדות (downloads), "שאל את Claude" (sample).
   • אל תשנה את הרכיבים המוגנים שלמעלה, ואל תמחק או תשנה שורות קיימות ביומן השיפורים (implog-src). שורות ישנות עוברות לארכיון רק בהחלטת היזם (IMP-324: docs/implog-archive-*.md).
   • איך מגישים שינוי – לפי AGENTS.md במאגר: מודל עם גישה למאגר – ענף משלו ו-PR (מה, איפה, למה – בתיאור ה-PR), משנה רק src/ ו-tests/;
@@ -150,6 +150,9 @@ body.fixmode a:not([href]){cursor:copy}
 .foldbtn.ff[aria-expanded="true"]{background:color-mix(in srgb,#6fb3a3 20%,var(--surface))}
 .cpanel .lbox.fibox{background:color-mix(in srgb,#6fb3a3 9%,var(--surface));--lc:#6fb3a3}
 .cpanel .fibox .lrow{justify-content:space-between}
+/* ה5 (T144, היזם 20/12: "TSK-54 ו-TSK-49 לא מיושרים, והמרחק ביניהם משתנה"): שם הקובץ תופס את כל המקום הפנוי, ו-⬇️ ו-🗑️ צמודים בסוף השורה, באותו מקום ובאותו מרחק בכל שורה */
+.lbox.fibox .lrow>.lnk{flex:1 1 auto;min-width:0}
+.lbox.fibox .lrow>.fdown,.lbox.fibox .lrow>.lkdel{flex:none}
 .cpanel .fibox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
 .cpanel .fibox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
 .cpanel .fibox .fsz{color:var(--muted);font-weight:400;font-size:12px}
@@ -351,17 +354,6 @@ li.item .row .ctside .inset.near{padding:0;margin:8px 0 0}
 .logwin[hidden]{display:none}
 .logbox{background:var(--surface);color:var(--ink);border-radius:14px;width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;gap:10px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .loghead{display:flex;align-items:center;justify-content:space-between;gap:10px}.loghead h2{margin:0;font-size:20px}
-.logprot{border:2px solid var(--accent);border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
-.logprot ul{margin:6px 0 0;padding-inline-start:20px}
-#logq{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-.logcount{font-size:13px;color:var(--muted,#667)}
-.loglist{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
-.logitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
-.logitem .lh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}
-.logitem .lid{color:var(--accent)}.logitem .lkind,.logitem .lst{font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}
-.logitem .lw{margin:4px 0;line-height:1.5}
-.logitem details{font-size:14px}.logitem details summary{cursor:pointer;color:var(--accent)}
-.logitem .lc{font-size:13px;margin-top:4px;direction:ltr;text-align:right}
 #codebox{width:100%;min-height:55vh;font:12px/1.4 monospace;direction:ltr;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 /* S-171: כרטיס "פעולות" פתוח – כפתור ותיבה אחד */
 li.item .row .fold .accard{border:2px solid var(--accent);border-radius:12px;--ach:42px}
@@ -392,21 +384,11 @@ li.item .row .fold .ctcard>.ctside{position:static}
 .editor{padding-inline-start:34px;border-top:1px dashed var(--line);padding-top:10px}
 .editor label,.cform label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin-bottom:3px}
 .fixbanner{background:var(--mark);color:var(--mark-ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
-.chgbanner{background:var(--surface);border:2px dashed var(--accent);border-radius:8px;padding:6px 12px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 body.fixmode [data-cid]{cursor:copy}
 body.fixmode .cid-hover{outline:2px solid var(--accent);outline-offset:2px}
-.cid-chg{outline:2px dashed var(--accent);outline-offset:2px}
-#chg-layer{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:50}
-.chgtag{position:absolute;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:1;border-radius:4px;padding:2px 5px;white-space:nowrap;direction:ltr;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.chg-flash{outline:3px solid var(--accent)!important;outline-offset:3px;transition:outline-color .2s}
 .editor .what{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-inline-start:4px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.6;margin-top:6px}
 .editor .what b{color:var(--accent)}
 .editor .what .wwarn{color:var(--late);font-weight:700}
-/* S-92: "כבה סימון" ככפתור בולט בקצה התיבה */
-.chgbanner .chgoff{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;background:var(--accent);color:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
-.chgbanner .chgoff:hover{background:color-mix(in srgb,var(--accent) 78%,var(--ink));border-color:color-mix(in srgb,var(--accent) 78%,var(--ink))} /* S-196: מתכהה כמו שאר הכפתורים הכחולים (S-192) */
-.chgbanner .chgoff:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chgbanner .chglink{font:inherit;font-size:14px;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fixtip{position:fixed;z-index:60;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;border-radius:6px;padding:4px 8px;pointer-events:none;white-space:nowrap}
 .item .txt .tnum{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;unicode-bidi:isolate;margin-inline-end:6px}
 .histbtn{background:none;border:0;padding:2px 0;margin-top:4px;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -685,8 +667,8 @@ li.item.editing .row .acts:has(.eback) .esave{grid-column:auto}
 .xrow .xdel{flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}.xrow .xdel:hover{color:var(--late);border-color:var(--late)}
 .xadd{display:block;background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:6px 0 0}
 /* S-196: מצב עכבר ל"+ טלפון נוסף", "+ דוא"ל נוסף" (CNT-32, CNT-33) ולקישור בפס הגרסה (HDR-51): רקע כחול בהיר, כמו "◂ בהמשך" (S-191) */
-.xadd,.chgbanner .chglink{border-radius:6px;padding-inline:6px;margin-inline:-6px;transition:background-color .12s}
-.xadd:hover,.chgbanner .chglink:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.xadd{border-radius:6px;padding-inline:6px;margin-inline:-6px;transition:background-color .12s}
+.xadd:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .xlbl{color:var(--muted);font-size:13px;margin-inline-start:6px}
 .acts .esave{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
 .acts .eclose{border-color:var(--line);background:var(--surface);color:var(--ink);font-weight:600}.acts .eclose:hover{border-color:var(--accent);color:var(--accent)}
@@ -1275,16 +1257,34 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 }
 #view .cfold .accard .acts{justify-content:flex-start}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}
+
+.morepop .more-ver{display:block;padding:6px 10px 2px;font-size:12px;color:var(--muted)} /* ו1: מספר הגרסה, בצניעות */
+/* ה6 (T137): אזור הפרטים באנשי קשר לפני שבוחרים איש קשר – הנחיה שקטה. בטלפון האזור מוסתר ממילא עד שבוחרים (המגירה) */
+#view .cpane.cpempty .cpick{margin:12px 4px;color:var(--muted)}
+/* ה4 (T141): הקידומת בטופס איש קשר – תווית קטנה בתוך התיבה למעלה והערך מתחתיה, באותו ריווח כמו שאר השדות */
+.cform .tel .pfxw{position:relative;display:flex;flex:none}
+.cform.flab .tel .pfxw>.tpfx{padding:19px 8px 5px}
+/* ח1 (EDT-1, היזם 21/12): שדה "נושא המשימה" ברוחב התוכן שלו – נושא קצר ברוחב של "מול מי" (360), נושא ארוך גדל עד רוחב החלון ושם עובר שורה */
+@supports (field-sizing:content){
+  .editor.flab .fl:has(>#edit-text){width:fit-content;min-width:min(100%,360px);max-width:100%;box-sizing:border-box}
+  .editor.flab .fl>#edit-text{width:auto;min-width:100%;max-width:100%}
+}
+/* ח1 (#14 שורה 38, היזם 21/12; לפי סריקת השדות ב-#67): בטופס איש קשר ובחיפוש אנשי הקשר, שדה ברוחב התוכן שלו.
+   ערך קצר – רוחב 300 לפחות; ערך ארוך – השדה גדל עד רוחב הטופס. "דוא"ל" וטלפון לא משתנים: הם בשורה עם 🗑️, וכבר ברוחב המקום שלהם. בלי תמיכה בדפדפן – כמו קודם */
+@supports (field-sizing:content){
+  .cform.flab :is(#c-name,#c-last,#c-company,#c-dept,#c-role,#c-site-title,#c-kind){field-sizing:content;width:auto;min-width:min(100%,300px);max-width:100%;box-sizing:border-box}
+  .cbar .csearch{flex:0 1 auto}
+  .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
+}
 </style>
 
 <div class="wrap" dir="rtl" lang="he">
   <header>
     <h1>המשימות שלי</h1>
-    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="log-btn">📒 יומן שיפורים</button><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר">⬇️ הורד קוד</button></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
+    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר">⬇️ הורד קוד</button><span class="small-hint more-ver" id="more-ver"></span></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
   </header>
   <p class="small-hint" id="mail-sync-msg" hidden></p>
   <div class="fixbanner" id="fix-banner" hidden role="status">מצב תיקון: העבר את העכבר על רכיב כדי לראות את המזהה שלו, ולחץ כדי להעתיק אותו (הלחיצה לא מפעילה את הרכיב). אחר כך הדבק בשיחה וכתוב מה לתקן.</div>
-  <div class="chgbanner" id="chg-banner" hidden></div>
   <header hidden>
   </header>
 
@@ -1327,17 +1327,6 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   <nav role="tablist" id="tabs"></nav>
   <main id="view"></main>
 </div>
-<div class="logwin" id="logwin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="logwin-t"><div class="logbox">
- <div class="loghead"><h2 id="logwin-t">📒 יומן שיפורים</h2><button class="xclose xstatic" type="button" id="logwin-x" aria-label="סגור את יומן השיפורים" title="סגור">✕</button></div>
- <div class="logprot" id="logprot"><b>🔒 רכיבים מוגנים</b> – לא משנים בלי אישור מפורש שלך:<ul>
-  <li>א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים.</li>
-  <li>ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר.</li>
-  <li>ג. הכפתור "עדכן מהמייל עכשיו" והחיבור שלו לבדיקת המייל.</li>
-  <li>ד. הקשרים בין משימות לאנשי קשר.</li></ul></div>
- <input id="logq" type="search" placeholder="מילה או מזהה (IMP-170)" aria-label="חיפוש ביומן">
- <div class="logcount" id="logcount"></div>
- <div class="loglist" id="loglist"></div>
-</div></div>
 <div class="logwin" id="codewin" dir="rtl" hidden role="dialog" aria-modal="true" aria-labelledby="codewin-t"><div class="logbox">
  <div class="loghead"><h2 id="codewin-t">📋 קוד הכלי</h2><button class="xclose xstatic" type="button" id="codewin-x" aria-label="סגור את חלון הקוד" title="סגור">✕</button></div>
  <div class="small-hint">ההעתקה האוטומטית לא עבדה. הקוד מסומן: לחץ Ctrl+C כדי להעתיק.</div>
@@ -1463,6 +1452,9 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 | IMP-357 | 15/12 | (גרסה 284, מעבר בלתי תלוי) | ערך ארוך בשדה נראה כולו בכל רוחב: נושא המשימה, שם השלב, כתובת הקישור, דוא"ל ואתר של איש קשר הם שדה שורה אחת שגדל לגובה כשהערך ארוך (Enter עדיין שומר). בטופס איש קשר לכל היותר שתי עמודות בכל רוחב (כמו שנקבע ב-IMP-349): "חברה / גוף" בשורה משלה, ושאר השדות לפחות חצי שורה, כך שגם הדוגמאות בשדות נראות כולן; החיפוש ביומן עם דוגמה קצרה; "סוג השלב" רחב יותר. בדיקת הפריסה נכשלת עכשיו על כל ערך או דוגמה חתוכים בשדה ועל שם שדה שמונח על הערך, בשישה רוחבים, ובדיקה עצמית מוכיחה שהיא תופסת את זה. |
 | IMP-358 | 16/12 | (גרסה 285, דיווחי היזם 16/12) | משימה ואנשי קשר, רשימות נפתחות ומסך צר. (1) איש קשר חדש שנוצר מחלון העריכה ("צור ושייך") נשאר במשימה עד "שמור": קודם הסמן נפל מחוץ לחלון, ועדכון אנשי הקשר צייר את החלון מחדש מהמשימה השמורה. משימה שבה איש הקשר הוא רק "מול מי" נספרת בכרטיס שלו, במונה ובסינון (תצוגה בלבד). (2) כל רשימה נפתחת צפה מעל כל מה שמתחתיה, עם רקע אטום – קודם נראו דרכה שמות השדות וסימני ⓘ. (3) בכרטיס איש קשר, מתחת ל"N משימות" – שורה לכל משימה פתוחה עם המספר והנושא; לחיצה עוברת אליה. (4) חיפוש לפי שם איש קשר, בשדה היצירה ובחיפוש הראשי שנפתח מהתוצאות שלו, מציג גם את המשימות שמקושרות אליו, ו"N משימות" פותח בדיוק אותן. ההרחבה רק כשהחיפוש מתאים לשם איש הקשר, ולא לטלפון, לדוא"ל או להערה (דוח המבקר: "53" הביא משימות של כל מי שבטלפון שלו 53). (5) מסך צר (עד 899): אנשי הקשר בכרטיסים ברוחב סביר, כמה בשורה; כרטיס איש קשר שנפתח כחלון – עד 720 ובאמצע, וה-✕ בפינה שלו; "ערוך" ו"מחק" ברוחב הטקסט; שורת הלשוניות יורדת לשורה נוספת במקום גלילה הצידה. בדיקות חדשות T115–T121 ו-T124, כל אחת נכשלה על הגרסה שלפני התיקון שלה. |
 | IMP-359 | 22/12 | (גרסה 286, Issue #5, PR #30, D-021) | טקסט שהקלדת ועוד לא שמרת לא נמחק כשמגיע עדכון ברקע (מהמייל או ממכשיר אחר), בחלון עריכת משימה (WIN-1), בריבועים שמתחתיו ובטופס איש קשר (WIN-6). קודם, אם הסמן לא היה בשדה, העדכון צייר את המסך מחדש ומחק את מה שהוקלד (דיווח היזם 18/12, משימה 54). עכשיו, כל עוד יש שינוי שלא נשמר, המסך לא מצויר מחדש; "שמור" כותב רק את השדות ששונו (IMP-345), ושדה שהשתנה גם ברקע מקבל הודעה. מה שרואים: עדכון מהרקע מופיע בחלון רק אחרי שמירה או סגירה. השער (`UNSAVED_FORMS`, `unsaved`, `busy` ב-11-mail.js) נרשם כיחידה מוגנת חדשה "ה" (D-009). בדיקה חדשה T125, שנכשלה על הגרסה שלפני התיקון. |
+| IMP-360 | 22/12 | (גרסה 287, D-035 ו-D-036, PR מאוחד מ-#46, #47, #48, #49, #50, #51, #52, #54, #56, #58, #61, #62, #64, #65) | תיקוני הכלי שהיזם ביקש, שעברו קבלה עצמאית: קישור מסוכן לא לחיץ; מחיקת איש קשר מנתקת אותו מכל המשימות ו"בטל" מחזיר; שמירת איש קשר לא דורסת שדה שהגיע מהמייל בזמן העריכה; הודעה על שדה שהשתנה גם במייל נראית על המסך; "מול מי" לא ריק במשימה מכרטיס איש קשר; שיוך איש קשר למשימה שנכשל בשמירה חוזר אחורה ולא נשאר על המסך; מזהה לכל חלק באריח ובכרטיס במצב תיקון, ושם איש קשר לא מוצג כ-undefined; בלי כפילות של שם, חברה ותפקיד בכרטיס איש קשר; מספר משימה מלא מעמיד את המשימה המדויקת ראשונה ברשימות הבחירה; הוסרו מהכלי סימון השינויים ויומן השיפורים, ומספר הגרסה בתפריט "עוד" (HDR-73). |
+| IMP-362 | 22/12 | (גרסה 289, אישור קבוע של היזם D-035 והוראת 22/12 09:18 ב-#21 7941152880, D-036; PR מאוחד מ-#74, #72, #73) | הקלדת מספר מלא בחיבור משימה (מכרטיס איש קשר ומ"➕ קישור") ולחיצת Enter בוחרת רק את המשימה עם המספר הזה, ואם היא כבר מחוברת או לא קיימת מופיעה הודעה ברורה; ניסוח: "ביטול" במקום "סגור" בהודעות העורך, ומקף עברי בהודעת מחיקת איש קשר; בדיקה לכשל שמירה באמצע הסרת איש קשר ממשימות (CNT-39, BOX-57, EDT-56). |
+| IMP-361 | 22/12 | (גרסה 288, אישור המראה של היזם 22/12 09:19 ב-#14 7941131136, D-036; PR מאוחד מ-#53, #55, #57, #59, #60, #63, #66, #68) | שינויי מראה שהיזם ביקש ואישר: כמה קבצים בבת אחת בלי שהכרטיס ייסגר וייפתח, וההודעה הקופצת מימין לשמאל; שורת היצירה והחיפוש לא מצטמצמת בגלילה; באנשי קשר לא נפתח כרטיס לפני בחירה; בכותרת טופס איש קשר השם שלו; הקידומת בטופס איש קשר כמו שאר השדות; כפתורי הקובץ באותו מקום בכל שורה; שדה "נושא המשימה" ושדות טופס איש קשר ברוחב התוכן שלהם. |
 
 ## ב. שיפורי התהליך והשיחה (אופן העבודה איתך, כללי המחקר)
 
@@ -1479,9 +1471,9 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 - **v104, 16/11/2026:** היומן עבר לתוך קובץ הקוד (I-040D.6). הגרסאות הקודמות: ב-CRM+008.
 - **v105, 17/11/2026:** IMP-175 (גרסה 115): היומן קוצר. היומן המלא עבר ל-CRM+008.
 </script>
-<div class="toast" id="toast" hidden><div><span id="toast-msg"></span><button class="btn" id="toast-undo" type="button">בטל</button></div></div>
+<div class="toast" id="toast" dir="rtl" hidden><div><span id="toast-msg"></span><button class="btn" id="toast-undo" type="button">בטל</button></div></div>
 
-<script id="src0-s">/* S-172: עותק הקוד כמו שנטען, לפני שהכלי מצייר נתונים (גיבוי ל-העתק קוד) */const SRC0="\u003c!doctype html>\u003c!--\n  ===== כרטיס העבודה (RMG-71 סעיף 6, I-032.26) =====\n  למי שעובד על הכלי הזה (מתוך I-032, \"עבודה עם יזם שאינו איש מקצוע\"). היזם אינו איש מקצוע. הוא יודע רק את התוצאה של הכלי, ולא את הקוד, הבדיקות, מאגר הקוד, החשבונות או סדר העבודה. את כל אלה עושה מי שעובד על הכלי, ברמה של צוות מקצועי. לפני כל שאלה ליזם בודקים: האם מי שמכיר רק את התוצאה יכול לענות? האם מיצית את כל הדרכים להחליט לבד? האם השאלה כתובה כבחירה בין תוצאות, עם המלצה? אם התשובה לאחד מהם \"לא\", לא שואלים: מחליטים, וכותבים לו שורה אחת על מה שהשתנה בשבילו. כסף: להישאר בחינם; כל הוצאה רק באישור היזם. דוגמה: לא \"תשלום נכשל, היכנס להגדרות החיוב\", אלא \"הבדיקות נעצרו כי נגמרה המכסה בחינם; עברנו לדרך שלא עולה כסף; אין לך מה לעשות\". דוגמה: לא \"הכלי ברמה גבוהה\", אלא מה נבדק, צילומים לפני ואחרי, ומה לא נבדק. הכלל המלא: I-032, בתיקיית כללי מחקר.\n\n  הוראה לכל מי שמשנה את הכלי הזה (I-040A.8, I-040D.6):\n  1. כל שינוי נרשם בשורה חדשה ביומן השיפורים שבתוך הקובץ הזה (התג \u003cscript id=\"implog-src\">), באותה גרסה.\n     היומן כאן קצר. היומן המלא עד IMP-174: CRM+008 בתיקיית המחקר. קיצור של היומן – רק בידי Claude ובאישור היזם.\n  2. אסור לשנות רכיב מוגן בלי אישור מפורש של היזם (\"מאשר\"). לפני שינוי – שורה אחת ליזם, ומחכים.\n  הרכיבים המוגנים (קבע היזם, 16/11/2026):\n  א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים (save, remove, טעינה מהמאגר).\n  ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר (saveLastNum, meta/numbers).\n  ג. הכפתור \"עדכן מהמייל עכשיו\" (HDR-3) והחיבור שלו לבדיקת המייל (fire_trigger).\n  ד. הקשרים בין משימות לאנשי קשר (contact_ids).\n  ליד הקוד של כל רכיב מוגן כתוב: /* מוגן: ... */\n\n  ===== כרטיס עבודה למודל אחר (Lovable, GPT, Gemini וכו') – לקרוא לפני כל שינוי =====\n  (היזם, 16/11/2026: \"אני רוצה שהכל יהיה מתועד בקוד כדי שלא אשכח לצרף מידע\")\n  • הבית של הקוד: המאגר yosefbazz-lang/CRM-tool ב-GitHub (גלוי לציבור, כל הזכויות שמורות). המתחזק: Claude, במחקר CRM. הקובץ הזה: גרסה 286 (APP_VERSION).\n  • הקוד מפוצל: src/style-base.css, src/style-main.css (עיצוב), src/js/*.js (קוד, קובץ לכל נושא – טבלה ב-AGENTS.md), src/implog.md (יומן), src/template.html (מבנה וכרטיס זה).\n    index.html נבנה מהם: python3 tools/build.py. לא עורכים את index.html ישירות. כללי העבודה המלאים: AGENTS.md במאגר.\n    בזמן שאתה עובד, הכלי ממשיך להשתנות שם. השינויים שלך יוכנסו לגרסה החיה בידי Claude, ולא יחליפו אותה.\n  • אל תיתן מזהים חדשים (IMP-, HDR-, BOX-, TSK- וכו'), ואל תשנה את מספר הגרסה. רכיב חדש: סמן בקוד \"חדש-1\", \"חדש-2\".\n    המזהים הגבוהים שכבר ניתנו: IMP-359, HDR-72, BOX-66, WIN-16, TSK-61, EDT-91, CNT-66, TAB-12, TBL-1.\n  • התלות בסביבה (חלון של Claude): המייל – MailSync בראש src/js/11-mail.js (IMP-285). השמירה – עדיין ישירות ב-db (02-data.js, 11-mail.js; שלב 3 יעביר ל-Store). עוד לא הופרדו: קבצים מצורפים (assets), הורדות (downloads), \"שאל את Claude\" (sample).\n  • אל תשנה את הרכיבים המוגנים שלמעלה, ואל תמחק או תשנה שורות קיימות ביומן השיפורים (implog-src). שורות ישנות עוברות לארכיון רק בהחלטת היזם (IMP-324: docs/implog-archive-*.md).\n  • איך מגישים שינוי – לפי AGENTS.md במאגר: מודל עם גישה למאגר – ענף משלו ו-PR (מה, איפה, למה – בתיאור ה-PR), משנה רק src/ ו-tests/;\n    מודל בלי גישה (Lovable, GPT) – דרך outbox: מחזיר רק את החלקים שהשתנו, כל חלק שלם, עם רשימת שינויים. רק Claude ממזג ובונה את index.html.\n  • ל-Claude: בכל גרסה חדשה – לעדכן כאן את מספר הגרסה ואת המזהים הגבוהים.\n  ====================================================================================\n-->"+document.documentElement.outerHTML;</script>
+<script id="src0-s">/* S-172: עותק הקוד כמו שנטען, לפני שהכלי מצייר נתונים (גיבוי ל-העתק קוד) */const SRC0="\u003c!doctype html>\u003c!--\n  ===== כרטיס העבודה (RMG-71 סעיף 6, I-032.26) =====\n  למי שעובד על הכלי הזה (מתוך I-032, \"עבודה עם יזם שאינו איש מקצוע\"). היזם אינו איש מקצוע. הוא יודע רק את התוצאה של הכלי, ולא את הקוד, הבדיקות, מאגר הקוד, החשבונות או סדר העבודה. את כל אלה עושה מי שעובד על הכלי, ברמה של צוות מקצועי. לפני כל שאלה ליזם בודקים: האם מי שמכיר רק את התוצאה יכול לענות? האם מיצית את כל הדרכים להחליט לבד? האם השאלה כתובה כבחירה בין תוצאות, עם המלצה? אם התשובה לאחד מהם \"לא\", לא שואלים: מחליטים, וכותבים לו שורה אחת על מה שהשתנה בשבילו. כסף: להישאר בחינם; כל הוצאה רק באישור היזם. דוגמה: לא \"תשלום נכשל, היכנס להגדרות החיוב\", אלא \"הבדיקות נעצרו כי נגמרה המכסה בחינם; עברנו לדרך שלא עולה כסף; אין לך מה לעשות\". דוגמה: לא \"הכלי ברמה גבוהה\", אלא מה נבדק, צילומים לפני ואחרי, ומה לא נבדק. הכלל המלא: I-032, בתיקיית כללי מחקר.\n\n  הוראה לכל מי שמשנה את הכלי הזה (I-040A.8, I-040D.6):\n  1. כל שינוי נרשם בשורה חדשה ביומן השיפורים שבתוך הקובץ הזה (התג \u003cscript id=\"implog-src\">), באותה גרסה.\n     היומן כאן קצר. היומן המלא עד IMP-174: CRM+008 בתיקיית המחקר. קיצור של היומן – רק בידי Claude ובאישור היזם.\n  2. אסור לשנות רכיב מוגן בלי אישור מפורש של היזם (\"מאשר\"). לפני שינוי – שורה אחת ליזם, ומחכים.\n  הרכיבים המוגנים (קבע היזם, 16/11/2026):\n  א. שמירת הנתונים: המשימות ואנשי הקשר נשמרים ולא נדרסים (save, remove, טעינה מהמאגר).\n  ב. מספרי המשימות: מספר שניתן לא משתנה ולא חוזר (saveLastNum, meta/numbers).\n  ג. הכפתור \"עדכן מהמייל עכשיו\" (HDR-3) והחיבור שלו לבדיקת המייל (fire_trigger).\n  ד. הקשרים בין משימות לאנשי קשר (contact_ids).\n  ליד הקוד של כל רכיב מוגן כתוב: /* מוגן: ... */\n\n  ===== כרטיס עבודה למודל אחר (Lovable, GPT, Gemini וכו') – לקרוא לפני כל שינוי =====\n  (היזם, 16/11/2026: \"אני רוצה שהכל יהיה מתועד בקוד כדי שלא אשכח לצרף מידע\")\n  • הבית של הקוד: המאגר yosefbazz-lang/CRM-tool ב-GitHub (גלוי לציבור, כל הזכויות שמורות). המתחזק: Claude, במחקר CRM. הקובץ הזה: גרסה 289 (APP_VERSION).\n  • הקוד מפוצל: src/style-base.css, src/style-main.css (עיצוב), src/js/*.js (קוד, קובץ לכל נושא – טבלה ב-AGENTS.md), src/implog.md (יומן), src/template.html (מבנה וכרטיס זה).\n    index.html נבנה מהם: python3 tools/build.py. לא עורכים את index.html ישירות. כללי העבודה המלאים: AGENTS.md במאגר.\n    בזמן שאתה עובד, הכלי ממשיך להשתנות שם. השינויים שלך יוכנסו לגרסה החיה בידי Claude, ולא יחליפו אותה.\n  • אל תיתן מזהים חדשים (IMP-, HDR-, BOX-, TSK- וכו'), ואל תשנה את מספר הגרסה. רכיב חדש: סמן בקוד \"חדש-1\", \"חדש-2\".\n    המזהים הגבוהים שכבר ניתנו: IMP-362, HDR-73, BOX-66, WIN-16, TSK-64, EDT-91, CNT-66, TAB-12, TBL-1.\n  • התלות בסביבה (חלון של Claude): המייל – MailSync בראש src/js/11-mail.js (IMP-285). השמירה – עדיין ישירות ב-db (02-data.js, 11-mail.js; שלב 3 יעביר ל-Store). עוד לא הופרדו: קבצים מצורפים (assets), הורדות (downloads), \"שאל את Claude\" (sample).\n  • אל תשנה את הרכיבים המוגנים שלמעלה, ואל תמחק או תשנה שורות קיימות ביומן השיפורים (implog-src). שורות ישנות עוברות לארכיון רק בהחלטת היזם (IMP-324: docs/implog-archive-*.md).\n  • איך מגישים שינוי – לפי AGENTS.md במאגר: מודל עם גישה למאגר – ענף משלו ו-PR (מה, איפה, למה – בתיאור ה-PR), משנה רק src/ ו-tests/;\n    מודל בלי גישה (Lovable, GPT) – דרך outbox: מחזיר רק את החלקים שהשתנו, כל חלק שלם, עם רשימת שינויים. רק Claude ממזג ובונה את index.html.\n  • ל-Claude: בכל גרסה חדשה – לעדכן כאן את מספר הגרסה ואת המזהים הגבוהים.\n  ====================================================================================\n-->"+document.documentElement.outerHTML;</script>
 <script>
 (function(){
 const TABS=[
@@ -1528,6 +1520,10 @@ function growField(attrs,v,{nospace}={}){const t=el('textarea',{rows:1,...attrs,
   if(!(window.CSS&&CSS.supports&&CSS.supports('field-sizing','content'))){let lw=-1; const fit=()=>{if(!t.offsetWidth) return; t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'};
     t.addEventListener('input',fit); if(window.ResizeObserver) new ResizeObserver(()=>{if(t.offsetWidth!==lw){lw=t.offsetWidth; fit()}}).observe(t); else requestAnimationFrame(fit)}
   return t}
+/* בטיחות ב (חוות דעת 7910793509, T126): כתובת שמוצגת כקישור לחיץ. רק http, https, mailto ו-tel נהיים קישור. כתובת בלי סוג מקבלת https://.
+   כל סוג אחר (javascript:, data:, vbscript: ועוד, גם עם רווחים או טאבים באמצע) מחזיר null, ולכן אין href, והשם מוצג כטקסט. הנתונים לא משתנים */
+const safeHref=u=>{u=String(u||'').trim(); if(!u) return null; const m=/^([a-z][a-z0-9+.-]*):/i.exec(u.replace(/[\u0000-\u0020]/g,''));
+  if(!m||m[1].includes('.')) return /^\/\//.test(u)?'https:'+u:'https://'+u; return /^(https?|mailto|tel)$/i.test(m[1])?u:null};
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
 
 /* ---------- text matching ---------- */
@@ -1691,12 +1687,20 @@ async function remove(coll,id,msg){
 }
 /* IMP-210 (CNT-10; מוגן ד., "מאשר – ניתוק מהמשימות" 23/11): מחיקת איש קשר מנתקת אותו מכל המשימות שלו (contact_ids). "בטל" מחזיר גם את הקישורים. (ביקורת GPT 2.2) */
 async function removeContact(c){
-  const linked=tasks.filter(t=>(t.contact_ids||[]).includes(c.id)).map(t=>t.id);
-  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':linked.length+' משימות'):''));
-  if(undoData&&undoData.item&&undoData.item.id===c.id) undoData.links=linked;
+  /* בטיחות ד (T127, חוות דעת 7910793509): משימה מפנה לאיש קשר בשלושה מקומות לפי src/schema.md – contact_ids, "מול מי" (vs_id) ו"עבור מי" בענף (branches[].for_id).
+     המחיקה מנתקת את שלושתם, ו"בטל" מחזיר אותם (undoData.refs). הענף עצמו והשם שבו (for) נשארים – רק המזהה מתנקה */
+  const has=t=>(t.contact_ids||[]).includes(c.id)||t.vs_id===c.id||(t.branches||[]).some(b=>b&&b.for_id===c.id);
+  const linked=tasks.filter(has).map(t=>t.id);
+  const refs=tasks.filter(has).map(t=>({id:t.id,ci:(t.contact_ids||[]).includes(c.id),vs:t.vs_id===c.id,br:(t.branches||[]).map((b,i)=>b&&b.for_id===c.id?[i,b.id||null]:null).filter(Boolean)}));
+  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':'־'+linked.length+' משימות'):''));
+  if(undoData&&undoData.item&&undoData.item.id===c.id){undoData.links=refs.filter(x=>x.ci).map(x=>x.id); undoData.refs=refs}
   await p;
   if(contacts.some(x=>x.id===c.id)) return; /* המחיקה נכשלה, או "בטל" – לא מנתקים */
-  for(const tid of linked){const t=tasks.find(x=>x.id===tid); if(t&&(t.contact_ids||[]).includes(c.id)) await save('tasks',tid,{contact_ids:(t.contact_ids||[]).filter(x=>x!==c.id)})}
+  for(const tid of linked){const t=tasks.find(x=>x.id===tid); if(!t||!has(t)) continue; const pt={};
+    if((t.contact_ids||[]).includes(c.id)) pt.contact_ids=(t.contact_ids||[]).filter(x=>x!==c.id);
+    if(t.vs_id===c.id) pt.vs_id=null;
+    if((t.branches||[]).some(b=>b&&b.for_id===c.id)) pt.branches=(t.branches||[]).map(b=>b&&b.for_id===c.id?{...b,for_id:null}:b);
+    await save('tasks',tid,pt)}
 }
 /* IMP-345 (שלב 4): "בטל" מחזיר רק את מה שהפעולה האחרונה שינתה. after – המצב מיד אחרי הפעולה (נשמר כשההודעה עם "בטל" מופיעה).
    שדה חוזר רק אם הפעולה שינתה אותו (before≠after), ורק אם הוא עדיין כמו אחרי הפעולה (לא שונה מאז ממקור אחר). בלי after – משווים למצב הנוכחי */
@@ -1721,6 +1725,12 @@ async function undo(){
   const nf=x=>JSON.stringify({...x,files:0}); if(coll==='tasks'&&id===openId&&o0&&document.querySelector('.efold .fih')&&nf(o0)===nf(arr[i])) refreshEditFiles(); else render(); /* IMP-248 */
   if(db){try{if(!o0) await Store.set(coll,id,data); else if(Object.keys(up).length) await Store.update(coll,id,up)}catch(e){back(coll,id,o0); render(); showBanner('השחזור לא נשמר, והמסך חזר למצב הקודם. נסה שוב.'); return}}
   for(const tid of links){const t=tasks.find(x=>x.id===tid); if(t&&!(t.contact_ids||[]).includes(id)) await save('tasks',tid,{contact_ids:[...(t.contact_ids||[]),id]})} /* IMP-210 */
+  /* בטיחות ד (T127): "מול מי" ו"עבור מי" בענף חוזרים רק אם הם עדיין ריקים (לא נבחר מאז איש קשר אחר) */
+  for(const x of (undoData0.refs||[])){const t=tasks.find(y=>y.id===x.id); if(!t) continue; const pt={};
+    if(x.vs&&!t.vs_id) pt.vs_id=id;
+    const same=(b,i)=>b&&!b.for_id&&x.br.some(([j,bid])=>j===i&&(bid==null||b.id===bid)); /* אותו ענף: אותו מקום ואותו מזהה */
+    if((x.br||[]).length&&(t.branches||[]).some(same)) pt.branches=(t.branches||[]).map((b,i)=>same(b,i)?{...b,for_id:id}:b);
+    if(Object.keys(pt).length) await save('tasks',x.id,pt)}
 }
 /* IMP-216 (HDR-38): "בטל" מופיע רק כשיש מה לבטל – כשההודעה באה מיד אחרי פעולה ששמרה מצב קודם. הודעה בלי פעולה כזו (למשל "הקוד הועתק") – בלי "בטל", ו"בטל" ישן לא נשאר פעיל */
 let toastUndo=null;
@@ -2035,10 +2045,11 @@ function contactsEditor(t,opts={}){
   const ids=[...(t.contact_ids||[])]; const wrap=el('div',{class:'lbox cbox'+(opts.live?' rcbox':'')}); let adding=false, editingC=null, viewingC=null;
   /* S-167: בשורה (live) – כל שינוי באנשי הקשר נשמר מיד, בלי "שמור" */
   const L=!!opts.live, SV=L?'':' לחץ "שמור" כדי לשמור.';
-  const persist=()=>{ if(!L) return; const v=ids.length?[...new Set(ids)]:null; const cur=tasks.find(x=>x.id===t.id); if(cur) cur.contact_ids=v;
+  const persist=()=>{ if(!L) return; const v=ids.length?[...new Set(ids)]:null; const cur=tasks.find(x=>x.id===t.id); const prev=cur?(cur.contact_ids||null):null; if(cur) cur.contact_ids=v;
     const fb=wrap.closest('li')&&wrap.closest('li').querySelector('.foldbtn.fc span'); if(fb) fb.textContent='👤 אנשי קשר · '+(v?v.length:0);
     /* מוגן: ד. הקשרים בין משימות לאנשי קשר – לא לשנות בלי אישור מפורש של היזם (I-040A.8) */
-    if(db) Store.update('tasks',t.id,{contact_ids:v}).catch(()=>showBanner('השינוי באנשי הקשר לא נשמר. נסה שוב.')) };
+    /* ב5 (T142, ביקורת GPT על 284, 3א-2): כשל בשמירה – הכרטיס חוזר למה שנשמר באמת (רק אם לא השתנה מאז), ולא נשאר משויך על המסך בלבד */
+    if(db) Store.update('tasks',t.id,{contact_ids:v}).catch(()=>{const c2=tasks.find(x=>x.id===t.id); if(c2&&JSON.stringify(c2.contact_ids||null)===JSON.stringify(v)){c2.contact_ids=prev; ids.splice(0,ids.length,...(prev||[])); if(fb) fb.textContent='👤 אנשי קשר · '+ids.length; if(wrap.isConnected) draw()} showBanner('השינוי באנשי הקשר לא נשמר. נסה שוב.')}) };
   const draw=()=>{
     const linked=ids.map(id=>contacts.find(c=>c.id===id)).filter(Boolean);
     const icons=c=>[allPhones(c).length?'📞':'',allEmails(c).length?'✉️':'',c.site?'🌐':''].filter(Boolean).map(i=>el('span',{class:'lic'},i));
@@ -2051,16 +2062,16 @@ function contactsEditor(t,opts={}){
         {label:'➕ איש קשר חדש',id:'ct-new',run:()=>{adding=true;draw()}}]));
     const body=el('div',{class:'lbody'},
       ...linked.map(c=>el('div',{class:'lrow ctlinked'},el('span',{class:'lav'},(String(c.name||'?').trim()[0]||'?')),
-        el('button',{class:'lname lnbtn',type:'button','aria-expanded':String(viewingC===c.id),title:'הצג את פרטי איש הקשר',onclick:()=>{viewingC=viewingC===c.id?null:c.id;editingC=null;draw();const b=wrap.querySelector('.lnbtn[data-cid="'+c.id+'"]');b&&b.focus()},'data-cid':c.id},c.name,(c.role||c.company)?el('span',{class:'lsub'},[c.role,c.company].filter(Boolean).join(' · ')):null) /* IMP-308: במקום ההערה */,...icons(c),
-        el('button',{class:'lx led',type:'button','data-cid':c.id,'aria-label':'ערוך את '+c.name,'aria-expanded':String(editingC===c.id),title:'ערוך את פרטי איש הקשר',onclick:()=>{editingC=editingC===c.id?null:c.id;viewingC=null;draw();if(editingC)setTimeout(()=>{const f=wrap.querySelector('#c-name');f&&f.focus()},0)}},'✏️'),
-        el('button',{class:'lx',type:'button','aria-label':'הסר את '+c.name,title:'נתק מהמשימה (איש הקשר לא נמחק)',onclick:()=>{ids.splice(ids.indexOf(c.id),1);if(editingC===c.id)editingC=null;if(viewingC===c.id)viewingC=null;draw();persist();if(L)toast((c.name||'')+' הוסר מהמשימה.')}},'➖'))).flatMap(r=>{const id=r.querySelector('.led').dataset.cid;
+        el('button',{class:'lname lnbtn',type:'button','aria-expanded':String(viewingC===c.id),title:'הצג את פרטי איש הקשר',onclick:()=>{viewingC=viewingC===c.id?null:c.id;editingC=null;draw();const b=wrap.querySelector('.lnbtn[data-contact="'+c.id+'"]');b&&b.focus()},'data-contact':c.id},c.name,(c.role||c.company)?el('span',{class:'lsub'},[c.role,c.company].filter(Boolean).join(' · ')):null) /* IMP-308: במקום ההערה */,...icons(c),
+        el('button',{class:'lx led',type:'button','data-contact':c.id,'aria-label':'ערוך את '+c.name,'aria-expanded':String(editingC===c.id),title:'ערוך את פרטי איש הקשר',onclick:()=>{editingC=editingC===c.id?null:c.id;viewingC=null;draw();if(editingC)setTimeout(()=>{const f=wrap.querySelector('#c-name');f&&f.focus()},0)}},'✏️'),
+        el('button',{class:'lx',type:'button','aria-label':'הסר את '+c.name,title:'נתק מהמשימה (איש הקשר לא נמחק)',onclick:()=>{ids.splice(ids.indexOf(c.id),1);if(editingC===c.id)editingC=null;if(viewingC===c.id)viewingC=null;draw();persist();if(L)toast((c.name||'')+' הוסר מהמשימה.')}},'➖'))).flatMap(r=>{const id=r.querySelector('.led').dataset.contact;
           if(viewingC===id){const c=contacts.find(x=>x.id===id); /* S-162: לחיצה על השם – כרטיס איש הקשר מתחת לשורה */
             return [r,el('div',{class:'ced'},contactCard(c,{subject:t.list||t.text,inEditor:{
               onEdit:()=>{viewingC=null;editingC=id;draw();setTimeout(()=>{const f=wrap.querySelector('#c-name');f&&f.focus()},0)},
               onUnlink:()=>{ids.splice(ids.indexOf(id),1);viewingC=null;draw();persist();const h=wrap.querySelector('.ct-add,button');h&&h.focus();toast((c.name||'')+' הוסר מהמשימה.'+SV)}}}))]}
           if(editingC!==id) return [r];
           const c=contacts.find(x=>x.id===id); /* S-161: חלון עריכת איש הקשר נפתח מתחת לשורה שלו */
-          return [r,el('div',{class:'ced'},contactForm(c,{onDone:ok=>{editingC=null;draw();const b=wrap.querySelector('.led[data-cid="'+id+'"]');b&&b.focus();if(ok)toast('איש הקשר "'+(c.name||'')+'" נשמר.')}}))]}),
+          return [r,el('div',{class:'ced'},contactForm(c,{onDone:ok=>{editingC=null;draw();const b=wrap.querySelector('.led[data-contact="'+id+'"]');b&&b.focus();if(ok)toast('איש הקשר "'+(c.name||'')+'" נשמר.')}}))]}),
       linked.length?null:el('div',{class:'lempty ctnone'},'אין איש קשר משויך'));
     const parts=[head,body];
     if(adding){
@@ -2076,7 +2087,7 @@ function contactsEditor(t,opts={}){
         ids.push(id); adding=false; draw(); toast('איש הקשר נוסף ושויך.'+(L?'':' לחץ "שמור" כדי לשמור את המשימה.'));
         /* IMP-358 (BOX-63, 16/12/2026): הכפתור "צור ושייך" נעלם בציור, והסמן נפל מחוץ לחלון. אז השמירה של איש הקשר החדש (ref.set) ציירה את המסך מחדש,
            וחלון העריכה נבנה מחדש מהמשימה השמורה – איש הקשר החדש ירד מהמשימה לפני "שמור" (וגם שינויים אחרים שלא נשמרו). הסמן עובר לשורה של איש הקשר החדש, בתוך החלון */
-        {const b=wrap.querySelector('.lnbtn[data-cid="'+CSS.escape(id)+'"]'); if(b) b.focus({preventScroll:true})}
+        {const b=wrap.querySelector('.lnbtn[data-contact="'+CSS.escape(id)+'"]'); if(b) b.focus({preventScroll:true})}
         if(ref){try{await ref.set(data);persist()}catch(e){const k=contacts.findIndex(c=>c.id===id);if(k>=0)contacts.splice(k,1);const j=ids.indexOf(id);if(j>=0)ids.splice(j,1);draw();showBanner('איש הקשר לא נשמר. נסה שוב.')}}
       };
       body.append(el('div',{class:'lnrow'},nm,ph,em,el('button',{class:'btn small primary',type:'button',onclick:go},'צור ושייך')));
@@ -2336,9 +2347,11 @@ async function createForContact(c,txt){
   const v=(txt||'').trim(); if(!v) return; delete cDraft['n'+c.id];
   const num=await allocNum(); if(num==null) return; /* IMP-208 */
   /* S-86: אחרי "צור" בכרטיס – עוברים מיד לחלון העריכה. S-90: מיד, בלי לחכות לשמירה ברשת */
-  await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],created:new Date().toISOString()},
+  await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],vs_id:c.id,created:new Date().toISOString()}, /* ב4 (T132): "מול מי" הוא איש הקשר שממנו נוצרה */
     id=>{newTaskFor=null; newTaskDone=null; openNewTask(id,'נוצרה #'+num+', מקושרת ל'+c.name+'. אפשר לערוך עכשיו.')});
 }
+/* ח3 (T140, היזם 13/12, בחירה א): השורה שמתחת לשם – בלי חברה, מחלקה או תפקיד שכבר כתובים בשם */
+const subLine=(c,parts)=>{const nm=c.name||''; return parts.filter(x=>x&&!nm.includes(x)).join(' · ')};
 function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null}={}){
   const related=open().filter(t=>taskOfContact(t,c)); /* IMP-358: גם "מול מי" */
   const details=[
@@ -2347,10 +2360,12 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
     c.site?siteField(c.site,c.site_title):null,
     (!allPhones(c).length&&!allEmails(c).length&&!c.site)?el('div',{class:'small-hint'},'לא נרשמו טלפון, דוא"ל או אתר.'):null];
   /* S-158: חברה, תפקיד, וסוג איש קשר (גורם / עבורו אני מטפל) */
-  const sub=(c.org?[c.role]:[c.role,c.department,c.company]).filter(Boolean).join(' · '); /* IMP-289 (CNT-53): גם מחלקה; IMP-318: בחברה (org) החברה והמחלקה כבר בשם */
+  const sub=subLine(c,[c.role,c.department,c.company]); /* IMP-289 (CNT-53): גם מחלקה; IMP-318 וח3 (T140): מה שכבר כתוב בשם לא חוזר */
   const head=el('div',{class:'chead'},el('div',{},el('span',{class:'cname'},c.name),c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null));
   /* S-200: בכרטיס שנפתח מתוך משימה (בשורה ובחלון העריכה) אין "ערוך" ו"הסר מהמשימה" – הם כבר ✏️ ו-➖ בשורה שמעל (היזם בחר א, 18/11) */
-  if(inEditor||inTask) return el('div',{class:'ccard'},head,...details);
+  /* ה3 (T138, היזם 18/12 ו-20/12: "EDT-39: השם מופיע פעמיים בשני הכרטיסים"): בכרטיס שנפתח מתחת לשורה של איש הקשר – בלי השם, כי הוא כבר בשורה */
+  if(inEditor||inTask){const hd=(c.kind==='client'||sub)?el('div',{class:'chead'},el('div',{},c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null)):null;
+    return el('div',{class:'ccard'},...(hd?[hd]:[]),...details)}
   if(!manage||task) return el('div',{class:'ccard'},head,...details);
   /* S-178: כמו בשורת משימה – בצד שמאל "⚡ פעולות" ו"📋 משימות", מתקפלים; כשפתוח, הכפתור והתוכן כרטיס אחד */
   const main=el('div',{class:'cmain'},head,...details);
@@ -2378,9 +2393,9 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
   const card=el('div',{class:'ccard cgrid cfgrid',id:'ccard-'+c.id},main,fold);
   if(linkFor===c.id){ /* S-170: שורה מתחת לכרטיס – חיפוש לפי מילה או מספר, לחיצה משייכת מיד */
     const list=el('div',{class:'clist'});
-    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
     const fill=()=>{const q=inp.value.trim().replace(/^#/,''), isNum=/^\d+$/.test(q);
-      const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(b.num||0)-(a.num||0)).slice(0,8);
+      const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(isNum?(String(b.num)===q)-(String(a.num)===q):0)||(b.num||0)-(a.num||0)).slice(0,8); /* ט3 (T145): מספר מלא – המשימה המדויקת ראשונה */
       list.replaceChildren(...(pool.length?pool.map(t=>el('button',{class:'clinkitem',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;linkDone={cid:c.id,num:t.num};save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]});toast((c.name||'')+' קושר למשימה #'+t.num+'.')}},'#'+t.num+' '+(t.text||''))):[el('div',{class:'small-hint'},'לא נמצאה משימה פתוחה מתאימה.')]))};
     fill();
     card.append(el('div',{class:'cnew clink'},el('div',{class:'clrow'},inp,el('button',{class:'btn ghost small',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;render()}},'סגור')),list));
@@ -2438,6 +2453,8 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
   const name=el('input',{id:'c-name',value:c&&c.org?'':split?(c?c.first_name||'':''):f('name'),placeholder:c&&c.org?'שם איש קשר (לא חובה)':'למשל: מורן'});
   const last=el('input',{id:'c-last',value:f('last_name'),placeholder:'למשל: כהן'});
   const phone=telField(f('phone'),{id:'c-phone'}); phone.querySelector('.tpfx').id='c-phone-pfx'; /* IMP-300 */
+  /* ה4 (T141, היזם 20/12: "טלפון וקידומת לא אחידים"): לקידומת תווית משלה בתוך התיבה, כמו בשאר השדות */
+  {const pf=phone.querySelector('.tpfx'), pw=el('span',{class:'pfxw'}); pf.replaceWith(pw); pw.append(el('label',{for:'c-phone-pfx'},'קידומת'),pf); if(pf.options&&pf.options[0]&&pf.options[0].value==='') pf.options[0].textContent='–'} /* בלי "קידומת קידומת": התווית כבר אומרת מה השדה */
   const email=growField({id:'c-email',dir:'ltr',inputmode:'email',autocomplete:'email'},f('email'),{nospace:true}); /* IMP-357: כתובת ארוכה גלויה כולה */
   /* S-146: שורות נוספות (CNT-29 שדה, CNT-30 תווית, CNT-31 ✕, CNT-32/33 "+ נוסף") */
   const xRows=(kind,init)=>{const box=el('div',{class:'xrows'});const rows=[];
@@ -2466,14 +2483,19 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
   /* IMP-301 (CNT-25 הוסר): השדה "מילת זיהוי" והתצוגה שלו (BOX-17) הוסרו מהטופס. מילים שכבר נשמרו (keys) נשארות בנתונים ולא נמחקות:
      בדיקת המייל ממשיכה להשתמש בהן, ובלעדיהן – במילה הראשונה בשם, כמו קודם. הטופס לא כותב את השדה keys בכלל */
   let softOk=null;
-  const commit=()=>{
+  /* ב1 (T128, דוח הקבלה של 286): collect בונה את הנתונים מהטופס. init – אותו דבר ברגע הפתיחה; "שמור" באיש קשר קיים כותב רק מה שהשתנה מאז, כמו בחלון המשימה (IMP-345) */
+  const collect=()=>{
     const data={name:split?[name.value.trim(),last.value.trim()].filter(Boolean).join(' '):name.value.trim(),phone:phone.get().trim(),email:email.value.trim(),phones:xPhones.values(),emails:xEmails.values(),site:site.value.trim()||null,site_title:siteTitle.value.trim()||null,company:company.value.trim()||null,department:dept.value.trim()||null,role:role.value.trim()||null,kind:kind.value||null};
     if(!data.phone&&data.phones.length) data.phone=data.phones.shift().v; if(!data.email&&data.emails.length) data.email=data.emails.shift().v;
     if(split){data.first_name=name.value.trim(); data.last_name=last.value.trim()||null} /* IMP-302 */
     /* IMP-318 (BOX-41): אין שם אבל יש חברה – נשמר כחברה: השם = החברה · המחלקה */
     /* IMP-323: בורר "🏢 חברה / מחלקה" – השם תמיד מהחברה והמחלקה */
-    if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
     data.org=null; if(isOrg||(!data.name&&data.company)){data.name=[data.company,data.department].filter(Boolean).join(' · '); data.org=true; data.first_name=null; data.last_name=null}
+    return data};
+  let init=null, raw0=null;
+  const commit=()=>{
+    const data=collect();
+    if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
     if(!data.name){name.focus({preventScroll:true});cfErr('חסר שם. כתוב שם של איש קשר, או שם של חברה בשדה "חברה / גוף", ולחץ שוב "שמור".');return}
     /* IMP-212 (CNT-23, CNT-29): דוא"ל לא תקין – לא שומרים, ואומרים איזה */
     const badE=[data.email,...(data.emails||[]).map(x=>x.v)].find(x=>x&&!EMAIL_RE.test(x));
@@ -2483,6 +2505,9 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     /* IMP-316: אותו טלפון או דוא"ל – אזהרה; לחיצה שנייה על "שמור" שומרת (למשל מחלקה עם מספר משותף) */
     const soft=findSoftDup(data,c&&c.id);
     if(soft&&softOk!==soft.id){softOk=soft.id;cfErr('ל"'+soft.name+'"'+(cd(soft)?' ('+cd(soft)+')':'')+' יש אותו טלפון או דוא"ל. אם זה בסדר, לחץ שוב "שמור".');return}
+    /* ב1: שדה שהמשתמש לא שינה בטופס, והשתנה בינתיים מבחוץ (למשל מהמייל) – לא נכתב, כדי לא לדרוס את הערך החדש. כל שאר השדות נכתבים כמו קודם */
+    if(c&&init&&raw0){const J=v=>JSON.stringify(v===undefined?null:v), cur=contacts.find(x=>x.id===c.id)||c;
+      for(const k of Object.keys(data)) if(J(data[k])===J(init[k])&&J(cur[k])!==J(raw0[k])) delete data[k]}
     if(opts&&opts.onDone&&c){const cc=contacts.find(x=>x.id===c.id); const prev={}; if(cc){for(const k in data) prev[k]=Object.prototype.hasOwnProperty.call(cc,k)?cc[k]:undefined; Object.assign(cc,data)}
       /* IMP-209 (CNT-26): כשל בשמירת איש קשר מתוך חלון העריכה של משימה – הערכים הקודמים חוזרים (רק בשדות שלא השתנו מאז ממקור אחר), כמו save (IMP-207) */
       if(db) Store.update('contacts',c.id,data).catch(()=>{const cur=contacts.find(x=>x.id===c.id);
@@ -2517,6 +2542,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
       split?el('div',{},el('label',{for:'c-last'},'שם משפחה'),last):null,
       el('div',{},el('label',{for:'c-kind'},'סוג'),kind)].filter(Boolean))};
   drawName();
+  if(c){try{init=collect(); raw0=JSON.parse(JSON.stringify(contacts.find(x=>x.id===c.id)||c))}catch(_){init=null}} /* ב1: אם לא הצלחנו לקרוא – כותבים הכל, כמו קודם */
   /* IMP-349 (בדיקת התצוגה 14/12, במקום S-150 ו-S-182): הטופס והפעולות יחידה אחת – "שמור", "ביטול" ו"מחק" בשורה בתחתית הטופס,
      שנשארת גלויה בגלילה (sticky). כך זה בכל מקום: איש קשר חדש, עריכה במסך אנשי קשר ועריכה מתוך משימה */
   const del=(c&&!(opts&&opts.onDone))?el('button',{class:'btn ghost trash cf-del',type:'button','aria-label':'מחק את '+c.name,onclick:()=>removeContact(c)},el('span',{'aria-hidden':'true'},'🗑️'),' מחק'):null;
@@ -2524,7 +2550,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
         saveBtn,
         el('button',{class:'btn ghost cf-cancel',type:'button',onclick:cancel},el('span',{'aria-hidden':'true'},'✕'),' ביטול'),del);
   const box=el('div',{class:'panel cform flab'}, /* IMP-297: שם השדה בתוך השדה (תווית צפה), טופס ברוחב 780 */
-    el('div',{class:'cf-head'},el('h3',{},c?'עריכת איש קשר':'איש קשר חדש')),
+    el('div',{class:'cf-head'},el('h3',{},c?(c.name||'איש קשר בלי שם'):'איש קשר חדש')), /* ח2 (T139, היזם 16/12): הכותרת אומרת על מי הטופס */
     entTog,nameRow,orgRow, /* IMP-323 */
     el('div',{class:'two'},
       el('div',{},el('label',{for:'c-phone'},'טלפון'),mainRow(phone,xPhones,'את הטלפון'),xPhones),
@@ -2608,9 +2634,15 @@ function addMenu(btnClass,items){
   const menu=()=>open(items.map(it=>el('button',{type:'button',class:'addpop-item'+(it.cls?' '+it.cls:''),id:it.id||null,onclick:()=>{if(it.search){search(it.search)}else{close();it.run()}}},it.label)));
   const search=({id,placeholder,list,pick})=>{
     const inp=el('input',{id,placeholder,autocomplete:'off'}); const res=el('div',{class:'addpop-res'});
-    const draw=()=>{const q=norm(inp.value); const L=list().filter(x=>!q||norm(x.label).includes(q)).slice(0,8);
+    /* ט4 (T146): מספר משימה מלא – המשימה עם המספר הזה בדיוק ראשונה, גם אם מספר אחר מזכיר אותו בנושא */
+    const draw=()=>{const q=norm(inp.value), n=(q.match(/^#?(\d+)$/)||[])[1], ex=x=>!!n&&String(x.label||'').startsWith('#'+n+' ');
+      const L=list().filter(x=>!q||norm(x.label).includes(q)).sort((a,b)=>ex(b)-ex(a)).slice(0,8);
       res.replaceChildren(...(L.length?L.map(x=>el('button',{type:'button',class:'addpop-item',disabled:x.done||null,onclick:()=>{close();pick(x.id)}},x.label,x.done?el('span',{class:'addpop-done'},' ✓ מקושר'):null)):[el('div',{class:'small-hint'},'לא נמצא')]))};
-    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=res.querySelector('button:not([disabled])');b&&b.click()}});
+    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();
+      /* ט5 (T149): ברשימת משימות, מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */
+      const n=(norm(inp.value).match(/^#?(\d+)$/)||[])[1], L=list();
+      if(n&&L.some(x=>/^#\d+ /.test(String(x.label||'')))){const x=L.find(x=>String(x.label||'').startsWith('#'+n+' '));if(x&&x.done){toast('משימה #'+n+' כבר מקושרת.');return} if(x){close();pick(x.id)} else toast('לא נמצאה משימה #'+n+'.'); return}
+      const b=res.querySelector('button:not([disabled])');b&&b.click()}});
     open([inp,res]); draw(); place(); setTimeout(()=>inp.focus({preventScroll:true}),0);
   };
   abtn=el('button',{type:'button',class:'addmenu-btn '+btnClass,'aria-haspopup':'true','aria-expanded':'false',onclick:()=>pop?close():menu()},'＋ הוסף ▾'); wrap.append(abtn);
@@ -2633,7 +2665,7 @@ function cardLinksBox(t){
         {label:'📎 קישור קיים ממשימה אחרת…',search:{id:'clk-pick-'+t.id,placeholder:'חפש קישור לפי שם או משימה',
           list:()=>{const seen=new Set(), out=[]; for(const x of tasks) if(x.id!==t.id) for(const l of (x.links||[])) if(l.url&&!seen.has(l.url)){seen.add(l.url); out.push({id:l.url,label:(l.title||l.url)+' · #'+x.num,done:(cur().links||[]).some(y=>y.url===l.url),l})} return out},
           pick:url=>{for(const x of tasks) for(const l of (x.links||[])) if(l.url===url){add({title:l.title||'',url});return}}}}])),
-      el('div',{class:'lbody'},...ls.map((l,i)=>el('div',{class:'lrow'},el('a',{class:'lnk',href:l.url,target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)),
+      el('div',{class:'lbody'},...ls.map((l,i)=>el('div',{class:'lrow'},el('a',{class:'lnk',href:safeHref(l.url),target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)),
           /* IMP-237 (TSK-46): מחיקת קישור – סמל פח בלבד; "בטל" בהודעה מחזיר */
           el('button',{class:'lx lkdel',type:'button','aria-label':'מחק את הקישור '+(l.title||l.url),title:'מחק קישור',onclick:()=>{const c=cur(); undoData={coll:'tasks',item:clone(c)}; const nl=(c.links||[]).filter(x=>x.url!==l.url); save('tasks',t.id,{links:nl.length?nl:null}); toast('הקישור "'+(l.title||l.url)+'" נמחק')}},'🗑️'))),
         fm, ls.length||form?null:el('div',{class:'lempty'},'אין קישורים')));
@@ -2674,12 +2706,20 @@ function cardFilesBox(t){
   const inp=el('input',{type:'file',multiple:true,hidden:true,id:'cfi-in-'+t.id,accept:Object.keys(FILE_TYPES).map(e=>'.'+e).join(',')});
   inp.addEventListener('change',async()=>{const L=[...inp.files]; inp.value='';
     if(!assetsApi){toast('שמירת קבצים לא זמינה בתצוגה הזו');return}
+    /* ב3 (T133): כמה קבצים בבת אחת – מעלים את כולם, ורושמים במשימה פעם אחת בסוף. כך הכרטיס לא נבנה מחדש בין קובץ לקובץ */
+    const got=[], skip=[]; /* skip: קבצים שלא נוספו, עם הסיבה – מופיעים בהודעה האחרונה, כי הודעה על קובץ אחד מוחלפת מיד בהודעה על הבא */
     for(const f of L){const ext=(f.name.split('.').pop()||'').toLowerCase(), ty=FILE_TYPES[ext];
-      if(!ty){toast('"'+f.name+'": סוג קובץ שלא נשמר בכלי. Word או Excel – לשמור קודם כ-PDF');continue}
-      if(f.size>20*1048576){toast('"'+f.name+'" גדול מ-20MB');continue}
-      toast('מעלה את "'+f.name+'"…');
-      try{const r=await assetsApi.upload(f,{type:ty}); addRec({id:r.id,name:f.name,type:r.contentType||ty,size:r.sizeBytes||f.size,at:new Date().toISOString()}); toast('הקובץ "'+f.name+'" נוסף למשימה #'+(t.num||''))}
-      catch(e){const c=e&&e.code; toast('"'+f.name+'": '+(c==='too_large'?'הקובץ גדול מדי':c==='unsupported_type'?'סוג קובץ שלא נשמר בכלי':c==='quota_or_state'?'אין מקום פנוי לקבצים בכלי':'ההעלאה נכשלה. נסה שוב'))}}});
+      if(!ty){skip.push('"'+f.name+'" – סוג קובץ שלא נשמר בכלי (Word או Excel – לשמור קודם כ-PDF)');continue}
+      if(f.size>20*1048576){skip.push('"'+f.name+'" – גדול מ-20MB');continue}
+      toast(L.length>1?'מעלה את "'+f.name+'" ('+(L.indexOf(f)+1)+' מתוך '+L.length+')…':'מעלה את "'+f.name+'"…');
+      try{const r=await assetsApi.upload(f,{type:ty}); got.push({id:r.id,name:f.name,type:r.contentType||ty,size:r.sizeBytes||f.size,at:new Date().toISOString()})}
+      catch(e){const c=e&&e.code; skip.push('"'+f.name+'" – '+(c==='too_large'?'הקובץ גדול מדי':c==='unsupported_type'?'סוג קובץ שלא נשמר בכלי':c==='quota_or_state'?'אין מקום פנוי לקבצים בכלי':'ההעלאה נכשלה. נסה שוב'))}}
+    const why=skip.length?(skip.length===1?' לא נוסף: ':' לא נוספו: ')+skip.join('; ')+'.':'';
+    if(!got.length){if(skip.length) toast((L.length>1?'אף קובץ לא נוסף.':'הקובץ לא נוסף.')+why); return}
+    const fs=[...(cur().files||[])], add=got.filter(f=>!fs.some(x=>x.id===f.id));
+    if(!add.length){toast('הקובץ כבר נמצא במשימה');return}
+    save('tasks',t.id,{files:fs.concat(add)});
+    toast((add.length===1?'הקובץ "'+add[0].name+'" נוסף למשימה #'+(t.num||''):(skip.length?add.length+' מתוך '+L.length:add.length)+' קבצים נוספו למשימה #'+(t.num||''))+'.'+why)});
   const fs=cur().files||[];
   wrap.append(inp,
     el('div',{class:'lhead'},addMenu('fil-add',[
@@ -2986,7 +3026,7 @@ function itemView(t,{inboxMode=false}={}){
       openId!==t.id?branchesView(t):null,
       (relatedOf(t).length&&openId!==t.id)?el('div',{class:'links'},relatedOf(t).map(x=>{const a=x.status!=='done'?activeStage(x):null;
         return el('button',{class:'rel',type:'button',onclick:()=>{goTask(x);if(x.status!=='done'){openId=x.id;render();setTimeout(()=>{const e=document.getElementById('task-'+x.id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}}},/* S-181: לחיצה פותחת את המשימה הקשורה */'↔ #'+x.num+' '+x.text+(x.status==='done'?' · בוצעה':(a?' · עכשיו: '+stageLabel(a):'')))})):null,
-      (t.links&&t.links.length&&openId!==t.id)?el('div',{class:'links'},t.links.map(l=>el('a',{class:'lnk',href:l.url,target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)))):null),
+      (t.links&&t.links.length&&openId!==t.id)?el('div',{class:'links'},t.links.map(l=>el('a',{class:'lnk',href:safeHref(l.url),target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)))):null),
     el('div',{class:'acts'},
       el('button',{class:'check'+(t.status!=='done'?' fin':''),type:'button','aria-label':t.status==='done'?'החזר את משימה #'+(t.num||'')+' לפתוחות':'סיים את משימה #'+(t.num||''),onclick:()=>doneToggle(t)},
         t.status==='done'?el('span',{'aria-hidden':'true'},'↺'):flagIco(),t.status==='done'?'החזר':'סיים משימה'), /* S-156: שם ועיצוב אחד בכל משימה */
@@ -3078,7 +3118,7 @@ function newRelBox(t,f){
       f.commit(async()=>{
         const num=await allocNum(); if(num==null) return; /* IMP-208 */ const a=tasks.find(x=>x.id===t.id)||t;
         let lid=null;
-        const rid=await create('tasks',{num,text:v,status:'open',due:null,nag:false,...copy,related:[t.id],notes:logLine('','נוצרה כמשימה קשורה ל-#'+a.num+' '+a.text),created:new Date().toISOString()},id=>{
+        const rid=await create('tasks',{num,text:v,status:'open',due:null,nag:false,...copy,...(cP.checked&&a.vs_id?{vs_id:a.vs_id}:{}),related:[t.id],notes:logLine('','נוצרה כמשימה קשורה ל-#'+a.num+' '+a.text),created:new Date().toISOString()},id=>{
           lid=id; const cur=tasks.find(x=>x.id===t.id)||a;
           save('tasks',t.id,{related:[...new Set([...(cur.related||[]),id])],notes:logLine(cur.notes||'','נוצרה משימה קשורה #'+num+' '+v)});
           returnTo[id]=t.id; openNewTask(id,'נוצרה #'+num+', מקושרת ל-#'+a.num+'. אפשר לערוך עכשיו.');
@@ -3144,7 +3184,7 @@ function notesBoxes(det,notes){
       }
       return el('div',{class:'nt-row'},el('span',{class:'nt-dt'},x.date||'—'),el('span',{class:'nt-ic',title:icl},ic),cell,
         el('span',{class:'nt-ac'},el('button',{class:'nt-edit',type:'button',title:'ערוך את העדכון',onclick:()=>{editing=i;draw()}},'✏️'),
-          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "סגור" כדי לבטל.')}},'🗑️')));
+          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "ביטול" כדי לבטל.')}},'🗑️')));
     }):[el('div',{class:'lempty'},'אין עדכונים עדיין')]));
   };
   notes.addEventListener('input',()=>{if(asText){const bl=parse();cnt.textContent=' עדכונים · '+bl.length}});
@@ -3274,7 +3314,8 @@ function editor(t){
     const mine=Object.keys(patch).filter(k=>k!=='files'&&(k==='status'?patch.status!==b0.status:!same(patch[k],ref[k]))&&!(cur&&same(patch[k],cur[k])));
     if(cur&&mine.some(k=>!same(cur[k],b0[k]))){
       staleMsg.hidden=false;
-      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "סגור", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "ביטול", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.scrollIntoView({block:'center'}); /* ב2 (T129, דוח הקבלה של 286): ההודעה בתחתית החלון – גוללים אליה, כדי שלא ייראה ש"שמור" לא עשה כלום */
       return;
     }
     openId=null; if(mine.length) save('tasks',t.id,Object.fromEntries(mine.map(k=>[k,patch[k]]))); else render(); /* בלי שינוי – לא נכתב כלום, והחלון נסגר */
@@ -3614,9 +3655,10 @@ function renderMain(){
     /* IMP-339 (CNT-65, BOX-61, BOX-62): רשימה + פרטים בצד (היזם 13/12: "בוחר את 3 עבור אנשי קשר"). מימין רשימה צרה של שורות (שם, סוג, חברה, מספר משימות);
        משמאל הכרטיס המלא של איש הקשר שנבחר (אותו כרטיס, עם "⚡ פעולות" ו"📋 משימות"). בטלפון – הרשימה בלבד, ולחיצה פותחת את הכרטיס במגירה על כל המסך עם X */
     if(cs.length){
-      const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||cs[0];
+      /* ה6 (T137, היזם 17/12: "BOX-5: כרטיס איש קשר פתוח בלי שלחצו עליו"): לפני שבוחרים איש קשר – אזור הפרטים מציג הנחיה, ולא את הראשון ברשימה */
+      const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||null;
       const nOpen=c=>open().filter(t=>taskOfContact(t,c)).length; /* IMP-358 */
-      const row=c=>{const sub=(c.org?[c.role]:[c.role,c.department]).filter(Boolean).join(' · '), n=nOpen(c);
+      const row=c=>{const sub=subLine(c,[c.role,c.department]), n=nOpen(c); /* ח3 (T140) */
         return el('button',{class:'crow',type:'button',id:'crow-'+c.id,'aria-current':String(c===sel),'aria-label':'פרטי '+c.name,
           onclick:()=>{cSel=c.id;cDrawer=true;if(editContact&&editContact!=='new'&&editContact!==c.id)editContact=null;render()}},
           el('span',{class:'crn'},c.name),n?el('span',{class:'crc',title:n===1?'משימה פתוחה אחת':n+' משימות פתוחות'},String(n)):null,
@@ -3625,10 +3667,11 @@ function renderMain(){
       const cl=cs.filter(c=>c.kind==='client'); if(cl.length) lst.append(gh('עבורם אני מטפל',cl.length),...cl.map(row));
       const by={}; cs.filter(c=>c.kind!=='client').forEach(c=>{const k=c.company||'';(by[k]=by[k]||[]).push(c)});
       Object.keys(by).sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b,'he')).forEach(k=>{lst.append(gh(k?'🏢 '+k:'בלי חברה',by[k].length),...by[k].map(row))});
-      const pane=el('div',{class:'cpane',role:'region','aria-label':'פרטי '+sel.name},xBtn('סגור',()=>{cDrawer=false;render()}),card(sel));
-      v.append(el('div',{class:'csplit'+(cDrawer?' open':'')},lst,pane));
+      const pane=sel?el('div',{class:'cpane',role:'region','aria-label':'פרטי '+sel.name},xBtn('סגור',()=>{cDrawer=false;render()}),card(sel))
+        :el('div',{class:'cpane cpempty',role:'region','aria-label':'פרטי איש קשר'},el('p',{class:'cpick small-hint'},'בחר איש קשר מהרשימה כדי לראות את הפרטים שלו.'));
+      v.append(el('div',{class:'csplit'+(cDrawer&&sel?' open':'')},lst,pane));
       /* IMP-343 (BOX-61): הפרטים ליד השורה שנבחרה ולא בראש העמודה – ברשימה ארוכה הם נפתחו למעלה, רחוק מהשורה (היזם 14/12: "הפרטים שלו נפתחים למעלה ולא לידו") */
-      requestAnimationFrame(()=>{if(!pane.isConnected||getComputedStyle(pane).position==='fixed')return; const rw=document.getElementById('crow-'+sel.id); pane.style.marginTop='0px'; if(!rw||(cSel!==sel.id&&editContact!==sel.id))return; /* בפתיחת המסך, לפני שנבחר מישהו – הפרטים בראש העמודה */
+      requestAnimationFrame(()=>{if(!sel||!pane.isConnected||getComputedStyle(pane).position==='fixed')return; const rw=document.getElementById('crow-'+sel.id); pane.style.marginTop='0px'; if(!rw||(cSel!==sel.id&&editContact!==sel.id))return; /* בפתיחת המסך, לפני שנבחר מישהו – הפרטים בראש העמודה */
         const f0=lst.querySelector('.crow'), L=(f0||lst).getBoundingClientRect().top /* מהשורה הראשונה, כך שלראשון הפרטים בראש העמודה */, room=lst.offsetHeight-pane.offsetHeight;
         /* IMP-350: בעריכה הטופס ארוך – הוא מתחיל בראש האזור הגלוי, מתחת לשורת החיפוש הצפה, ולא ליד השורה (היזם 15/12: שטח ריק גדול מעל הטופס במחשב) */
         const y=editContact===sel.id?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0)+16-L:rw.getBoundingClientRect().top-L;
@@ -4080,40 +4123,34 @@ async function versionsWin(t,dirty){
 /* S-107: כשהשדה יוצא מהמסך בגלילה – הוא צף בראש המסך. מקום שמור (cmd-spot) מונע קפיצה של הדף.
    S-109: השדה הצף נשאר ברוחב ובמיקום של העמודה שלו – כדי שלא יכסה את BOX-9 "מה מחכה לך היום" שלידו. */
 (function(){const cmd=document.getElementById('cmd'),spot=document.getElementById('cmd-spot');if(!cmd||!spot)return;
- function chk(){const r=spot.getBoundingClientRect();const fl=cmd.classList.contains('floating');
-  if(!fl&&r.top<0){spot.style.minHeight=cmd.offsetHeight+'px';cmd.classList.add('floating')}
-  else if(fl&&r.top>=0){cmd.classList.remove('floating');spot.style.minHeight='';cmd.style.left=cmd.style.width=''}
-  if(cmd.classList.contains('floating')){cmd.style.left=r.left+'px';cmd.style.width=r.width+'px'}}
- /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
+ /* ג5 (T135, היזם 20/12: "בגלילה השדה נעשה צר באמצע והכרטיסים נחתכים מתחתיו"): הפס הצף נשאר לכל רוחב המסך (IMP-354), אבל השדה שבתוכו
+    נשאר באותו רוחב ובאותו מקום כמו לפני הגלילה – הריווח בצדדים נקבע לפי המקום של השדה לפני שצף (measure), ולא 760 באמצע. והגובה השמור (--cmdh)
+    מתעדכן בכל מעבר לצף ובכניסה ויציאה מהשדה, כי הפס הצף נמוך יותר ובטלפון הכפתורים מופיעים רק בכניסה (IMP-335) */
+ let pad=null, ir=null; /* [שמאל, ימין]: המרחק מקצה המסך לתוכן של השדה, כפי שהיה לפני שצף */
  const setH=()=>document.documentElement.style.setProperty('--cmdh',cmd.offsetHeight+'px');
- window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{chk();setH()});chk();setH()})();
-const APP_VERSION=286;
+ const measure=()=>{const fl=cmd.classList.contains('floating'); if(fl) cmd.classList.remove('floating');
+  const st=cmd.style, keep=[st.left,st.width,st.paddingLeft,st.paddingRight]; st.left=st.width=st.paddingLeft=st.paddingRight='';
+  const cr=cmd.getBoundingClientRect(), cs=getComputedStyle(cmd), vw=document.documentElement.clientWidth;
+  pad=[cr.left+parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth), vw-cr.right+parseFloat(cs.paddingRight)+parseFloat(cs.borderRightWidth)];
+  const ci=document.getElementById('capture'); ir=ci?ci.getBoundingClientRect():null;
+  [st.left,st.width,st.paddingLeft,st.paddingRight]=keep; if(fl) cmd.classList.add('floating')};
+ function chk(){const r=spot.getBoundingClientRect();const fl=cmd.classList.contains('floating');
+  if(!fl&&r.top<0){measure(); spot.style.minHeight=cmd.offsetHeight+'px';cmd.classList.add('floating')}
+  else if(fl&&r.top>=0){cmd.classList.remove('floating');spot.style.minHeight='';cmd.style.left=cmd.style.width=cmd.style.paddingLeft=cmd.style.paddingRight=''}
+  if(cmd.classList.contains('floating')&&pad){cmd.style.left=r.left+'px';cmd.style.width=r.width+'px';cmd.style.paddingLeft=Math.max(0,pad[0])+'px';cmd.style.paddingRight=Math.max(0,pad[1])+'px'}
+  /* תיקון קטן אחרי שהפס צף: הקצוות של שדה ההקלדה בדיוק במקום שהיו (הבדל של פס גלילה או גבול). הבדל גדול – זה שינוי מכוון, כמו הכפתורים שמוסתרים בטלפון */
+  if(!fl&&cmd.classList.contains('floating')&&pad&&ir){const ci=document.getElementById('capture'), i2=ci&&ci.getBoundingClientRect();
+   if(i2){const dl=ir.left-i2.left, dr=i2.right-ir.right; if(Math.abs(dl)<=40) pad[0]+=dl; if(Math.abs(dr)<=40) pad[1]+=dr;
+    cmd.style.paddingLeft=Math.max(0,pad[0])+'px';cmd.style.paddingRight=Math.max(0,pad[1])+'px'}}
+  if(fl!==cmd.classList.contains('floating')) setH()}
+ /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
+ for(const ev of ['focusin','focusout']) cmd.addEventListener(ev,()=>setTimeout(setH,0));
+ window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{if(cmd.classList.contains('floating')) measure(); chk();setH()});chk();setH()})();
+const APP_VERSION=289;
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
- const src=document.getElementById('implog-src'), win=document.getElementById('logwin'), list=document.getElementById('loglist'), q=document.getElementById('logq'), cnt=document.getElementById('logcount');
- let rows=null;
- function parse(){
-  const out=[]; let sec='';
-  for(const ln of (src?src.textContent:'').split('\n')){
-   if(/^## א\./.test(ln)) sec='כלי'; else if(/^## ב\./.test(ln)) sec='תהליך'; else if(/^## /.test(ln)) sec='';
-   const m=sec&&ln.match(/^\| *(IMP-(\d+))[^|]*\|/); if(!m) continue;
-   const c=ln.split('|').slice(1,-1).map(x=>x.trim());
-   out.push({id:m[1],n:+m[2],kind:sec,date:c[1]||'',what:c[2]||'',why:c[3]||'',where:c[4]||'',st:sec==='כלי'?(c[6]||''):(c[6]||''),comp:sec==='כלי'?(c[7]||''):''});
-  }
-  return out.sort((a,b)=>b.n-a.n);
- }
- function draw(){
-  rows=rows||parse(); const t=(q.value||'').trim().toLowerCase();
-  const f=t?rows.filter(r=>(r.id+' '+r.what+' '+r.why+' '+r.where+' '+r.comp).toLowerCase().includes(t)):rows;
-  cnt.textContent=(t?'נמצאו '+f.length+' מתוך ':'')+rows.length+' שיפורים, מהחדש לישן';
-  list.replaceChildren(...f.slice(0,t?400:60).map(r=>el('div',{class:'logitem'},
-   el('div',{class:'lh'},el('span',{class:'lid'},r.id),el('span',{},r.date),el('span',{class:'lkind'},r.kind),r.st?el('span',{class:'lst'},r.st):''),
-   el('div',{class:'lw'},r.what),
-   el('details',{},el('summary',{},'למה ואיפה'),el('div',{},r.why),el('div',{},'איפה: '+r.where)),
-   r.comp?el('div',{class:'lc'},r.comp):'')));
-  if(!t&&rows.length>60) list.append(el('div',{class:'small-hint'},'מוצגים 60 האחרונים. לשיפור ישן יותר – חיפוש.'));
- }
-
+ /* ו2 (בקשת היזם 22/12): מסך "יומן שיפורים" הוסר מהכלי. היומן נשאר בקוד (implog-src, src/implog.md) ובמאגר.
+    המזהים HDR-44, HDR-46, HDR-48, BOX-39, BOX-40 ו-WIN-7 הוסרו ולא יינתנו שוב (I-040B.1) */
  /* S-172: בעותק שמועתק בלבד – שמות של אנשים מרשימת אנשי הקשר מוחלפים ב-[שם] בתוך היומן. היומן בכלי לא משתנה */
  function anonLog(code){
   const he=/[\u0590-\u05FF]/, STOP=new Set(['עו"ד','עו״ד','עוד','שירות','לקוחות','כרטיסי','אשראי','לישראל','ביטחון','בירורי','חו"ל']);
@@ -4132,8 +4169,6 @@ const APP_VERSION=286;
   }
   return {code:code.slice(0,a)+mid+code.slice(b),n};
  }
- function open(){win.hidden=false;draw();q.focus()}
- function close(){win.hidden=true;document.getElementById('more-btn').focus()}
  /* S-187: תפריט "⚙️ עוד" – נפתח בלחיצה, נסגר בלחיצה נוספת, בלחיצה מחוץ לו, ב-Esc או אחרי בחירה */
  const mb=document.getElementById('more-btn'), mp=document.getElementById('more-pop');
  const setMore=on=>{mp.hidden=!on; mb.setAttribute('aria-expanded',String(on)); mb.querySelector('.fcaret').textContent=on?'▴':'▾'};
@@ -4141,13 +4176,9 @@ const APP_VERSION=286;
  mp.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; if(e.target.closest('button')) setMore(false)});
  document.addEventListener('click',e=>{if(!mp.hidden&&!e.target.closest('.moremenu')) setMore(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}});
- document.getElementById('log-btn').addEventListener('click',open);
- document.getElementById('logwin-x').addEventListener('click',close);
- win.addEventListener('click',e=>{if(e.target===win)close()});
- q.addEventListener('input',draw);
  const cw=document.getElementById('codewin'), cb=document.getElementById('codebox');
  document.getElementById('codewin-x').addEventListener('click',()=>{cw.hidden=true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!win.hidden)close(); if(!cw.hidden)cw.hidden=true}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cw.hidden)cw.hidden=true});
  /* S-186: אותו קוד בדיוק משמש להעתקה ולהורדה – בלי משימות, והשמות ביומן מוחלפים */
  /* IMP-213 (HDR-45, HDR-49): לא מעתיקים ולא מורידים לפני שאנשי הקשר נטענו – אחרת השמות לא מוסתרים (ביקורת GPT 2.3) */
  const NOT_READY='אנשי הקשר עוד נטענים, ולכן עוד אי אפשר להסתיר את השמות בקוד. נסה שוב בעוד רגע.';
@@ -4316,17 +4347,17 @@ const CID_ALIAS={"CNT-14": "BOX-18", "EDT-10": "BOX-19", "EDT-11": "BOX-20", "ED
 /* S-80 (RMG+I-004.6 v5): לכל רכיב שהשתנה – מסגרת מקווקוות ותג עם מזהה השיפור. מגרסה 44, CHANGED[גרסה] הוא מפה: מזהה רכיב → מזהה שיפור */
 // מזהי רכיבים בשלוש אותיות מגרסה 39 (RMG+I-004 v3, .4; S-71). הצורות הישנות נשארות שם נוסף (I-029.17); מגרסה 40 לא מוצגות בדף (S-73):
 const CID_OLD={HDR:['R','ר'],TAB:['L','ל'],TSK:['M','מ'],EDT:['E','ע'],CNT:['K','ק']};
-const CHANGED={286:{'WIN-1':'S-359','WIN-6':'S-359'}};
-const CHANGED_S={286:'S-359'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
+const CHANGED={289:{'CNT-39':'S-362','BOX-57':'S-362','EDT-56':'S-362'}};
+const CHANGED_S={289:'S-362'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
 const CIDS=[
- ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
+ ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view li.item.cardrow.tile .ccat','TSK-62','שורת הסוג והמספר באריח המשימה'],['#view li.item.cardrow.tile .bnext','TSK-63','"הצעד הבא" באריח המשימה'],['#view li.item.cardrow.tile .blastl','TSK-64','העדכון האחרון באריח המשימה'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
  ['.bdone','BOX-56','כפתור "✓ בוצע" / "✓ השלב בוצע" על הכרטיס'],
  ['.cfield a.csite','CNT-64','קישור האתר בכרטיס איש קשר (פותח את האתר בלשונית חדשה)'],['.cform .cf-err','CNT-60','הודעה בתוך טופס איש קשר כשהשמירה נעצרת'],['.cform .etog','CNT-61','בורר "חברה / מחלקה | אדם" בראש טופס איש קשר'],['.cform .etog button:nth-of-type(1)','CNT-62','כפתור "🏢 חברה / מחלקה" (טופס איש קשר)'],['.cform .etog button:nth-of-type(2)','CNT-63','כפתור "👤 אדם" (טופס איש קשר)'],['.ccard .acts .cf-save','CNT-26','כפתור "שמור" (איש קשר)'],['.ccard .acts .cf-cancel','CNT-27','כפתור "ביטול" (איש קשר)'],
  ['.ltwo.ntwo>.swarn','EDT-90','אזהרה "זה נראה כמו סיסמה" בחלון העריכה (מתחת לפרטים ולעדכונים)'],['.csplit','BOX-61','אנשי קשר: רשימה מימין ופרטים משמאל (בטלפון – רשימה, והפרטים במגירה)'],['.crow','CNT-65','שורת איש קשר ברשימה (שם, סוג, חברה, מספר משימות) – לחיצה מציגה את הפרטים'],['.cpane','BOX-62','חלונית הפרטים של איש הקשר שנבחר (בטלפון – מגירה על כל המסך עם X)'],['.ccard .accard','BOX-41','כרטיס "⚡ פעולות" פתוח (איש קשר)'],['.ccard .acts','BOX-42','תיבת הכפתורים (איש קשר)'],['.ccard .tkcard','BOX-43','כרטיס "📋 משימות" פתוח (איש קשר)'],
  ['.ccard .foldbtn.fa','CNT-45','כפתור "⚡ פעולות" (איש קשר)'],['.ccard .foldbtn.ft','CNT-46','כפתור "📋 משימות" (איש קשר)'],
  ['.ccard .acts .edbtn','CNT-9','כפתור "✏️ ערוך" (איש קשר)'],['.ccard .acts .trash','CNT-10','כפתור "🗑️ מחק" (איש קשר)'],
  ['#c-site-title','CNT-44','שדה "שם הקישור לאתר" (איש קשר)'],
- ['#brief .bcard .bfootc','BOX-53','שורת "פתיחה ←" בתחתית כרטיס במסך הראשון, עם קו מעליה'],['li.item.cardrow .cfoot','BOX-54','שורת "פתיחה ←" בתחתית כרטיס המשימה ברשימה, עם קו מעליה'],['.failitem','TSK-59','כרטיס קטן "⚠️ משימה – לא הוצגה בגלל תקלה" במקום משימה שנכשלה בציור'],['#brief .bkbar','BOX-55','פס "💾 עברו N ימים מהגיבוי האחרון" עם "גיבוי עכשיו" במסך הראשון (תזכורת לגיבוי)'],['#last-backup','HDR-64','שורת "💾 גיבוי אחרון" במסך הראשון (אדומה אחרי יומיים)'],['#restore-btn','HDR-60','כפתור "♻️ שחזור מגיבוי" ברשימת "⚙️ עוד" (מוסיף מקובץ גיבוי רק את מה שחסר)'],['#restwin .logbox','WIN-14','חלון "שחזור מגיבוי"'],['#restwin-x','HDR-61','כפתור "✕ סגור" (שחזור מגיבוי)'],['#rest-go','HDR-62','כפתור "➕ הוסף את החסרים" / "♻️ שחזר את מה שסימנת" (שחזור מגיבוי)'],['#rest-no','HDR-63','כפתור "ביטול" (שחזור מגיבוי)'],['#restbody','BOX-59','רשימת מה יתווסף ומה נשאר (שחזור מגיבוי)'],['#backup-btn','HDR-57','כפתור "💾 גיבוי נתונים" ברשימת "⚙️ עוד" (שומר קובץ עם כל המשימות ואנשי הקשר)'],['#more-btn','HDR-50','כפתור "⚙️ עוד" (פותח את יומן שיפורים, גיבוי נתונים, העתק קוד, הורד קוד)'],['#more-pop','BOX-44','רשימת "⚙️ עוד"'],['#log-btn','HDR-44','כפתור "📒 יומן שיפורים"'],['#copy-code','HDR-45','כפתור "📋 העתק קוד"'],['#dl-code','HDR-49','כפתור "⬇️ הורד קוד"'],['#logq','HDR-46','חיפוש ביומן השיפורים'],['#codebox','HDR-47','תיבת הקוד להעתקה ידנית'],['#logprot','BOX-39','רשימת הרכיבים המוגנים (ביומן השיפורים)'],['#loglist','BOX-40','רשימת השיפורים (ביומן)'],['#logwin .logbox','WIN-7','חלון "יומן שיפורים"'],['#codewin .logbox','WIN-13','חלון "קוד הכלי" (העתקה ידנית)'] /* IMP-293: היה WIN-7, כמו יומן השיפורים */,['#logwin-x','HDR-48','כפתור "✕ סגור" (יומן שיפורים)'],['#codewin-x','HDR-59','כפתור "✕ סגור" (קוד הכלי)'] /* IMP-293: היה HDR-48 */,
+ ['#brief .bcard .bfootc','BOX-53','שורת "פתיחה ←" בתחתית כרטיס במסך הראשון, עם קו מעליה'],['li.item.cardrow .cfoot','BOX-54','שורת "פתיחה ←" בתחתית כרטיס המשימה ברשימה, עם קו מעליה'],['.failitem','TSK-59','כרטיס קטן "⚠️ משימה – לא הוצגה בגלל תקלה" במקום משימה שנכשלה בציור'],['#brief .bkbar','BOX-55','פס "💾 עברו N ימים מהגיבוי האחרון" עם "גיבוי עכשיו" במסך הראשון (תזכורת לגיבוי)'],['#last-backup','HDR-64','שורת "💾 גיבוי אחרון" במסך הראשון (אדומה אחרי יומיים)'],['#restore-btn','HDR-60','כפתור "♻️ שחזור מגיבוי" ברשימת "⚙️ עוד" (מוסיף מקובץ גיבוי רק את מה שחסר)'],['#restwin .logbox','WIN-14','חלון "שחזור מגיבוי"'],['#restwin-x','HDR-61','כפתור "✕ סגור" (שחזור מגיבוי)'],['#rest-go','HDR-62','כפתור "➕ הוסף את החסרים" / "♻️ שחזר את מה שסימנת" (שחזור מגיבוי)'],['#rest-no','HDR-63','כפתור "ביטול" (שחזור מגיבוי)'],['#restbody','BOX-59','רשימת מה יתווסף ומה נשאר (שחזור מגיבוי)'],['#backup-btn','HDR-57','כפתור "💾 גיבוי נתונים" ברשימת "⚙️ עוד" (שומר קובץ עם כל המשימות ואנשי הקשר)'],['#more-btn','HDR-50','כפתור "⚙️ עוד" (פותח את העתק קוד, גיבוי נתונים, שחזור מגיבוי, הורד קוד)'],['#more-pop','BOX-44','רשימת "⚙️ עוד"'],['#copy-code','HDR-45','כפתור "📋 העתק קוד"'],['#dl-code','HDR-49','כפתור "⬇️ הורד קוד"'],['#codebox','HDR-47','תיבת הקוד להעתקה ידנית'],['#codewin .logbox','WIN-13','חלון "קוד הכלי" (העתקה ידנית)'] /* IMP-293: היה WIN-7, כמו יומן השיפורים */,['#codewin-x','HDR-59','כפתור "✕ סגור" (קוד הכלי)'] /* IMP-293: היה HDR-48 */,
  ['.fold .accard','BOX-38','כרטיס "⚡ פעולות" פתוח (כפתור ותיבת הכפתורים יחד)'],
  ['.clink input','CNT-39','שדה חיפוש משימה (קשר למשימה, בכרטיס)'],['.ccard .clinkbtn','CNT-40','אפשרות "🔗 קשר למשימה קיימת" (תפריט "הוסף", איש קשר)'],['.clink .clinkitem','CNT-41','משימה ברשימה (קשר למשימה)'],['.clink .tlink','CNT-43','קישור "פתח" (אחרי קשר למשימה)'],['.clink .btn','CNT-42','כפתור "סגור" (קשר למשימה)'],['.ccard .clink','BOX-37','תיבת "קשר למשימה" בכרטיס'],
  ['#fix-float-btn','HDR-40','לשונית "מצב תיקון" (בקצה הימני)'],['#fix-float-copy','HDR-41','תגית "📋 HDR-40" (העתקת מזהה הכפתור הצף)'],
@@ -4365,7 +4396,7 @@ const CIDS=[
  ['#cmd-res','BOX-15','תוצאות החיפוש בשדה'],
  ['#ai','WIN-4','תשובת Claude'],
  
- ['#chg-banner','BOX-1','תיבת "בגרסה N השתנו" (מה חדש בגרסה)'],['#chg-banner .chgoff','HDR-39','כפתור "כבה סימון"'],['#chg-banner .chglink','HDR-51','קישור לרכיב שהשתנה (בתיבת "בגרסה N השתנו")'],
+ ['#more-ver','HDR-73','מספר הגרסה (בתפריט "⚙️ עוד")'], /* ו1: BOX-1, HDR-39 ו-HDR-51 הוסרו ולא יינתנו שוב (I-040B.1) */
  ['header h1','HDR-12','כותרת הדף'],
  // לשוניות
  ['#tabs','TAB-12','שורת הלשוניות למעלה'],['#tab-home','TAB-11','לשונית "🏠 מה מחכה לך"'],['#tab-today','TAB-1','לשונית "להיום"'],['#tab-inbox','TAB-2','לשונית "למיון"'],['#tab-all','TAB-3','לשונית "כל הפתוחות"'],
@@ -4412,7 +4443,6 @@ const BYLABEL=[ // רכיבים שמזוהים לפי הטקסט שלהם
 function tagCids(){
   for(const [sel,id,name] of CIDS) document.querySelectorAll(sel).forEach(e=>{if(!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}});
   for(const [sel,txt,id,name,pick] of BYLABEL) document.querySelectorAll(sel).forEach(x=>{if((x.textContent||'').trim().replace(/^[^\p{L}"]+/u,'').startsWith(txt)){const e=pick?pick(x):x;if(e&&!e.dataset.cid){e.dataset.cid=id;e.dataset.cname=name}}});
-  markChanged();
 }
 let tagQueued=false;
 new MutationObserver(recs=>{if(recs.every(r=>r.target.id==='chg-layer'||(r.target.closest&&r.target.closest('#chg-layer'))))return;if(tagQueued)return;tagQueued=true;queueMicrotask(()=>{tagQueued=false;tagCids()})}).observe(document.body,{childList:true,subtree:true});
@@ -4456,7 +4486,7 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.editor,input,textarea,select,[contenteditable="true"],.ccard,.cmd,#ai,.logwin,.toast')) return;
-  for(const id of ['logwin','codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
+  for(const id of ['codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
   if(typeof askOpenId!=='undefined'&&askOpenId) return;
   if(!document.querySelector('.editor')) return;
   const id=openId; openId=null; actsOpen.delete(id); render();
@@ -4478,38 +4508,10 @@ const fixHover=e=>{if(!fixMode)return;const c=e.target.closest&&e.target.closest
 document.addEventListener('mouseover',fixHover);
 let fixLastDis=null; document.addEventListener('mousemove',e=>{if(!fixMode)return;const d=hitDisabled(e.clientX,e.clientY)||null;if(d!==fixLastDis){fixLastDis=d;fixHover(e)}});
 document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixTip.style.top=Math.min(innerHeight-40,e.clientY+18)+'px';fixTip.style.left=Math.max(8,Math.min(innerWidth-fixTip.offsetWidth-8,e.clientX-fixTip.offsetWidth/2))+'px'});
-/* סימון רכיבים שהשתנו בגרסה הזו */
-function chgOff(){try{return localStorage.getItem('chg-off-'+APP_VERSION)==='1'}catch(_){return false}}
-/* S-144: מזהה השיפור מוצג IMP- (I-040D.2); S-N נשאר שם נוסף */
-const toImp=x=>String(x||'').replace(/\bS-(\d+)/g,'IMP-$1');
-function chgMap(){const c=CHANGED[APP_VERSION]; if(!c) return {}; const m={}; if(Array.isArray(c)){c.forEach(id=>m[id]=toImp(CHANGED_S[APP_VERSION]));return m} for(const k in c) m[k]=toImp(c[k]); return m}
-function cidName(id){const x=CIDS.find(c=>c[1]===id); if(x) return x[2]; const y=BYLABEL.find(c=>c[2]===id); return y?y[3]:''}
-let chgLayer=null, chgSig='';
-function drawChgTags(off){
-  if(!chgLayer){chgLayer=document.createElement('div');chgLayer.id='chg-layer';chgLayer.setAttribute('aria-hidden','true');document.body.append(chgLayer)}
-  const m=chgMap(); const items=[];
-  if(!off) document.querySelectorAll('.cid-chg').forEach(e=>{const r=e.getBoundingClientRect(); if(!r.width&&!r.height) return; const sid=m[e.dataset.cid]; if(!sid) return;
-    items.push([sid,Math.round(r.top+scrollY-10),Math.round(r.left+scrollX-4)])});
-  const sig=JSON.stringify(items); if(sig===chgSig) return; chgSig=sig;
-  chgLayer.replaceChildren(...items.map(([t,top,left])=>{const d=document.createElement('span');d.className='chgtag';d.textContent=t;d.style.top=Math.max(0,top)+'px';d.style.left=Math.max(0,left)+'px';return d}));
-  chgLayer.querySelectorAll('.chgtag').forEach(d=>{const o=d.getBoundingClientRect().right-document.documentElement.clientWidth+2;if(o>0)d.style.left=Math.max(0,parseFloat(d.style.left)-o)+'px'}); /* S-185: תג שיוצא מהמסך (למשל על הלשונית בקצה) נכנס פנימה */
-}
-function goChanged(id){
-  const els=[...document.querySelectorAll('[data-cid="'+id+'"]')].filter(e=>{const r=e.getBoundingClientRect();return r.width||r.height});
-  if(!els.length){toast(id+' '+cidName(id)+' לא מוצג עכשיו. הוא נמצא בחלון או בלשונית שסגורים כרגע.');return}
-  const e=els[0]; e.scrollIntoView({behavior:'smooth',block:'center'}); e.classList.add('chg-flash'); setTimeout(()=>e.classList.remove('chg-flash'),1600);
-}
-function markChanged(){
-  const m=chgMap(); const ids=Object.keys(m); const bar=document.getElementById('chg-banner'); const off=chgOff()||!ids.length;
-  document.querySelectorAll('[data-cid]').forEach(e=>e.classList.toggle('cid-chg',!off&&ids.includes(e.dataset.cid)));
-  if(bar){bar.hidden=off; if(!off&&!bar.dataset.done){bar.dataset.done='1';
-    const parts=[el('span',{},'בגרסה '+APP_VERSION+(CHANGED_S[APP_VERSION]?' ('+toImp(CHANGED_S[APP_VERSION])+')':'')+' השתנו (לחיצה מובילה לרכיב):')];
-    ids.forEach((id,i)=>{parts.push(el('button',{class:'chglink',type:'button',title:'הצג את הרכיב',onclick:()=>goChanged(id)},id+' '+cidName(id)+(m[id]?' ('+m[id]+')':'')));});
-    parts.push(el('button',{class:'chgoff',type:'button',onclick:()=>{try{localStorage.setItem('chg-off-'+APP_VERSION,'1')}catch(_){};bar.hidden=true;markChanged()}},el('span',{'aria-hidden':'true'},'✕'),'כבה סימון'));
-    bar.replaceChildren(...parts)}}
-  requestAnimationFrame(()=>drawChgTags(off));
-}
-addEventListener('resize',()=>{chgSig='';markChanged()});
+/* ו1 (T130; היזם 22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה, ממילא הכל נמצא במאגר"):
+   סימון השינויים הוסר – התיבה "בגרסה N השתנו", "כבה סימון", המסגרות והתגיות. CHANGED ו-CHANGED_S נשארים כרישום (T67), ולא מוצגים.
+   מספר הגרסה מוצג בצניעות בתפריט "⚙️ עוד" (HDR-73), כדי שאפשר יהיה לדעת איזו גרסה רצה */
+{const v=document.getElementById('more-ver'); if(v) v.textContent='גרסה '+APP_VERSION;}
 tagCids();
 
 })();
