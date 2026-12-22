@@ -1,0 +1,55 @@
+name: בדיקת קבלה עצמאית, סבב חמישי (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-287-r5. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
+# #64 (5e8cf46) ו-#65 (21313fe) מול main, ומיזוג ניסיון של שניהם; ו-#62 (bc6ae9f): T143 על main ועל שתי מוטציות.
+on:
+  push:
+    branches: ['claude/qa-acceptance-287-r5']
+permissions:
+  contents: write
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בניית הגרסאות והמוטציות
+        run: |
+          set -e; mkdir -p /tmp/v
+          git fetch -q origin pull/62/head pull/64/head pull/65/head
+          git config --global user.name qa; git config --global user.email noreply@anthropic.com
+          b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(sha256sum /tmp/v/$1.html | cut -c1-16)"; }
+          b main bb6609dee164b726b9a22a709e9b4b5016c906d0
+          b pr64 5e8cf46; b pr65 21313fe
+          git worktree add -q /tmp/w/combo bb6609dee164b726b9a22a709e9b4b5016c906d0
+          (cd /tmp/w/combo && git checkout 5e8cf46 -- src/js/04-contacts.js && git checkout 21313fe -- src/js/05-task-boxes.js && git diff --stat HEAD -- src && python tools/build.py >/dev/null && cp index.html /tmp/v/combo.html)
+          grep -c "ט3 (T145)" /tmp/v/combo.html; grep -c "ט4 (T146)" /tmp/v/combo.html
+          git show bc6ae9f:tests/test.py > /tmp/t62.py; cp tests/stub.js /tmp/stub.js
+          python - <<'PY'
+          s=open('/tmp/v/main.html',encoding='utf-8').read()
+          old="save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]})"
+          assert s.count(old)==1, s.count(old)
+          m1=s.replace(old,"(t.contact_ids=[...new Set([...(t.contact_ids||[]),c.id])],Store.update('tasks',t.id,{contact_ids:t.contact_ids}).catch(()=>{}))")
+          m2=s.replace(old,"void 0")
+          open('/tmp/v/mut1.html','w',encoding='utf-8').write(m1); open('/tmp/v/mut2.html','w',encoding='utf-8').write(m2); print('mutations ok')
+          PY
+      - name: '#64 ו-#65: לפני, אחרי ומשולב'
+        run: python -I tests/qa287/accept5.py tests/stub.js /tmp/qa287/r5 main=/tmp/v/main.html pr64=/tmp/v/pr64.html pr65=/tmp/v/pr65.html combo=/tmp/v/combo.html
+      - name: '#62: T143 על main (צפוי: עובר)'
+        if: always()
+        run: python -I tests/qa287/t143_only.py /tmp/t62.py /tmp/v/main.html | tee /tmp/qa287/r5/t143-main.txt
+      - name: '#62: T143 על מוטציה 1 (צפוי: נכשל עם הסבר)'
+        if: always()
+        run: python -I tests/qa287/t143_only.py /tmp/t62.py /tmp/v/mut1.html | tee /tmp/qa287/r5/t143-mut1.txt || true
+      - name: '#62: T143 על מוטציה 2 (צפוי: נכשל עם הסבר)'
+        if: always()
+        run: python -I tests/qa287/t143_only.py /tmp/t62.py /tmp/v/mut2.html | tee /tmp/qa287/r5/t143-mut2.txt || true
+      - name: התוצאות לענף claude/qa-acceptance-287-r5-shots
+        if: always()
+        run: |
+          cd /tmp/qa287 && git init -q -b shots && git add -A
+          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 287, סבב חמישי (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-r5-shots
