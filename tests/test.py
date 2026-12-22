@@ -2767,33 +2767,41 @@ async def main(path):
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
             for fail in (False,True):
+              step='פתיחת הדף'
+              try:
                 pg,eq=await page(b,H,w=1400)
                 tid,num=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox'&&!(t.contact_ids||[]).includes('c2'));return [t.id,t.num]}")
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                step='בחירת איש הקשר'; await tab(pg,'אנשי קשר'); await csel(pg,'c2')
                 if await has(pg,'#view #ccard-c2 .foldbtn.ft[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
-                await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
+                step='פתיחת "קשר למשימה קיימת"'; await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
                 await pg.click('#view #ccard-c2 .addpop .clinkbtn'); await pg.wait_for_timeout(250)
                 if fail: await pg.evaluate("(i)=>{window.__failUpd=(n,id,d)=>n==='tasks'&&id===i&&d&&'contact_ids' in d}",tid)
-                await pg.fill('#clink-c2',str(num)); await pg.wait_for_timeout(200)
+                step='בחירת המשימה'; await pg.fill('#clink-c2',str(num)); await pg.wait_for_timeout(200)
                 # בוחרים בדיוק את המשימה (Enter בוחר את הראשונה ברשימה, ו-#1 מתאים גם ל-#124)
                 await pg.evaluate("(n)=>{const b=[...document.querySelectorAll('#view #ccard-c2 .clinkitem')].find(x=>x.textContent.startsWith('#'+n+' '));if(b)b.click()}",num); await pg.wait_for_timeout(900)
                 st=await pg.evaluate("(i)=>(window.__get('tasks',i)||{}).contact_ids||[]",tid)
                 if fail:
                     r['כשל: מופיעה הודעה שהשינוי לא נשמר']=await pg.evaluate("()=>document.body.innerText.includes('לא נשמר')")
                     r[f'כשל: באחסון אין שיוך ({st})']='c2' not in st
-                    await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
+                    step='בדיקת המשימה'; await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
                     await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                     txt=await pg.evaluate("()=>{const e=document.querySelector('#view .twin .ctside');return e?e.innerText:''}")
                     r['כשל: במשימה על המסך אין את איש הקשר']='משה כהן' not in txt
                 else:
                     r[f'הצלחה: באחסון יש שיוך ({st})']='c2' in st
                     ok=await has(pg,'#view #ccard-c2 .clink .tlink'); r['הצלחה: יש "פתח"']=ok
+                    step='מעבר למשימה'
                     if ok: await pg.click('#view #ccard-c2 .clink .tlink'); await pg.wait_for_timeout(500)
+                    else: await tab(pg,'כל הפתוחות')
                     await peek(pg,tid); await pg.wait_for_timeout(300)
                     await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                     txt=await pg.evaluate("()=>{const e=document.querySelector('#view .twin .ctside');return e?e.innerText:''}")
                     r['הצלחה: במשימה שנפתחה איש הקשר כבר מופיע']='משה כהן' in txt
                 r[f'{fail}: בלי שגיאות']=not eq; await pg.close()
+              except Exception as ex:
+                  r[f'{"כשל" if fail else "הצלחה"}: הבדיקה נעצרה בשלב "{step}" ({str(ex)[:120]})']=False
+                  try: await pg.close()
+                  except Exception: pass
             bad=[k for k,v in r.items() if not v]
             if bad: print('T143 נכשל:',bad)
             res['T143 "קשר למשימה קיימת" מכרטיס איש קשר: הצלחה ומעבר מיידי, וכשל בשמירה (ב6, GPT 284 3א-5)']= not bad
