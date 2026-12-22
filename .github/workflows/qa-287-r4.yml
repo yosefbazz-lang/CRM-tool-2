@@ -1,0 +1,50 @@
+name: בדיקת קבלה עצמאית, סבב רביעי (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-287-r4. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
+# #53 (e850d12) ו-#56 (98e918d) אחרי התיקונים, מול main; ו-#62 (977851c): האם T143 תופסת תקלה (שתי מוטציות).
+on:
+  push:
+    branches: ['claude/qa-acceptance-287-r4']
+permissions:
+  contents: write
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בניית הגרסאות והמוטציות
+        run: |
+          set -e; mkdir -p /tmp/v
+          b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(sha256sum /tmp/v/$1.html | cut -c1-16)"; }
+          b main bb6609dee164b726b9a22a709e9b4b5016c906d0
+          b pr53 e850d12; b pr56 98e918d; b pr62 977851c
+          git show 977851c:tests/test.py > /tmp/t62.py; cp tests/stub.js /tmp/stub.js
+          python - <<'PY'
+          s=open('/tmp/v/main.html',encoding='utf-8').read()
+          old="save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]})"
+          assert s.count(old)==1, s.count(old)
+          m1=s.replace(old,"(t.contact_ids=[...new Set([...(t.contact_ids||[]),c.id])],Store.update('tasks',t.id,{contact_ids:t.contact_ids}).catch(()=>{}))")
+          m2=s.replace(old,"void 0")
+          open('/tmp/v/mut1.html','w',encoding='utf-8').write(m1); open('/tmp/v/mut2.html','w',encoding='utf-8').write(m2); print('mutations ok')
+          PY
+      - name: '#53 ו-#56 אחרי התיקונים'
+        run: python -I tests/qa287/accept4.py tests/stub.js /tmp/qa287/r4 main=/tmp/v/main.html pr53=/tmp/v/pr53.html pr56=/tmp/v/pr56.html
+      - name: '#62: T143 על main (צפוי: עובר)'
+        if: always()
+        run: python -I tests/qa287/t143_only.py /tmp/t62.py /tmp/v/main.html | tee /tmp/qa287/r4/t143-main.txt
+      - name: '#62: T143 על main שבור – שיוך בלי הודעה ובלי חזרה בכשל (צפוי: נכשל)'
+        if: always()
+        run: python -I tests/qa287/t143_only.py /tmp/t62.py /tmp/v/mut1.html | tee /tmp/qa287/r4/t143-mut1.txt || true
+      - name: '#62: T143 על main שבור – השיוך לא נשמר בכלל (צפוי: נכשל)'
+        if: always()
+        run: python -I tests/qa287/t143_only.py /tmp/t62.py /tmp/v/mut2.html | tee /tmp/qa287/r4/t143-mut2.txt || true
+      - name: התוצאות לענף claude/qa-acceptance-287-r4-shots
+        if: always()
+        run: |
+          cd /tmp/qa287 && git init -q -b shots && git add -A
+          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 287, סבב רביעי (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-r4-shots
