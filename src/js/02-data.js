@@ -43,12 +43,20 @@ async function remove(coll,id,msg){
 }
 /* IMP-210 (CNT-10; מוגן ד., "מאשר – ניתוק מהמשימות" 23/11): מחיקת איש קשר מנתקת אותו מכל המשימות שלו (contact_ids). "בטל" מחזיר גם את הקישורים. (ביקורת GPT 2.2) */
 async function removeContact(c){
-  const linked=tasks.filter(t=>(t.contact_ids||[]).includes(c.id)).map(t=>t.id);
-  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':linked.length+' משימות'):''));
-  if(undoData&&undoData.item&&undoData.item.id===c.id) undoData.links=linked;
+  /* בטיחות ד (T127, חוות דעת 7910793509): משימה מפנה לאיש קשר בשלושה מקומות לפי src/schema.md – contact_ids, "מול מי" (vs_id) ו"עבור מי" בענף (branches[].for_id).
+     המחיקה מנתקת את שלושתם, ו"בטל" מחזיר אותם (undoData.refs). הענף עצמו והשם שבו (for) נשארים – רק המזהה מתנקה */
+  const has=t=>(t.contact_ids||[]).includes(c.id)||t.vs_id===c.id||(t.branches||[]).some(b=>b&&b.for_id===c.id);
+  const linked=tasks.filter(has).map(t=>t.id);
+  const refs=tasks.filter(has).map(t=>({id:t.id,ci:(t.contact_ids||[]).includes(c.id),vs:t.vs_id===c.id,br:(t.branches||[]).map((b,i)=>b&&b.for_id===c.id?[i,b.id||null]:null).filter(Boolean)}));
+  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':'־'+linked.length+' משימות'):''));
+  if(undoData&&undoData.item&&undoData.item.id===c.id){undoData.links=refs.filter(x=>x.ci).map(x=>x.id); undoData.refs=refs}
   await p;
   if(contacts.some(x=>x.id===c.id)) return; /* המחיקה נכשלה, או "בטל" – לא מנתקים */
-  for(const tid of linked){const t=tasks.find(x=>x.id===tid); if(t&&(t.contact_ids||[]).includes(c.id)) await save('tasks',tid,{contact_ids:(t.contact_ids||[]).filter(x=>x!==c.id)})}
+  for(const tid of linked){const t=tasks.find(x=>x.id===tid); if(!t||!has(t)) continue; const pt={};
+    if((t.contact_ids||[]).includes(c.id)) pt.contact_ids=(t.contact_ids||[]).filter(x=>x!==c.id);
+    if(t.vs_id===c.id) pt.vs_id=null;
+    if((t.branches||[]).some(b=>b&&b.for_id===c.id)) pt.branches=(t.branches||[]).map(b=>b&&b.for_id===c.id?{...b,for_id:null}:b);
+    await save('tasks',tid,pt)}
 }
 /* IMP-345 (שלב 4): "בטל" מחזיר רק את מה שהפעולה האחרונה שינתה. after – המצב מיד אחרי הפעולה (נשמר כשההודעה עם "בטל" מופיעה).
    שדה חוזר רק אם הפעולה שינתה אותו (before≠after), ורק אם הוא עדיין כמו אחרי הפעולה (לא שונה מאז ממקור אחר). בלי after – משווים למצב הנוכחי */
@@ -73,6 +81,12 @@ async function undo(){
   const nf=x=>JSON.stringify({...x,files:0}); if(coll==='tasks'&&id===openId&&o0&&document.querySelector('.efold .fih')&&nf(o0)===nf(arr[i])) refreshEditFiles(); else render(); /* IMP-248 */
   if(db){try{if(!o0) await Store.set(coll,id,data); else if(Object.keys(up).length) await Store.update(coll,id,up)}catch(e){back(coll,id,o0); render(); showBanner('השחזור לא נשמר, והמסך חזר למצב הקודם. נסה שוב.'); return}}
   for(const tid of links){const t=tasks.find(x=>x.id===tid); if(t&&!(t.contact_ids||[]).includes(id)) await save('tasks',tid,{contact_ids:[...(t.contact_ids||[]),id]})} /* IMP-210 */
+  /* בטיחות ד (T127): "מול מי" ו"עבור מי" בענף חוזרים רק אם הם עדיין ריקים (לא נבחר מאז איש קשר אחר) */
+  for(const x of (undoData0.refs||[])){const t=tasks.find(y=>y.id===x.id); if(!t) continue; const pt={};
+    if(x.vs&&!t.vs_id) pt.vs_id=id;
+    const same=(b,i)=>b&&!b.for_id&&x.br.some(([j,bid])=>j===i&&(bid==null||b.id===bid)); /* אותו ענף: אותו מקום ואותו מזהה */
+    if((x.br||[]).length&&(t.branches||[]).some(same)) pt.branches=(t.branches||[]).map((b,i)=>same(b,i)?{...b,for_id:id}:b);
+    if(Object.keys(pt).length) await save('tasks',x.id,pt)}
 }
 /* IMP-216 (HDR-38): "בטל" מופיע רק כשיש מה לבטל – כשההודעה באה מיד אחרי פעולה ששמרה מצב קודם. הודעה בלי פעולה כזו (למשל "הקוד הועתק") – בלי "בטל", ו"בטל" ישן לא נשאר פעיל */
 let toastUndo=null;

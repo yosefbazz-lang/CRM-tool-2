@@ -131,17 +131,6 @@ li.item .row .ctside .inset.near{padding:0;margin:8px 0 0}
 .logwin[hidden]{display:none}
 .logbox{background:var(--surface);color:var(--ink);border-radius:14px;width:min(860px,100%);max-height:92vh;display:flex;flex-direction:column;gap:10px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .loghead{display:flex;align-items:center;justify-content:space-between;gap:10px}.loghead h2{margin:0;font-size:20px}
-.logprot{border:2px solid var(--accent);border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
-.logprot ul{margin:6px 0 0;padding-inline-start:20px}
-#logq{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
-.logcount{font-size:13px;color:var(--muted,#667)}
-.loglist{overflow:auto;display:flex;flex-direction:column;gap:8px;min-height:0}
-.logitem{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
-.logitem .lh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700}
-.logitem .lid{color:var(--accent)}.logitem .lkind,.logitem .lst{font-weight:600;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:1px 8px}
-.logitem .lw{margin:4px 0;line-height:1.5}
-.logitem details{font-size:14px}.logitem details summary{cursor:pointer;color:var(--accent)}
-.logitem .lc{font-size:13px;margin-top:4px;direction:ltr;text-align:right}
 #codebox{width:100%;min-height:55vh;font:12px/1.4 monospace;direction:ltr;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 /* S-171: כרטיס "פעולות" פתוח – כפתור ותיבה אחד */
 li.item .row .fold .accard{border:2px solid var(--accent);border-radius:12px;--ach:42px}
@@ -172,21 +161,11 @@ li.item .row .fold .ctcard>.ctside{position:static}
 .editor{padding-inline-start:34px;border-top:1px dashed var(--line);padding-top:10px}
 .editor label,.cform label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin-bottom:3px}
 .fixbanner{background:var(--mark);color:var(--mark-ink);border-radius:8px;padding:8px 12px;font-size:14px;font-weight:600}
-.chgbanner{background:var(--surface);border:2px dashed var(--accent);border-radius:8px;padding:6px 12px;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 body.fixmode [data-cid]{cursor:copy}
 body.fixmode .cid-hover{outline:2px solid var(--accent);outline-offset:2px}
-.cid-chg{outline:2px dashed var(--accent);outline-offset:2px}
-#chg-layer{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:50}
-.chgtag{position:absolute;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;line-height:1;border-radius:4px;padding:2px 5px;white-space:nowrap;direction:ltr;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.chg-flash{outline:3px solid var(--accent)!important;outline-offset:3px;transition:outline-color .2s}
 .editor .what{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border-inline-start:4px solid var(--accent);border-radius:6px;padding:8px 10px;font-size:14px;line-height:1.6;margin-top:6px}
 .editor .what b{color:var(--accent)}
 .editor .what .wwarn{color:var(--late);font-weight:700}
-/* S-92: "כבה סימון" ככפתור בולט בקצה התיבה */
-.chgbanner .chgoff{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;background:var(--accent);color:var(--surface);border:1px solid var(--accent);border-radius:6px;padding:4px 12px;cursor:pointer;white-space:nowrap}
-.chgbanner .chgoff:hover{background:color-mix(in srgb,var(--accent) 78%,var(--ink));border-color:color-mix(in srgb,var(--accent) 78%,var(--ink))} /* S-196: מתכהה כמו שאר הכפתורים הכחולים (S-192) */
-.chgbanner .chgoff:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.chgbanner .chglink{font:inherit;font-size:14px;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .fixtip{position:fixed;z-index:60;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;border-radius:6px;padding:4px 8px;pointer-events:none;white-space:nowrap}
 .item .txt .tnum{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;unicode-bidi:isolate;margin-inline-end:6px}
 .histbtn{background:none;border:0;padding:2px 0;margin-top:4px;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -465,8 +444,8 @@ li.item.editing .row .acts:has(.eback) .esave{grid-column:auto}
 .xrow .xdel{flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer}.xrow .xdel:hover{color:var(--late);border-color:var(--late)}
 .xadd{display:block;background:none;border:0;color:var(--accent);font:inherit;font-weight:600;cursor:pointer;padding:6px 0 0}
 /* S-196: מצב עכבר ל"+ טלפון נוסף", "+ דוא"ל נוסף" (CNT-32, CNT-33) ולקישור בפס הגרסה (HDR-51): רקע כחול בהיר, כמו "◂ בהמשך" (S-191) */
-.xadd,.chgbanner .chglink{border-radius:6px;padding-inline:6px;margin-inline:-6px;transition:background-color .12s}
-.xadd:hover,.chgbanner .chglink:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.xadd{border-radius:6px;padding-inline:6px;margin-inline:-6px;transition:background-color .12s}
+.xadd:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .xlbl{color:var(--muted);font-size:13px;margin-inline-start:6px}
 .acts .esave{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700}
 .acts .eclose{border-color:var(--line);background:var(--surface);color:var(--ink);font-weight:600}.acts .eclose:hover{border-color:var(--accent);color:var(--accent)}
@@ -1055,3 +1034,22 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 }
 #view .cfold .accard .acts{justify-content:flex-start}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}
+
+.morepop .more-ver{display:block;padding:6px 10px 2px;font-size:12px;color:var(--muted)} /* ו1: מספר הגרסה, בצניעות */
+/* ה6 (T137): אזור הפרטים באנשי קשר לפני שבוחרים איש קשר – הנחיה שקטה. בטלפון האזור מוסתר ממילא עד שבוחרים (המגירה) */
+#view .cpane.cpempty .cpick{margin:12px 4px;color:var(--muted)}
+/* ה4 (T141): הקידומת בטופס איש קשר – תווית קטנה בתוך התיבה למעלה והערך מתחתיה, באותו ריווח כמו שאר השדות */
+.cform .tel .pfxw{position:relative;display:flex;flex:none}
+.cform.flab .tel .pfxw>.tpfx{padding:19px 8px 5px}
+/* ח1 (EDT-1, היזם 21/12): שדה "נושא המשימה" ברוחב התוכן שלו – נושא קצר ברוחב של "מול מי" (360), נושא ארוך גדל עד רוחב החלון ושם עובר שורה */
+@supports (field-sizing:content){
+  .editor.flab .fl:has(>#edit-text){width:fit-content;min-width:min(100%,360px);max-width:100%;box-sizing:border-box}
+  .editor.flab .fl>#edit-text{width:auto;min-width:100%;max-width:100%}
+}
+/* ח1 (#14 שורה 38, היזם 21/12; לפי סריקת השדות ב-#67): בטופס איש קשר ובחיפוש אנשי הקשר, שדה ברוחב התוכן שלו.
+   ערך קצר – רוחב 300 לפחות; ערך ארוך – השדה גדל עד רוחב הטופס. "דוא"ל" וטלפון לא משתנים: הם בשורה עם 🗑️, וכבר ברוחב המקום שלהם. בלי תמיכה בדפדפן – כמו קודם */
+@supports (field-sizing:content){
+  .cform.flab :is(#c-name,#c-last,#c-company,#c-dept,#c-role,#c-site-title,#c-kind){field-sizing:content;width:auto;min-width:min(100%,300px);max-width:100%;box-sizing:border-box}
+  .cbar .csearch{flex:0 1 auto}
+  .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
+}
