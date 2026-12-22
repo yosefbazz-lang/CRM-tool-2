@@ -1,10 +1,10 @@
-name: בדיקת קבלה עצמאית לתיקוני הלילה 22/12 (ענף בדיקה בלבד)
-# רץ רק בדחיפה לענף claude/qa-acceptance-287. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
-# לפני = main (bb6609d). אחרי = ה-head של כל PR (#46 9d3a655, #47 a546027, #49 65c080f, #50 215c01a, #51 f6c55f3).
-# משולב = מיזוג ניסיון של חמשתם על main (הענף הזה עצמו, בלי הקבצים של הבדיקה).
+name: בדיקת קבלה עצמאית לתיקוני הלילה 22/12, סבב שלישי (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-287-r3. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
+# לפני = main (bb6609d). אחרי = ה-head של כל PR (#55 d74c050, #57 11ee161, #58 98aaa1d, #59 9d7678d, #60 46ee664, #61 e8bc763).
+# משולב = מיזוג ניסיון של 15 ה-PR של הלילה על main, בלי #54 שחזר לבונה (הענף הזה עצמו, בלי הקבצים של הבדיקה).
 on:
   push:
-    branches: ['claude/qa-acceptance-287']
+    branches: ['claude/qa-acceptance-287-r3']
 permissions:
   contents: write
 jobs:
@@ -23,15 +23,22 @@ jobs:
           set -e; mkdir -p /tmp/v
           b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(sha256sum /tmp/v/$1.html | cut -c1-16) $(grep -o 'const APP_VERSION=[0-9]*' /tmp/v/$1.html)"; }
           b main bb6609dee164b726b9a22a709e9b4b5016c906d0
-          b pr46 9d3a655; b pr47 a546027; b pr49 65c080f; b pr50 215c01a; b pr51 f6c55f3
+          b pr55 d74c050; b pr57 11ee161; b pr58 98aaa1d; b pr59 9d7678d; b pr60 46ee664; b pr61 e8bc763
           python tools/build.py >/dev/null && cp index.html /tmp/v/combined.html && echo "combined $(git rev-parse --short HEAD) $(sha256sum /tmp/v/combined.html | cut -c1-16)"
-      - run: python -I tests/qa287/accept.py tests/stub.js /tmp/qa287 main=/tmp/v/main.html pr49=/tmp/v/pr49.html pr46=/tmp/v/pr46.html pr47=/tmp/v/pr47.html pr50=/tmp/v/pr50.html pr51=/tmp/v/pr51.html combined=/tmp/v/combined.html
-      - name: התוצאות והצילומים לענף claude/qa-acceptance-287-shots (קריאה בלי הורדה)
+      - name: תרחישי הסבב השלישי (לפני, כל PR, משולב)
+        run: python -I tests/qa287/accept3.py tests/stub.js /tmp/qa287/r3 main=/tmp/v/main.html pr55=/tmp/v/pr55.html pr57=/tmp/v/pr57.html pr58=/tmp/v/pr58.html pr59=/tmp/v/pr59.html pr60=/tmp/v/pr60.html pr61=/tmp/v/pr61.html combined=/tmp/v/combined.html
+      - name: תרחישי הסבב השני שוב, על המשולב
+        if: always()
+        run: python -I tests/qa287/accept2.py tests/stub.js /tmp/qa287/r2 main=/tmp/v/main.html combined=/tmp/v/combined.html
+      - name: תרחישי הסבב הראשון שוב, על המשולב (שבירה בזרימות קרובות)
+        if: always()
+        run: python -I tests/qa287/accept.py tests/stub.js /tmp/qa287/r1 main=/tmp/v/main.html combined=/tmp/v/combined.html
+      - name: התוצאות והצילומים לענף claude/qa-acceptance-287-r3-shots (קריאה בלי הורדה)
         if: always()
         run: |
           cd /tmp/qa287 && git init -q -b shots && git add -A
-          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 287 (${GITHUB_SHA::7})"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-shots
+          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 287, סבב שלישי (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-r3-shots
   full-combined:
     name: כל הבדיקות הקבועות ומעבר הלחיצות על המיזוג המשולב
     if: ${{ !contains(github.event.head_commit.message, '[רק-תרחישים]') }}
