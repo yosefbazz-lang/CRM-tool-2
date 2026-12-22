@@ -181,7 +181,7 @@ function contactsEditor(t,opts={}){
 /* IMP-205 (EDT-76): "עבור מי מטפלים" – בחירה מאנשי הקשר שמסומנים "עבורו אני מטפל" */
 /* IMP-255, EDT-76, EDT-79 (Issue #13): "עבור מי מטפלים" – שדה אחד עם רשימה נפתחת במקום שורת כפתורים. רואים רק מה שנבחר; לחיצה פותחת רשימה עם חיפוש בהקלדה.
    היזם, 01/12/2026: "[EDT-76]... לא אמור להופיע כלום זה צריך להיות שדה עם רשימה נפתחת"; בחירה: "א. שדה עם רשימה נפתחת". */
-document.addEventListener('pointerdown',e=>{document.querySelectorAll('.fdd.open').forEach(w=>{if(!w.contains(e.target)&&w._close) w._close()})},true);
+document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; /* ג2 */ document.querySelectorAll('.fdd.open').forEach(w=>{if(!w.contains(e.target)&&w._close) w._close()})},true);
 function forPicker(ctEd){
   const box=el('div',{class:'forpick fdd'}); let open=false, q='';
   /* IMP-257 (Issue #13): "שאר אנשי הקשר" – בחירה מסמנת אותו "עבורו אני מטפל" רק ב"שמור" (ctEd._mk), כדי לא לבנות את החלון מחדש ולמחוק שינויים */

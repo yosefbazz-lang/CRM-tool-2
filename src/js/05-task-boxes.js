@@ -41,7 +41,7 @@ function floatPop(pop,anchor,{match=false}={}){
 }
 /* S-132: שורה קומפקטית לקשורות / אנשי קשר – תגיות צבעוניות וכפתור "＋ הוסף ▾" עם תפריט וחיפוש קטן */
 let addPopClose=null;
-document.addEventListener('pointerdown',e=>{if(addPopClose&&!e.target.closest('.addmenu'))addPopClose()},true);
+document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; /* ג2 */ if(addPopClose&&!e.target.closest('.addmenu'))addPopClose()},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addPopClose){e.stopPropagation();addPopClose()}},true);
 function addMenu(btnClass,items){
   const wrap=el('span',{class:'addmenu'}); let pop=null; let abtn=null; /* S-197: aria-expanded לארבעת מצבי הצבע */
