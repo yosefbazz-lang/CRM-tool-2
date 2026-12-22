@@ -1,0 +1,44 @@
+name: בדיקת שימושיות (ענף בדיקה בלבד, לא למיזוג)
+# רץ רק בדחיפה לענף claude/qa-usability. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני דמה בלבד.
+# בונה את הגרסאות שרשומות ב-tests/qa-usability/versions.txt (שם ו-commit בכל שורה), ומריץ את מעבר המשתמש בטלפון ובמחשב.
+on:
+  push:
+    branches: ['claude/qa-usability']
+permissions:
+  contents: write
+concurrency:
+  group: qa-usability
+  cancel-in-progress: true
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בניית הגרסאות
+        run: |
+          set -e; mkdir -p /tmp/v; ARGS=""
+          git fetch -q origin '+refs/pull/*/head:refs/remotes/pr/*'
+          while read -r n sha; do
+            [ -z "$n" ] && continue
+            git worktree add -q /tmp/w/$n $sha
+            (cd /tmp/w/$n && python tools/build.py >/dev/null && cp index.html /tmp/v/$n.html)
+            echo "$n $sha $(sha256sum /tmp/v/$n.html | cut -c1-16)" | tee -a /tmp/v/built.txt
+          done < tests/qa-usability/versions.txt
+      - name: מעבר משתמש
+        run: |
+          set -e; A=""; while read -r n sha; do [ -n "$n" ] && A="$A $n=/tmp/v/$n.html"; done < tests/qa-usability/versions.txt
+          STUBREF=$(head -2 tests/qa-usability/versions.txt | tail -1 | cut -d' ' -f2)
+          git show "$STUBREF:tests/stub.js" > /tmp/stub.js
+          mkdir -p /tmp/qa && cp /tmp/v/built.txt /tmp/qa/
+          python -I tests/qa-usability/walk.py /tmp/stub.js /tmp/qa $A | tee /tmp/qa/console.txt
+      - name: התוצאות לענף claude/qa-usability-shots
+        if: always()
+        run: |
+          cd /tmp/qa && git init -q -b shots && git add -A
+          git -c user.name="Claude (usability)" -c user.email="noreply@anthropic.com" commit -qm "בדיקת שימושיות (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-usability-shots

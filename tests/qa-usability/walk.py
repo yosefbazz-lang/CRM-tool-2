@@ -1,0 +1,157 @@
+# מעבר כמו משתמש (בודק שימושיות, ענף בדיקה בלבד, לא למיזוג). נתוני דמה בלבד (tests/stub.js).
+# שימוש: python -I walk.py <stub.js> <תיקיית פלט> name=<index.html> [name=<index.html> ...]
+# לכל גרסה, ב-390 וב-1280: צילום אחרי כל צעד, שגיאות בדף, גלילה הצידה, ורשימת צעדים שלא הצליחו.
+import asyncio, json, os, sys, zlib, struct
+from playwright.async_api import async_playwright
+
+STUB = open(sys.argv[1], encoding='utf-8').read()
+OUT = sys.argv[2]
+VERS = [a.split('=', 1) for a in sys.argv[3:]]
+CHG_OFF = "(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){return String(k).startsWith('chg-off-')?'1':g.call(this,k)}})()"
+ERRS = 'window.__errs=[];addEventListener("error",e=>__errs.push(String(e.message||e.type)));addEventListener("unhandledrejection",e=>__errs.push(String(e.reason&&e.reason.message||e.reason)));window.confirm=()=>true;'
+MCP = "window.__mcp={callTool:async(s,t,a)=>{(window.__calls=window.__calls||[]).push([s,t,a]); await new Promise(r=>setTimeout(r,1500)); return a&&a.base64Content?{content:[{type:'text',text:JSON.stringify({id:'drvS'})}]}:{}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
+
+
+def png(w, h):
+    raw = b''.join(b'\x00' + os.urandom(w * 3) for _ in range(h))
+    ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d) & 0xffffffff)
+    return b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw, 1)) + ch(b'IEND', b'')
+
+
+BIG = png(1200, 1000)
+OVER = """()=>{const W=innerWidth,o=[];const s=document.scrollingElement.scrollWidth;if(s>W+1)o.push('גלילה הצידה: '+s+'>'+W);
+ for(const e of document.querySelectorAll('button,input,select,textarea,a')){const r=e.getBoundingClientRect();if(r.width<2||r.height<2)continue;const c=getComputedStyle(e);if(c.visibility==='hidden')continue;
+  if(r.right>W+2||r.left<-2)o.push('מחוץ למסך: '+(e.getAttribute('aria-label')||e.title||e.textContent||e.id||e.className).toString().trim().slice(0,40))}
+ return [...new Set(o)].slice(0,12)}"""
+
+
+async def run(b, name, path, w, dark, script, extra=''):
+    H = open(path, encoding='utf-8').read().replace('<script id="src0-s">', '<script>window.__heavy=1;' + extra + '</script><script>' + STUB + '</script><script id="src0-s">', 1)
+    pg = await b.new_page(viewport={'width': w, 'height': 844 if w < 600 else 800}, is_mobile=w < 600, has_touch=w < 1024, color_scheme='dark' if dark else 'light')
+    await pg.clock.set_fixed_time('2026-12-08T10:00:00+02:00')
+    await pg.add_init_script(CHG_OFF); await pg.add_init_script(ERRS)
+    if extra: await pg.add_init_script(extra)
+
+    async def rt(q):
+        u = q.request.url
+        if u.startswith('https://t.test/app'): await q.fulfill(body=H, content_type='text/html')
+        elif '/_blob/' in u: await q.fulfill(body=BIG, content_type='image/png')
+        else: await q.abort()
+    await pg.route('**/*', rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(2500)
+    log = []
+    tag = f'{name}-{w}{"-dark" if dark else ""}'
+    os.makedirs(os.path.join(OUT, tag), exist_ok=True)
+    n = [0]
+
+    async def shot(label, full=False):
+        n[0] += 1
+        f = f'{n[0]:02d}-{label}.png'
+        await pg.screenshot(path=os.path.join(OUT, tag, f), full_page=full)
+        e = await pg.evaluate('()=>{const a=window.__errs.slice();window.__errs.length=0;return a}')
+        o = await pg.evaluate(OVER)
+        log.append({'step': f, 'errors': e, 'layout': o})
+
+    async def do(label, fn, full=False):
+        try:
+            await fn(); await pg.wait_for_timeout(500)
+        except Exception as e:
+            log.append({'step': label, 'fail': str(e)[:200]})
+        await shot(label, full)
+    await script(pg, do, shot)
+    await pg.close()
+    return tag, log
+
+
+async def tabn(pg, t):
+    await pg.locator('#tabs button', has_text=t).first.click(timeout=4000)
+
+
+async def closeall(pg):
+    for _ in range(3):
+        x = pg.locator('.twin .tw-x:visible')
+        if await x.count(): await x.first.click(timeout=2000); await pg.wait_for_timeout(300)
+        c = pg.locator('.twin .ebar button:visible', has_text='ביטול')
+        if await c.count(): await c.first.click(timeout=2000); await pg.wait_for_timeout(300)
+
+
+async def journey(pg, do, shot):
+    await shot('בית', True)
+    names = [x.strip() for x in await pg.locator('#tabs button').all_inner_texts()]
+    for i, t in enumerate(names[:8]):
+        await do('לשונית-' + str(i + 1), lambda t=t: pg.locator('#tabs button').nth(names.index(t)).click(timeout=4000))
+    # חיפוש
+    await do('חיפוש-ביטוח', lambda: pg.fill('#capture', 'ביטוח'))
+    await do('חיפוש-בחירה-ראשונה', lambda: pg.locator('#cmd-res .ritem').first.click(timeout=4000))
+    await closeall(pg); await pg.keyboard.press('Escape')
+    # משימה חדשה מהשורה הראשית
+    async def newtask():
+        await pg.fill('#capture', 'לבדוק את המזגן בחדר הקטן'); await pg.press('#capture', 'Enter')
+    await do('משימה-חדשה-אנטר', newtask)
+    await closeall(pg)
+    # כרטיס משימה ולשוניות
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'))
+    await do('כרטיס-משימה', lambda: pg.locator('#view section.group li.item.cardrow.tile .ccat').first.click(timeout=4000))
+    tabs = pg.locator('.twin .tstrip .ttab:visible')
+    for i in range(await tabs.count()):
+        await do('כרטיס-לשונית-' + str(i + 1), lambda i=i: tabs.nth(i).click(timeout=3000))
+    await closeall(pg)
+    # עריכה ושמירה
+    async def edit():
+        await tabn(pg, 'כל הפתוחות'); await pg.wait_for_timeout(300)
+        await pg.locator('#view section.group li.item.cardrow.tile .bopen').first.click(timeout=4000)
+    await do('עריכת-משימה', edit)
+    async def retitle():
+        i = pg.locator('.twin input[type=text]:visible, .twin input:not([type]):visible').first
+        await i.fill('לחדש ביטוח רכב – נוסח חדש לבדיקה')
+    await do('עריכה-שינוי-כותרת', retitle)
+    await do('עריכה-שמירה', lambda: pg.locator('.twin .ebar button:visible', has_text='שמור').first.click(timeout=4000))
+    await closeall(pg)
+    # אנשי קשר
+    await do('אנשי-קשר', lambda: tabn(pg, 'אנשי קשר'))
+    await do('איש-קשר-נבחר', lambda: pg.click('#crow-c2', timeout=4000))
+    await do('איש-קשר-חדש', lambda: pg.locator('.cbar .btn.primary').first.click(timeout=4000))
+    async def fillc():
+        await pg.fill('#c-name', 'בודק שימושיות דמה'); await pg.fill('#c-phone', '035555555')
+    await do('איש-קשר-מילוי', fillc)
+    await do('איש-קשר-שמירה', lambda: pg.locator('.cform button:visible', has_text='שמור').first.click(timeout=4000))
+    await do('חיפוש-איש-קשר', lambda: pg.fill('#capture', 'בודק שימושיות'))
+
+
+async def bigimg(pg, do, shot):
+    # ח5: משימה 4 עם תמונה גדולה מ-3 מגה, לשונית הקבצים, ולחיצה על 🗜
+    await shot('בית-שורת-הגיבוי')
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'))
+    await do('כרטיס-משימה-4', lambda: pg.evaluate("()=>document.getElementById('task-t3').querySelector('.ccat').click()"))
+    await do('לשונית-קבצים', lambda: pg.locator('.twin .tstrip .ttab.ff:visible').first.click(timeout=3000))
+    row = pg.locator('.twin .fibox .lrow:visible').first
+    info = await pg.evaluate("""()=>{const r=document.querySelector('.twin .fibox .lrow');if(!r)return null;return [...r.children].map(e=>{const b=e.getBoundingClientRect();return {t:(e.textContent||'').trim().slice(0,40),cls:e.className,title:e.title||'',w:Math.round(b.width),h:Math.round(b.height)}})}""")
+    print(pg.viewport_size, json.dumps(info, ensure_ascii=False))
+    await do('לחיצה-על-הקטנה', lambda: pg.locator('.twin .fibox .lrow .fshrink:visible').first.click(timeout=3000))
+    await pg.wait_for_timeout(300); await shot('מיד-אחרי-הלחיצה')
+    await pg.wait_for_timeout(3500); await shot('אחרי-השליחה')
+    await closeall(pg); await shot('בית-אחרי')
+
+
+async def main():
+    res = {}
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        for name, path in VERS:
+            for w in (390, 1280):
+                tag, log = await run(b, name, path, w, False, journey)
+                res[tag] = log
+                tag, log = await run(b, name + '-big', path, w, False, bigimg, MCP + 'window.__imgFile=true;')
+                res[tag] = log
+            tag, log = await run(b, name + '-big', path, 390, True, bigimg, MCP + 'window.__imgFile=true;')
+            res[tag] = log
+        await b.close()
+    json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    with open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8') as f:
+        for tag, log in res.items():
+            f.write(f'## {tag}\n')
+            for x in log:
+                bad = x.get('fail') or x.get('errors') or x.get('layout')
+                f.write(('✗ ' if bad else '✓ ') + x['step'] + (' — ' + json.dumps({k: v for k, v in x.items() if k != 'step' and v}, ensure_ascii=False) if bad else '') + '\n')
+            f.write('\n')
+
+asyncio.run(main())
