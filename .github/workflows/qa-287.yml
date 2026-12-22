@@ -1,0 +1,73 @@
+name: בדיקת קבלה עצמאית לתיקוני הלילה 22/12 (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-287. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
+# לפני = main (bb6609d). אחרי = ה-head של כל PR (#46 9d3a655, #47 a546027, #49 65c080f, #50 215c01a, #51 f6c55f3).
+# משולב = מיזוג ניסיון של חמשתם על main (הענף הזה עצמו, בלי הקבצים של הבדיקה).
+on:
+  push:
+    branches: ['claude/qa-acceptance-287']
+permissions:
+  contents: write
+jobs:
+  accept:
+    name: תרחישי הבודק, לפני ואחרי, 390 ו-1280
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בניית שבע הגרסאות
+        run: |
+          set -e; mkdir -p /tmp/v
+          b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(sha256sum /tmp/v/$1.html | cut -c1-16) $(grep -o 'const APP_VERSION=[0-9]*' /tmp/v/$1.html)"; }
+          b main bb6609dee164b726b9a22a709e9b4b5016c906d0
+          b pr46 9d3a655; b pr47 a546027; b pr49 65c080f; b pr50 215c01a; b pr51 f6c55f3
+          python tools/build.py >/dev/null && cp index.html /tmp/v/combined.html && echo "combined $(git rev-parse --short HEAD) $(sha256sum /tmp/v/combined.html | cut -c1-16)"
+      - run: python -I tests/qa287/accept.py tests/stub.js /tmp/qa287 main=/tmp/v/main.html pr49=/tmp/v/pr49.html pr46=/tmp/v/pr46.html pr47=/tmp/v/pr47.html pr50=/tmp/v/pr50.html pr51=/tmp/v/pr51.html combined=/tmp/v/combined.html
+      - name: התוצאות והצילומים לענף claude/qa-acceptance-287-shots (קריאה בלי הורדה)
+        if: always()
+        run: |
+          cd /tmp/qa287 && git init -q -b shots && git add -A
+          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 287 (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-shots
+  full-combined:
+    name: כל הבדיקות הקבועות ומעבר הלחיצות על המיזוג המשולב
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: python tools/build.py
+      - name: צילומי הבסיס של main ל-T80
+        run: |
+          git show bb6609dee164b726b9a22a709e9b4b5016c906d0:index.html > /tmp/prev.html
+          python tests/shots.py /tmp/prev.html /tmp/t80/before
+          echo "T80_BASE=/tmp/t80/before" >> "$GITHUB_ENV"; echo "T80_OUT=/tmp/t80/after" >> "$GITHUB_ENV"; echo "T80_APPROVED=0" >> "$GITHUB_ENV"
+      - name: tests/test.py
+        working-directory: tests
+        run: python test.py ../index.html
+      - name: tests/flow.py
+        if: always()
+        run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
+  layout-combined:
+    name: בדיקת פריסה, main מול המשולב
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: |
+          python tools/build.py
+          git show bb6609dee164b726b9a22a709e9b4b5016c906d0:index.html > /tmp/before.html
+          python tests/layout.py /tmp/before.html /tmp/audit/before || true
+          python tests/layout.py index.html /tmp/audit/after || true
+          python tests/layout_compare.py /tmp/audit/before/report.json /tmp/audit/after/report.json "$GITHUB_STEP_SUMMARY"
+          test -f /tmp/audit/after/report.md && cat /tmp/audit/after/report.md >> "$GITHUB_STEP_SUMMARY" || true
