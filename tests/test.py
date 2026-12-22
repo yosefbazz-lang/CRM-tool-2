@@ -2781,6 +2781,9 @@ async def main(path):
                     await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1000)
                     await pg.evaluate("(s)=>{const f=document.querySelector(s);if(f&&f.getAttribute('aria-expanded')==='false')f.click()}",FF); await pg.wait_for_timeout(250)
                     v=[x for x in await pg.evaluate(G,B) if x]
+                    # צילום חלק הקבצים לתיאור ה-PR (לפני ואחרי), נשמר בתוצאות הריצה (demo-and-screenshots). נתוני בדיקה בלבד.
+                    try: await pg.locator(B+' .fibox').first.screenshot(path=f'tests/proof_t144_{w}_{where}.png')
+                    except Exception: pass
                     r[f'{w} {where}: שתי שורות קבצים ({len(v)})']=len(v)>=2
                     if len(v)>=2:
                         r[f'{w} {where}: ⬇️ באותו מקום בכל שורה ({[x[0] for x in v]})']=max(x[0] for x in v)-min(x[0] for x in v)<=2
