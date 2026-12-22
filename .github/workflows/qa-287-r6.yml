@@ -1,0 +1,77 @@
+name: בדיקת קבלה עצמאית, סבב שישי (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-287-r6. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
+# לפני = main (bb6609d). אחרי = #54 (8f464fa) ו-#53 (e47fcfb). משולב = main + #54 + #48 + #58 (הענף הזה עצמו, בלי הקבצים של הבדיקה).
+on:
+  push:
+    branches: ['claude/qa-acceptance-287-r6']
+permissions:
+  contents: write
+jobs:
+  accept:
+    name: תרחישי הבודק, לפני ואחרי, 390 ו-1280
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בניית הגרסאות
+        run: |
+          set -e; mkdir -p /tmp/v
+          git fetch -q origin pull/53/head pull/54/head
+          b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(sha256sum /tmp/v/$1.html | cut -c1-16)"; }
+          b main bb6609dee164b726b9a22a709e9b4b5016c906d0
+          b pr54 8f464fa; b pr53 e47fcfb
+          python tools/build.py >/dev/null && cp index.html /tmp/v/combo.html && echo "combo $(git rev-parse --short HEAD) $(sha256sum /tmp/v/combo.html | cut -c1-16)"
+          grep -c 'data-contact' /tmp/v/combo.html; grep -c 'dir="rtl" hidden' /tmp/v/pr53.html
+      - name: תרחישי הבודק (#54, #48, #58, #53)
+        run: python -I tests/qa287/accept6.py tests/stub.js /tmp/qa287/r6 main=/tmp/v/main.html pr54=/tmp/v/pr54.html pr53=/tmp/v/pr53.html combo=/tmp/v/combo.html
+      - name: התוצאות לענף claude/qa-acceptance-287-r6-shots
+        if: always()
+        run: |
+          cd /tmp/qa287 && git init -q -b shots && git add -A
+          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "תוצאות בדיקת קבלה 287, סבב שישי (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-r6-shots
+  full-combined:
+    name: כל הבדיקות הקבועות ומעבר הלחיצות על המיזוג המשולב
+    if: ${{ !contains(github.event.head_commit.message, '[רק-תרחישים]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: python tools/build.py
+      - name: צילומי הבסיס של main ל-T80
+        run: |
+          git show bb6609dee164b726b9a22a709e9b4b5016c906d0:index.html > /tmp/prev.html
+          python tests/shots.py /tmp/prev.html /tmp/t80/before
+          echo "T80_BASE=/tmp/t80/before" >> "$GITHUB_ENV"; echo "T80_OUT=/tmp/t80/after" >> "$GITHUB_ENV"; echo "T80_APPROVED=0" >> "$GITHUB_ENV"
+      - name: tests/test.py
+        working-directory: tests
+        run: python test.py ../index.html
+      - name: tests/flow.py
+        if: always()
+        run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
+  layout-combined:
+    name: בדיקת פריסה, main מול המשולב
+    if: ${{ !contains(github.event.head_commit.message, '[רק-תרחישים]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - run: |
+          python tools/build.py
+          git show bb6609dee164b726b9a22a709e9b4b5016c906d0:index.html > /tmp/before.html
+          python tests/layout.py /tmp/before.html /tmp/audit/before || true
+          python tests/layout.py index.html /tmp/audit/after || true
+          python tests/layout_compare.py /tmp/audit/before/report.json /tmp/audit/after/report.json "$GITHUB_STEP_SUMMARY"
+          test -f /tmp/audit/after/report.md && cat /tmp/audit/after/report.md >> "$GITHUB_STEP_SUMMARY" || true
