@@ -23,7 +23,8 @@ async def peek(pg,tid=None,nth=0):
 C='#view .twin li.item.cardrow'
 async def edit(pg,sel,nth=0):
     # 291: באריח אין "פתיחה ←". לחיצה על האריח פותחת את חלון המשימה, ושם "פתיחה ←" פותח את העריכה
-    await pg.evaluate("([s,n])=>{const L=[...document.querySelectorAll(s)].filter(e=>!e.closest('.twin'));const li=L[n];if(li){li.scrollIntoView({block:'center'});li.querySelector('.ccat').click()}}",[sel,nth]); await pg.wait_for_timeout(300)
+    li=pg.locator(sel).nth(nth)  # locator, כי יש בדיקות עם :has-text
+    await li.evaluate("li=>li.querySelector('.ccat').click()"); await pg.wait_for_timeout(300)
     await pg.locator('#view .twin .bopen').first.click()
 async def ftile(pg,cls):
     # IMP-340: מספר האריח שבכרטיס שלו (בחלון) הלשונית cls מציינת לפחות פריט אחד ("· 1" ומעלה); -1 אם אין
@@ -358,6 +359,7 @@ async def main(path):
             await op.click(); await pw.wait_for_timeout(300); await pw.locator('#view .twin .bopen').first.click(); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←"
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin .twin-box li.item.editing'),y:scrollY,n:document.querySelectorAll('#view section.group li.item.cardrow').length,ph:document.querySelectorAll('#view section.group li.twin-ph').length,ids:document.querySelectorAll('[id^=task-]').length===new Set([...document.querySelectorAll('[id^=task-]')].map(e=>e.id)).size})")
             r32[f'open_{w}']=g['win'] and g['y']==y0 and g['n']==n0 and g['ph']==1 and g['ids'] and await pw.evaluate(TOP,'.twin-box')
+            if not r32[f'open_{w}']: print('T32o',w,y0,g)
             b1=await op.bounding_box(); r32[f'still_{w}']=abs(b1['y']-b0['y'])<1
             x=pw.locator('.twin li.editing .nt-del').first; await x.scroll_into_view_if_needed(); await x.click(); await pw.wait_for_timeout(300)
             r32[f'toast_{w}']=await pw.evaluate(TOP,'#toast:not([hidden])') and await pw.evaluate('scrollY')==y0
