@@ -2774,7 +2774,9 @@ async def main(path):
                 await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
                 await pg.click('#view #ccard-c2 .addpop .clinkbtn'); await pg.wait_for_timeout(250)
                 if fail: await pg.evaluate("(i)=>{window.__failUpd=(n,id,d)=>n==='tasks'&&id===i&&d&&'contact_ids' in d}",tid)
-                await pg.fill('#clink-c2',str(num)); await pg.wait_for_timeout(200); await pg.press('#clink-c2','Enter'); await pg.wait_for_timeout(900)
+                await pg.fill('#clink-c2',str(num)); await pg.wait_for_timeout(200)
+                # בוחרים בדיוק את המשימה (Enter בוחר את הראשונה ברשימה, ו-#1 מתאים גם ל-#124)
+                await pg.evaluate("(n)=>{const b=[...document.querySelectorAll('#view #ccard-c2 .clinkitem')].find(x=>x.textContent.startsWith('#'+n+' '));if(b)b.click()}",num); await pg.wait_for_timeout(900)
                 st=await pg.evaluate("(i)=>(window.__get('tasks',i)||{}).contact_ids||[]",tid)
                 if fail:
                     r['כשל: מופיעה הודעה שהשינוי לא נשמר']=await pg.evaluate("()=>document.body.innerText.includes('לא נשמר')")
