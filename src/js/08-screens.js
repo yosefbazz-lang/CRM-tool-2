@@ -22,7 +22,7 @@ function renderSearch(v){
     el('span',{},'תוצאות חיפוש: '+(cs.length+ts.length)),
     el('button',{class:'btn ghost',type:'button',onclick:()=>{query='';document.getElementById('search').value='';render()}},'נקה חיפוש')));
   if(!cs.length&&!ts.length){v.append(empty('לא נמצא דבר','נסה מילה אחרת, או חלק משם.'));return}
-  if(cs.length) v.append(el('section',{class:'group sgroup'},el('h2',{},'אנשי קשר · '+cs.length),...cs.map(c=>editContact===c.id?contactForm(c):contactCard(c,{manage:true}))));
+  if(cs.length) v.append(el('section',{class:'group sgroup'},el('h2',{},'אנשי קשר · '+cs.length),...cs.map(c=>editContact===c.id?contactForm(c):searchCard(c))));
   const g1=group('פתוחות',ts.filter(t=>t.status!=='done').sort(byDue)); if(g1){g1.classList.add('sgroup');v.append(g1)}
   const g2=group('הסתיימו',ts.filter(t=>t.status==='done')); if(g2){g2.classList.add('sgroup');v.append(g2)}
 }
@@ -42,6 +42,12 @@ function syncLabel(){
 let lastBackup=null, bkKnown=false, bkAutoErr=null, lastDrive=null; /* IMP-342: lastDrive – הגיבוי האחרון לדרייב בלבד (לא הורדה ידנית) */
 /* IMP-341: קבצים מצורפים גדולים מדי לגיבוי האוטומטי (meta/filebackup, st:'big') – רק כאלה שעדיין מצורפים למשימה */
 let fbRec={};
+/* ג4 (בקשת היזם 16, BOX-5): כרטיס איש קשר בתוצאות החיפוש – לחיצה על הכרטיס (לא על כפתור או קישור בתוכו) פותחת אותו במסך אנשי הקשר */
+function searchCard(c){ const k=contactCard(c,{manage:true}); k.classList.add('cgo'); k.title='פתיחת '+c.name+' באנשי קשר';
+  k.addEventListener('click',e=>{if(e.target.closest('button,a,input,textarea,select,label,summary'))return;
+    tab='contacts';cSel=c.id;cDrawer=true;personFilter=null;searchFilter=null;query='';document.getElementById('search').value='';openId=null;peekId=null;render();
+    setTimeout(()=>{const r=document.getElementById('crow-'+c.id);if(r)r.scrollIntoView({block:'nearest'})},50)});
+  return k }
 function bigNote(){ const ids=new Set(); for(const t of tasks) for(const f of (t.files||[])) if(f&&f.id&&fbRec[f.id]&&fbRec[f.id].st==='big') ids.add(f.id);
   const n=ids.size; return n?' · 📎 '+(n===1?'קובץ גדול אחד':n+' קבצים גדולים')+' לא בגיבוי – להעלות לדרייב ידנית':'' }
 function backupDue(){ if(!db||!bkKnown) return 0; if(!lastBackup) return -1;
