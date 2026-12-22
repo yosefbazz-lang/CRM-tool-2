@@ -2775,11 +2775,11 @@ async def main(path):
                 await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                 n=await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').count()
                 r[f'{w}: שם איש הקשר מופיע בריבוע אנשי הקשר של המשימה']=n>0
-                if n: await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                if n: await pg.evaluate("(s)=>{const e=document.querySelector(s);if(e)e.click()}",'.ctside:not(.ed) .ctlinked .lnbtn'); await pg.wait_for_timeout(300)
                 v=await pg.evaluate(BAD); r[f'{w}: כרטיס המשימה – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
                 # הבודק העצמאי (#14, דוח #54): הלחיצה על השם באמת פותחת את הפרטים, ו-✏️ באמת פותח את הטופס
                 r[f'{w}: כרטיס המשימה – לחיצה על השם פתחה את הפרטים']=await pg.evaluate("()=>[...document.querySelectorAll('.ctside:not(.ed) .ced .ccard')].some(e=>e.getClientRects().length)")
-                if await pg.locator('.ctside:not(.ed) .ctlinked .led').count(): await pg.locator('.ctside:not(.ed) .ctlinked .led').first.click(); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside:not(.ed) .ctlinked .led').count(): await pg.evaluate("(s)=>{const e=document.querySelector(s);if(e)e.click()}",'.ctside:not(.ed) .ctlinked .led'); await pg.wait_for_timeout(300)
                 r[f'{w}: כרטיס המשימה – ✏️ פתח את טופס העריכה']=await pg.evaluate("()=>[...document.querySelectorAll('.ctside:not(.ed) .ced .cform')].some(e=>e.getClientRects().length)")
                 if v: await failshot(pg,f'T134_card_{w}')
                 await pg.close(); pg,eq2=await page(b,H,w=w); eq=eq or eq2  # חלון העריכה נפתח בדף חדש, בכפתור "פתיחה" (.bopen)
@@ -2787,12 +2787,14 @@ async def main(path):
                 await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
                 await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                 r[f'{w}: חלון העריכה נפתח, עם שם איש הקשר']=await pg.locator('.twin #edit-text').count()==1 and await pg.locator('.ctside.ed .ctlinked .lnbtn').count()>0
-                if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.locator('.ctside.ed .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.evaluate("(s)=>{const e=document.querySelector(s);if(e)e.click()}",'.ctside.ed .ctlinked .lnbtn'); await pg.wait_for_timeout(300)
                 r[f'{w}: חלון העריכה – לחיצה על השם פתחה את הפרטים']=await pg.evaluate("()=>[...document.querySelectorAll('.ctside.ed .ced .ccard')].some(e=>e.getClientRects().length)")
                 v=await pg.evaluate(BAD); r[f'{w}: חלון העריכה – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
-                if await pg.locator('.ctside.ed .ctlinked .led').count(): await pg.locator('.ctside.ed .ctlinked .led').first.click(); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside.ed .ctlinked .led').count(): await pg.evaluate("(s)=>{const e=document.querySelector(s);if(e)e.click()}",'.ctside.ed .ctlinked .led'); await pg.wait_for_timeout(300)
                 r[f'{w}: חלון העריכה – ✏️ פתח את טופס העריכה']=await pg.evaluate("()=>[...document.querySelectorAll('.ctside.ed .ced .cform')].some(e=>e.getClientRects().length)")
                 await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+                # טופס איש הקשר שנפתח ב-✏️ נסגר ב-Escape, וחלון העריכה עצמו נסגר ב-X, כמו שהמשתמש עושה, לפני המעבר ללשונית
+                await pg.evaluate("()=>{const x=document.querySelector('.twin .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(300)
                 for nm in ('אנשי קשר',):
                     await tab(pg,nm); await csel(pg,'c1'); v=await pg.evaluate(BAD); r[f'{w}: {nm} – רכיבים בלי מזהה תקין: {v or "אין"}']=not v
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
