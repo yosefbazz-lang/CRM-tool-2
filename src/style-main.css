@@ -944,7 +944,7 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 #view li.item.cardrow.tile .thead .txt{font-size:16px;line-height:1.3}
 #view li.item.cardrow.tile .thead .txt bdi{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 #view li.item.cardrow.tile .tdue{display:flex}
-#view li.item.cardrow.tile .bnext{margin:0;font-size:13px;padding:5px 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#view li.item.cardrow.tile .bnext{margin:0;font-size:13px;padding:5px 8px 0;border-bottom:5px solid transparent;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} /* 291 (בודק השימושיות, 7964967192): הריווח התחתון בגבול שקוף, כי overflow חותך רק בגבול הריפוד – כך לא נראה פס של שורה שלישית */
 #view li.item.cardrow.tile .blastl{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
 #view li.item.cardrow.tile .cfoot{margin-top:auto}
 #view li.item.cardrow.tile .cfoot .bends{flex:1 1 100%;min-width:0;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:0}

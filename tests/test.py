@@ -3773,6 +3773,9 @@ async def main(path):
                 r[f'{w}: באריח אין שורת עדכון אחרון ({v["ls"]})']=v['ls']==0
                 r[f'{w}: באריח יש "הצעד הבא"']=v['nx']
                 r[f'{w}: באריח נשאר כפתור הסיום']=v['done']
+                # בודק השימושיות (7964967192): overflow חותך בגבול הריפוד, ולכן ריפוד תחתון בתיבה חתוכה מראה פס של שורה שלישית
+                cut=await pg.evaluate("()=>[...document.querySelectorAll('#view section.group li.item.cardrow.tile .bnext')].filter(e=>e.scrollHeight>e.clientHeight+1&&parseFloat(getComputedStyle(e).paddingBottom)>0).map(e=>e.closest('li').id)")
+                r[f'{w}: "הצעד הבא" ארוך באריח – בלי פס של שורה שלישית ({cut[:3]})']=not cut
                 await pg.locator('#view section.group #task-t1 .txt').click(); await pg.wait_for_timeout(400)
                 g=await pg.evaluate("""()=>{const c=document.querySelector('#view .twin #task-t1'); return {win:!!c,tabs:c?c.querySelectorAll('.tstrip>.ttab').length:0,
                   ls:c?c.textContent.includes('עדכון אחרון לבדיקה T159'):false,edit:!!(c&&c.querySelector('.bopen'))}}""")
