@@ -2761,6 +2761,31 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T139 (היזם 16/12, #14 שורה 35; תור הכלי ח2): כותרת טופס העריכה של איש קשר אומרת על מי הטופס – שם איש הקשר, ולא "עריכת איש קשר".
+    # בשני המקומות שבהם הטופס נפתח: מסך "אנשי קשר", ובחלון העריכה של משימה (✏️ ליד איש קשר משויך). חלון העריכה של משימה כבר מציג מספר ונושא.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            HD="()=>{const h=[...document.querySelectorAll('.cform .cf-head h3')].find(e=>e.getClientRects().length);return h?h.textContent.trim():null}"
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
+                h=await pg.evaluate(HD); r[f'{w}: אנשי קשר – הכותרת היא שם איש הקשר (נמצא: {h})']=h=='משה כהן'
+                await pg.close(); pg,eq2=await page(b,H,w=w)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c2']});return t.id}")
+                await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
+                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside.ed .ctlinked .led').count(): await pg.locator('.ctside.ed .ctlinked .led').first.click(); await pg.wait_for_timeout(400)
+                h=await pg.evaluate(HD); r[f'{w}: חלון העריכה – הכותרת היא שם איש הקשר (נמצא: {h})']=h=='משה כהן'
+                r[f'{w}: בלי שגיאות']=not eq and not eq2; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T139 נכשל:',bad)
+            res['T139 כותרת טופס העריכה של איש קשר היא השם שלו (ח2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T139 קרס:',str(e)[:400]); res['T139 כותרת טופס העריכה של איש קשר היא השם שלו (ח2)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
