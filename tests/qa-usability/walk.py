@@ -109,7 +109,11 @@ async def journey(pg, do, shot):
     # אנשי קשר
     await do('אנשי-קשר', lambda: tabn(pg, 'אנשי קשר'))
     await do('איש-קשר-נבחר', lambda: pg.click('#crow-c2', timeout=4000))
-    await do('איש-קשר-חדש', lambda: pg.locator('.cbar .btn.primary').first.click(timeout=4000))
+    async def newc():
+        x = pg.locator('#view .csplit.open .cpane>.xclose:visible, #view .ccard .xclose:visible')
+        if await x.count(): await x.first.click(timeout=2000); await pg.wait_for_timeout(400)
+        await pg.locator('.cbar .btn.primary').first.click(timeout=4000)
+    await do('איש-קשר-חדש', newc)
     async def fillc():
         await pg.fill('#c-name', 'בודק שימושיות דמה'); await pg.fill('#c-phone', '035555555')
     await do('איש-קשר-מילוי', fillc)
@@ -129,7 +133,40 @@ async def bigimg(pg, do, shot):
     await do('לחיצה-על-הקטנה', lambda: pg.locator('.twin .fibox .lrow .fshrink:visible').first.click(timeout=3000))
     await pg.wait_for_timeout(300); await shot('מיד-אחרי-הלחיצה')
     await pg.wait_for_timeout(3500); await shot('אחרי-השליחה')
+    print('drive-calls', pg.viewport_size, json.dumps([[c[0], c[1], {k: (v if k != 'base64Content' else len(v)) for k, v in c[2].items()}] for c in await pg.evaluate('()=>window.__calls||[]') if c[1] == 'create_file'], ensure_ascii=True))
     await closeall(pg); await shot('בית-אחרי')
+
+
+DRAGJS = """async([sel,names,phase])=>{const box=[...document.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().width>2);if(!box)throw new Error('אין חלק קבצים גלוי');
+ const dt=new DataTransfer();for(const n of names){const t=n.endsWith('.pdf')?'application/pdf':'image/png';dt.items.add(new File([new Uint8Array(2048)],n,{type:t}))}
+ const r=box.getBoundingClientRect(),o={bubbles:true,cancelable:true,dataTransfer:dt,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+ const tgt=document.elementFromPoint(o.clientX,o.clientY)||box;
+ tgt.dispatchEvent(new DragEvent('dragenter',o));tgt.dispatchEvent(new DragEvent('dragover',o));
+ if(phase==='drop')tgt.dispatchEvent(new DragEvent('drop',o));
+ return [box.className, tgt.className]}"""
+
+
+async def drag(pg, do, shot):
+    # 26: גרירת קובץ לחלק הקבצים, בכרטיס ובחלון העריכה
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'))
+    await do('כרטיס-משימה-4', lambda: pg.evaluate("()=>document.getElementById('task-t3').querySelector('.ccat').click()"))
+    await do('לשונית-קבצים', lambda: pg.locator('.twin .tstrip .ttab.ff:visible').first.click(timeout=3000))
+    await do('גרירה-מעל-החלק', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['חוזה סרוק.pdf'], 'over']))
+    await do('שחרור-קובץ-אחד', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['חוזה סרוק.pdf'], 'drop']))
+    await pg.wait_for_timeout(1500); await shot('אחרי-השחרור')
+    await do('שחרור-שני-קבצים', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['קבלה 1.png', 'קבלה 2.png'], 'drop']))
+    await pg.wait_for_timeout(1500); await shot('אחרי-שני-קבצים')
+    await do('שחרור-אותו-קובץ-שוב', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['חוזה סרוק.pdf'], 'drop']))
+    await pg.wait_for_timeout(1500); await shot('אחרי-כפול')
+    await closeall(pg)
+    async def edit():
+        await tabn(pg, 'כל הפתוחות'); await pg.wait_for_timeout(300)
+        await pg.evaluate("()=>document.getElementById('task-t3').querySelector('.bopen').click()")
+    await do('עריכת-משימה-4', edit)
+    await do('עריכה-קבצים', lambda: pg.locator('.twin .efold .foldbtn.ff:visible').first.click(timeout=3000))
+    await do('עריכה-גרירה-מעל', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['תמונה מהעריכה.png'], 'over']))
+    await do('עריכה-שחרור', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['תמונה מהעריכה.png'], 'drop']))
+    await pg.wait_for_timeout(1500); await shot('עריכה-אחרי-השחרור')
 
 
 async def main():
@@ -144,6 +181,11 @@ async def main():
                 res[tag] = log
             tag, log = await run(b, name + '-big', path, 390, True, bigimg, MCP + 'window.__imgFile=true;')
             res[tag] = log
+            tag, log = await run(b, name + '-big', path, 1280, True, bigimg, MCP + 'window.__imgFile=true;')
+            res[tag] = log
+            for w, dk in ((390, False), (1280, False), (1280, True)):
+                tag, log = await run(b, name + '-drag', path, w, dk, drag)
+                res[tag] = log
         await b.close()
     json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     with open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8') as f:
