@@ -3623,6 +3623,33 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T153 קרס:',str(e)[:400]); res['T153 חיפוש: בחירה במשימה פותחת אותה, ולחיצה על כרטיס איש קשר פותחת אותו (ג1, ג4)']=False
+    # T155 (ג3, בקשת היזם 25, 20/12/2026: "תוצאות החיפוש מוצגות בצורה מאד קטנה ולא ברורה"): כל תוצאה בשדה היצירה היא שורה ברורה –
+    # טקסט 16 לפחות, גובה 44 לפחות, תגית סוג ("משימה" / "איש קשר"), ומספר המשימה מודגש
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
+                if await pg.locator('#cmd-res .ritem.rmore').count(): await pg.locator('#cmd-res .ritem.rmore').first.click(); await pg.wait_for_timeout(400)
+                v=await pg.evaluate("""()=>{const L=[...document.querySelectorAll('#cmd-res .ritem:not(.rmore)')];
+                  const one=e=>{const cs=getComputedStyle(e),bf=getComputedStyle(e,'::before'),r=e.getBoundingClientRect();
+                    return {t:e.textContent.trim().slice(0,30),fs:parseFloat(cs.fontSize),h:r.height,tag:(bf.content||'').replace(/["']/g,''),num:!!e.querySelector('.rnum'),
+                      nb:e.querySelector('.rnum')?parseInt(getComputedStyle(e.querySelector('.rnum')).fontWeight):0}};
+                  return L.map(one)}""")
+                tasks=[x for x in v if x['t'].startswith('#') or x['num']]; conts=[x for x in v if 'משה כהן' in x['t'] and not x['num']]
+                r[f'{w}: יש תוצאות משימה ואיש קשר']=bool(tasks) and bool(conts)
+                r[f'{w}: טקסט 16 לפחות בכל התוצאות']=bool(v) and all(x['fs']>=16 for x in v)
+                r[f'{w}: גובה 44 לפחות בכל התוצאות']=bool(v) and all(x['h']>=44 for x in v)
+                r[f'{w}: תגית "משימה" בכל תוצאת משימה, ומספר מודגש']=bool(tasks) and all(x['tag']=='משימה' and x['num'] and x['nb']>=700 for x in tasks)
+                r[f'{w}: תגית "איש קשר" בתוצאת איש קשר']=bool(conts) and all(x['tag']=='איש קשר' for x in conts)
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T155 נכשל:',bad)
+            res['T155 תוצאות החיפוש בשדה היצירה ברורות: טקסט 16, גובה 44, תגית סוג ומספר מודגש (ג3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T155 קרס:',str(e)[:400]); res['T155 תוצאות החיפוש בשדה היצירה ברורות: טקסט 16, גובה 44, תגית סוג ומספר מודגש (ג3)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
