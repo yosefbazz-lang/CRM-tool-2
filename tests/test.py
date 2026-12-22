@@ -3247,6 +3247,44 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T142 קרס:',str(e)[:400]); res['T142 שיוך איש קשר בכרטיס המשימה שנכשל בשמירה לא נשאר על המסך (ב5, GPT 284 3א-2)']=False
+    # T133 (דיווח היזם 20/12, #14 שורה 21; תור הכלי ב3): כמה קבצים בבת אחת – הכרטיס לא נסגר ונפתח בין קובץ לקובץ.
+    # כל הקבצים נוספים, ברישום אחד של המשימה (לא רישום וציור מחדש לכל קובץ), וחלק הקבצים נשאר פתוח, בכרטיס ובחלון העריכה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            F=[{'name':f'קובץ {i}.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'} for i in (1,2,3)]
+            for where in ('card','editor'):
+                pg,eq=await page(b,H,w=1400); await tab(pg,'כל הפתוחות')
+                if where=='card':
+                    await peek(pg,'t0'); B='#task-t0'
+                    await pg.locator(B+' .foldbtn.ff').click(); await pg.wait_for_timeout(200)
+                else:
+                    await pg.locator('#task-t0 .bopen').click(); await pg.wait_for_timeout(500); B='.twin'
+                    await pg.locator(B+' .efold .foldbtn.ff').click(); await pg.wait_for_timeout(200)
+                n0=await pg.evaluate("()=>((window.__get('tasks','t0')||{}).files||[]).length")
+                await pg.evaluate("()=>{window.__w=[]; window.__redraw=0; const v=document.getElementById('view'); new MutationObserver(m=>{for(const x of m) for(const n of x.removedNodes) if(n.nodeType===1&&(n.id==='task-t0'||n.querySelector&&n.querySelector('.fibox'))) window.__redraw++}).observe(document.body,{childList:true,subtree:true})}")
+                await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1200)
+                st=await pg.evaluate("()=>({n:((window.__get('tasks','t0')||{}).files||[]).length,w:(window.__w||[]).filter(x=>x[1]==='tasks'&&x[2]==='t0'&&x[3]&&x[3].files).length,rd:window.__redraw})")
+                r[f'{where}: שלושת הקבצים נוספו ({n0} ← {st["n"]})']=st['n']==n0+3
+                r[f'{where}: רישום אחד של המשימה, לא אחד לכל קובץ (נמצאו {st["w"]})']=st['w']==1
+                r[f'{where}: הכרטיס לא נבנה מחדש בין קובץ לקובץ (נבנה {st["rd"]} פעמים, 3 קבצים)']=st['rd']<len(F)
+                r[f'{where}: חלק הקבצים נשאר פתוח']=await pg.locator(B+' .fibox').count()>=1
+                if where=='card':  # הבודק העצמאי (#14, דוח #53): קובץ שלא נשמר מופיע בהודעה האחרונה, עם השם והסיבה
+                    await pg.set_input_files('#cfi-in-t0',files=[{'name':'עוד.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'טופס.docx','mimeType':'application/octet-stream','buffer':b'PK'}]); await pg.wait_for_timeout(900)
+                    tt=await pg.evaluate("()=>{const t=document.getElementById('toast');return t?t.innerText:''}")
+                    r[f'card: ההודעה האחרונה אומרת שקובץ אחד לא נוסף ולמה (נמצא: {tt[:60]})']='טופס.docx' in tt and 'סוג קובץ' in tt
+                    # הבודק העצמאי (#14, דוח #53 שני): ההודעה הקופצת מימין לשמאל, כדי שהודעה שמתחילה במספר לא תוצג עם המספר בסוף. צילום לתיאור ה-PR.
+                    dr=await pg.evaluate("()=>{const t=document.getElementById('toast-msg');return t?getComputedStyle(t).direction:''}")
+                    r[f'card: ההודעה הקופצת מימין לשמאל ({dr})']=dr=='rtl'
+                    try: await pg.locator('#toast').screenshot(path='tests/proof_t133_toast.png')
+                    except Exception: pass
+                r[f'{where}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T133 נכשל:',bad)
+            res['T133 כמה קבצים בבת אחת: רישום אחד והכרטיס לא נסגר ונפתח בין קובץ לקובץ (ב3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T133 קרס:',str(e)[:400]); res['T133 כמה קבצים בבת אחת: רישום אחד והכרטיס לא נסגר ונפתח בין קובץ לקובץ (ב3)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

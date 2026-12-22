@@ -124,12 +124,20 @@ function cardFilesBox(t){
   const inp=el('input',{type:'file',multiple:true,hidden:true,id:'cfi-in-'+t.id,accept:Object.keys(FILE_TYPES).map(e=>'.'+e).join(',')});
   inp.addEventListener('change',async()=>{const L=[...inp.files]; inp.value='';
     if(!assetsApi){toast('שמירת קבצים לא זמינה בתצוגה הזו');return}
+    /* ב3 (T133): כמה קבצים בבת אחת – מעלים את כולם, ורושמים במשימה פעם אחת בסוף. כך הכרטיס לא נבנה מחדש בין קובץ לקובץ */
+    const got=[], skip=[]; /* skip: קבצים שלא נוספו, עם הסיבה – מופיעים בהודעה האחרונה, כי הודעה על קובץ אחד מוחלפת מיד בהודעה על הבא */
     for(const f of L){const ext=(f.name.split('.').pop()||'').toLowerCase(), ty=FILE_TYPES[ext];
-      if(!ty){toast('"'+f.name+'": סוג קובץ שלא נשמר בכלי. Word או Excel – לשמור קודם כ-PDF');continue}
-      if(f.size>20*1048576){toast('"'+f.name+'" גדול מ-20MB');continue}
-      toast('מעלה את "'+f.name+'"…');
-      try{const r=await assetsApi.upload(f,{type:ty}); addRec({id:r.id,name:f.name,type:r.contentType||ty,size:r.sizeBytes||f.size,at:new Date().toISOString()}); toast('הקובץ "'+f.name+'" נוסף למשימה #'+(t.num||''))}
-      catch(e){const c=e&&e.code; toast('"'+f.name+'": '+(c==='too_large'?'הקובץ גדול מדי':c==='unsupported_type'?'סוג קובץ שלא נשמר בכלי':c==='quota_or_state'?'אין מקום פנוי לקבצים בכלי':'ההעלאה נכשלה. נסה שוב'))}}});
+      if(!ty){skip.push('"'+f.name+'" – סוג קובץ שלא נשמר בכלי (Word או Excel – לשמור קודם כ-PDF)');continue}
+      if(f.size>20*1048576){skip.push('"'+f.name+'" – גדול מ-20MB');continue}
+      toast(L.length>1?'מעלה את "'+f.name+'" ('+(L.indexOf(f)+1)+' מתוך '+L.length+')…':'מעלה את "'+f.name+'"…');
+      try{const r=await assetsApi.upload(f,{type:ty}); got.push({id:r.id,name:f.name,type:r.contentType||ty,size:r.sizeBytes||f.size,at:new Date().toISOString()})}
+      catch(e){const c=e&&e.code; skip.push('"'+f.name+'" – '+(c==='too_large'?'הקובץ גדול מדי':c==='unsupported_type'?'סוג קובץ שלא נשמר בכלי':c==='quota_or_state'?'אין מקום פנוי לקבצים בכלי':'ההעלאה נכשלה. נסה שוב'))}}
+    const why=skip.length?(skip.length===1?' לא נוסף: ':' לא נוספו: ')+skip.join('; ')+'.':'';
+    if(!got.length){if(skip.length) toast((L.length>1?'אף קובץ לא נוסף.':'הקובץ לא נוסף.')+why); return}
+    const fs=[...(cur().files||[])], add=got.filter(f=>!fs.some(x=>x.id===f.id));
+    if(!add.length){toast('הקובץ כבר נמצא במשימה');return}
+    save('tasks',t.id,{files:fs.concat(add)});
+    toast((add.length===1?'הקובץ "'+add[0].name+'" נוסף למשימה #'+(t.num||''):(skip.length?add.length+' מתוך '+L.length:add.length)+' קבצים נוספו למשימה #'+(t.num||''))+'.'+why)});
   const fs=cur().files||[];
   wrap.append(inp,
     el('div',{class:'lhead'},addMenu('fil-add',[
