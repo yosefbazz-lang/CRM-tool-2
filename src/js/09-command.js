@@ -63,7 +63,10 @@ document.getElementById('capture').addEventListener('input',()=>{if(document.get
 document.getElementById('ask-btn').addEventListener('click',askClaude);
 /* S-128: תוצאות החיפוש בשדה (BOX-15) נסגרות בלחיצה מחוץ לשדה, ב-Esc, ובבחירה ב"הצג את כל התוצאות". הטקסט נשאר; חזרה לשדה מציגה אותן שוב */
 function hideCmdRes(){const b=document.getElementById('cmd-res'); if(b&&!b.hidden){b.hidden=true; const h=document.getElementById('cmd-hint'); if(h) h.hidden=false}}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.cmd')) hideCmdRes()},true);
+/* ג2 (בקשת היזם 24, 20/12/2026; HDR-40): לחיצה על הכפתור הצף "מצב תיקון", וכל לחיצה בזמן מצב תיקון (סימון לביקורת, לא פעולה),
+   לא סוגרות את תוצאות החיפוש. אותו כלל גם ל"＋ הוסף" (05-task-boxes.js) ולרשימה הנפתחת (03-stages.js) – fixKeep */
+const fixKeep=e=>document.body.classList.contains('fixmode')||!!(e.target&&e.target.closest&&e.target.closest('#fix-float'));
+document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; if(!e.target.closest('.cmd')) hideCmdRes()},true);
 /* IMP-215 (HDR-4): Esc ראשון סוגר את רשימת התוצאות (כמו קודם); Esc נוסף, כשהרשימה כבר סגורה, מנקה את השדה (LVB-5, 2) */
 document.getElementById('capture').addEventListener('keydown',e=>{if(e.key!=='Escape') return; const b=document.getElementById('cmd-res'), i=e.target;
   clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}});

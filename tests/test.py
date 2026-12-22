@@ -3623,6 +3623,50 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T153 קרס:',str(e)[:400]); res['T153 חיפוש: בחירה במשימה פותחת אותה, ולחיצה על כרטיס איש קשר פותחת אותו (ג1, ג4)']=False
+    # T154 (ג2, בקשת היזם 24, 20/12/2026: "כאשר אני רושם ... מילת חיפוש וזה מציג לי תוצאות ולאחר מכן אני לוחץ על [HDR-40] ... זה מכבה את התוצאות
+    # וככה אני לא יכול לשלוח לך ביקורת"): הכפתור הצף "מצב תיקון", ולחיצה בזמן מצב תיקון, לא סוגרים את תוצאות החיפוש, את "＋ הוסף" ואת הרשימה הנפתחת "עבור מי"
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
+                vis="()=>{const b=document.getElementById('cmd-res');return !!b&&!b.hidden&&b.getBoundingClientRect().height>0&&b.querySelectorAll('.ritem').length>0}"
+                r[f'{w}: יש תוצאות לפני מצב תיקון']=await pg.evaluate(vis)
+                await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                r[f'{w}: מצב תיקון פועל']=await pg.evaluate("()=>document.body.classList.contains('fixmode')")
+                r[f'{w}: התוצאות נשארו אחרי כניסה למצב תיקון']=await pg.evaluate(vis)
+                await pg.mouse.click(5,await pg.evaluate("()=>innerHeight-5")); await pg.wait_for_timeout(300)
+                r[f'{w}: התוצאות נשארו אחרי לחיצה בזמן מצב תיקון']=await pg.evaluate(vis)
+                await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                r[f'{w}: התוצאות נשארו אחרי יציאה ממצב תיקון']=await pg.evaluate(vis)
+                await pg.close(); e2=[]; e3=[]
+                if w!=1400: r[f'{w}: בלי שגיאות']=not eq; continue  # בטלפון הכפתור הצף מוסתר כשחלון פתוח (IMP-348), ולכן החלונות נבדקים רק במחשב
+                pg,e2=await page(b,H,w=w); await tab(pg,'כל הפתוחות'); await peek(pg)
+                if await pg.locator(C+' .foldbtn.fl').count():
+                    await pg.locator(C+' .foldbtn.fl').first.click(); await pg.wait_for_timeout(200)
+                    await pg.locator(C+' .lkbox .addmenu-btn').first.click(); await pg.wait_for_timeout(200)
+                    r[f'{w}: "＋ הוסף" פתוח']=await pg.locator('.addpop').count()>0
+                    await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                    r[f'{w}: "＋ הוסף" נשאר פתוח אחרי כניסה למצב תיקון']=await pg.locator('.addpop').count()>0
+                    await pg.click('#fix-float-btn'); await pg.wait_for_timeout(200)
+                else: r[f'{w}: לשונית הקישורים בכרטיס']=False
+                await pg.close()
+                pg,e3=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
+                await pg.locator('#view section.group li.item.cardrow .bopen').nth(0).click(); await pg.wait_for_timeout(400)
+                if await pg.locator('.twin .forpick .fdd-btn').count():
+                    await pg.click('.twin .forpick .fdd-btn'); await pg.wait_for_timeout(200)
+                    r[f'{w}: הרשימה "עבור מי" פתוחה']=await pg.locator('.fdd.open').count()>0
+                    await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                    r[f'{w}: הרשימה "עבור מי" נשארה פתוחה אחרי כניסה למצב תיקון']=await pg.locator('.fdd.open').count()>0
+                else: r[f'{w}: השדה "עבור מי" בחלון העריכה']=False
+                r[f'{w}: בלי שגיאות']=not eq and not e2 and not e3; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T154 נכשל:',bad)
+            res['T154 מצב תיקון לא סוגר את תוצאות החיפוש, את "＋ הוסף" ואת הרשימה הנפתחת (ג2, HDR-40)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T154 קרס:',str(e)[:400]); res['T154 מצב תיקון לא סוגר את תוצאות החיפוש, את "＋ הוסף" ואת הרשימה הנפתחת (ג2, HDR-40)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
