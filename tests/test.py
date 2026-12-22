@@ -2787,6 +2787,11 @@ async def main(path):
                     await pg.set_input_files('#cfi-in-t0',files=[{'name':'עוד.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'טופס.docx','mimeType':'application/octet-stream','buffer':b'PK'}]); await pg.wait_for_timeout(900)
                     tt=await pg.evaluate("()=>{const t=document.getElementById('toast');return t?t.innerText:''}")
                     r[f'card: ההודעה האחרונה אומרת שקובץ אחד לא נוסף ולמה (נמצא: {tt[:60]})']='טופס.docx' in tt and 'סוג קובץ' in tt
+                    # הבודק העצמאי (#14, דוח #53 שני): ההודעה הקופצת מימין לשמאל, כדי שהודעה שמתחילה במספר לא תוצג עם המספר בסוף. צילום לתיאור ה-PR.
+                    dr=await pg.evaluate("()=>{const t=document.getElementById('toast-msg');return t?getComputedStyle(t).direction:''}")
+                    r[f'card: ההודעה הקופצת מימין לשמאל ({dr})']=dr=='rtl'
+                    try: await pg.locator('#toast').screenshot(path='tests/proof_t133_toast.png')
+                    except Exception: pass
                 r[f'{where}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T133 נכשל:',bad)
