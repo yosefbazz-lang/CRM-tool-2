@@ -456,7 +456,7 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         for w in (1400,420):
             pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            r[f'{w} עבור בלי מול']=await pf.evaluate("()=>{const c=document.querySelector('#view li.item.cardrow .thead .txt');return !!c&&/ · עבור /.test(c.textContent)&&!/מול /.test(c.textContent)}")
+            r[f'{w} עבור בלי מול']=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),c=li&&li.querySelector('.thead .txt'),v=li&&li.querySelector('.tvs');const s=c?c.textContent+(v?' · '+v.textContent.replace('🏢 ',''):''):'';return !!c&&/ · עבור /.test(s)&&!/מול /.test(s)}")  # ה2: באריח "מול/עבור" בשורה נפרדת (.tvs)
             await pf.locator('#view li.item.cardrow .bopen').nth(0).click(); await pf.wait_for_timeout(400)
             r[f'{w} השדה אחרי הנושא']=await pf.evaluate("()=>{const v=document.querySelector('.twin .vsrow'),f=document.querySelector('.twin .forpick');return !!v&&!!f&&(v.compareDocumentPosition(f)&4)>0&&v.querySelector('.fdd-v').textContent==='לא נבחר'}")
             await pf.click('.twin .vspick .fdd-btn'); await pf.wait_for_timeout(150)
@@ -468,16 +468,16 @@ async def main(path):
             await pf.click('.twin .vspick .fdd-btn'); await pf.wait_for_timeout(100); await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
             r[f'{w} Escape סוגר רק את הרשימה']=await pf.evaluate("()=>!document.querySelector('.twin .vspick.open')&&!!document.querySelector('.twin')")
             await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} בכרטיס']=await pf.evaluate("()=>{const c=[...document.querySelectorAll('#view li.item.cardrow .thead .txt')].filter(c=>c.textContent.includes(' · מול '));return c.length===1&&c[0].textContent.includes(' · מול גזברות העירייה · עבור ')&&getComputedStyle(c[0]).fontWeight>=600}")
+            r[f'{w} בכרטיס']=await pf.evaluate("()=>{const c=[...document.querySelectorAll('#view li.item.cardrow')].map(li=>{const t=li.querySelector('.thead .txt'),v=li.querySelector('.tvs');return {t,s:(t?t.textContent:'')+(v?' · '+v.textContent.replace('🏢 ',''):'')}}).filter(o=>o.t&&o.s.includes(' · מול '));return c.length===1&&c[0].s.includes(' · מול גזברות העירייה · עבור ')&&getComputedStyle(c[0].t).fontWeight>=600}")  # ה2: באריח "מול מי" בשורה נפרדת (.tvs)
             r[f'{w} בלי חריגה']=await pf.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1")
             await tab(pf,'מה מחכה לך')
             r[f'{w} במסך הראשון']=await pf.evaluate("()=>[...document.querySelectorAll('#brief .bttl')].some(c=>c.textContent.includes(' · מול גזברות העירייה'))")
             await tab(pf,'כל הפתוחות')
-            await pf.locator('#view li.item.cardrow:has(.txt:has-text("מול גזברות")) .bopen').click(); await pf.wait_for_timeout(400)
+            await pf.locator('#view li.item.cardrow:has-text("מול גזברות") .bopen').click(); await pf.wait_for_timeout(400)
             await pf.click('.twin .vspick .fdd-x'); await pf.wait_for_timeout(150)
             r[f'{w} ✕ מנקה']=await pf.evaluate("()=>document.querySelector('.twin .vspick .fdd-v').textContent==='לא נבחר'&&!document.querySelector('.twin .vspick .fdd-x')")
             await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} נוקה בכרטיס']=await pf.evaluate("()=>![...document.querySelectorAll('#view li.item.cardrow .thead .txt')].some(c=>c.textContent.includes('מול '))")
+            r[f'{w} נוקה בכרטיס']=await pf.evaluate("()=>![...document.querySelectorAll('#view li.item.cardrow .thead .txt, #view li.item.cardrow .tvs')].some(c=>c.textContent.includes('מול '))")
             r[f'{w} בלי שגיאות']=not ef
         bad=[k for k,v in r.items() if not v]
         if bad: print('T36 נכשל:',bad)
@@ -645,7 +645,7 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         pf,ef=await page(b,H,w=1800); await tab(pf,'כל הפתוחות')
         r['אין cwho בשורה הקטנה']=await pf.evaluate("()=>!document.querySelector('#view .ccat .cwho')")
-        g=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow');return li.querySelector('.thead .txt').textContent}")
+        g=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),v=li.querySelector('.tvs');return li.querySelector('.thead .txt').textContent+(v?' · '+v.textContent.replace('🏢 ',''):'')}")  # ה2: באריח הנושא לבד, ו"מול/עבור" ב-.tvs; בפס החלון הכותרת המלאה
         r['כותרת עם עבור']=' · עבור ' in g
         await pf.locator('#view li.item.cardrow .bopen').first.click(); await pf.wait_for_timeout(400)
         r['פס החלון']=await pf.evaluate("(g)=>{const b=document.querySelector('.twin-bar .twin-ttl bdi');return !!b&&b.textContent===g}",g)
@@ -3644,6 +3644,164 @@ async def main(path):
         bad=[k for k,v in r.items() if not v]
         if bad: print('T150 נכשל:',bad)
         res['T150 הטקסטים תואמים למסך: "ביטול" ולא "סגור", ו"מ־3 משימות" עם מקף (ט1, ט2)']= not bad
+    # T153 (ג1 ו-ג4, בקשות היזם 45 ו-16): בחירה במשימה בתוצאות שדה היצירה פותחת את חלון המשימה עצמה (ולא רק עוברת לשונית וגוללת),
+    # ולחיצה על כרטיס איש קשר בתוצאות החיפוש פותחת אותו במסך אנשי הקשר (ולא רק "⚡ פעולות"). לחיצה על כפתור בתוך הכרטיס לא עוברת מסך.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                t1=await pg.evaluate("()=>window.__all('tasks').find(t=>t.id==='t1')")
+                await pg.fill('#capture',t1['text']); await pg.wait_for_timeout(600)
+                sel=f'#cmd-res .ritem:has-text("#{t1["num"]} ")'
+                if await pg.locator(sel).count():
+                    await pg.locator(sel).first.click(); await pg.wait_for_timeout(700)
+                    r[f'{w}: בחירה במשימה בתוצאות פותחת את חלון המשימה']=await pg.locator('#view .twin.tpeek #task-t1').count()==1
+                else: r[f'{w}: המשימה מופיעה בתוצאות']=False
+                await pg.evaluate("()=>{const x=document.querySelector('#view .twin.tpeek .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(300)
+                await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
+                if await pg.locator('#cmd-res .ritem.rmore').count(): await pg.locator('#cmd-res .ritem.rmore').first.click(); await pg.wait_for_timeout(400)  # המשימות של איש הקשר באות קודם; איש הקשר אחרי "הצג את כל התוצאות"
+                cs='#cmd-res .ritem:has-text("👤 משה כהן")'
+                if await pg.locator(cs).count():
+                    await pg.locator(cs).first.click(); await pg.wait_for_timeout(600)
+                    r[f'{w}: מסך החיפוש מציג את כרטיס איש הקשר']=await pg.locator('#view .sgroup #ccard-c2').count()==1
+                    fa=pg.locator('#view .sgroup #ccard-c2 .foldbtn.fa')
+                    if await fa.count(): await fa.first.click(); await pg.wait_for_timeout(300)
+                    r[f'{w}: "⚡ פעולות" בכרטיס לא עובר מסך']=await pg.locator('#view .sgroup #ccard-c2').count()==1
+                    await pg.evaluate("()=>{const m=document.querySelector('#view .sgroup #ccard-c2 .cmain');if(m)m.click()}"); await pg.wait_for_timeout(600)
+                    r[f'{w}: לחיצה על הכרטיס פותחת את איש הקשר במסך אנשי הקשר']=await pg.locator('#tab-contacts[aria-selected="true"]').count()==1 and await pg.locator('#crow-c2[aria-current="true"]').count()==1
+                else: r[f'{w}: איש הקשר מופיע בתוצאות']=False
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T153 נכשל:',bad)
+            res['T153 חיפוש: בחירה במשימה פותחת אותה, ולחיצה על כרטיס איש קשר פותחת אותו (ג1, ג4)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T153 קרס:',str(e)[:400]); res['T153 חיפוש: בחירה במשימה פותחת אותה, ולחיצה על כרטיס איש קשר פותחת אותו (ג1, ג4)']=False
+    # T154 (ג2, בקשת היזם 24, 20/12/2026: "כאשר אני רושם ... מילת חיפוש וזה מציג לי תוצאות ולאחר מכן אני לוחץ על [HDR-40] ... זה מכבה את התוצאות
+    # וככה אני לא יכול לשלוח לך ביקורת"): הכפתור הצף "מצב תיקון", ולחיצה בזמן מצב תיקון, לא סוגרים את תוצאות החיפוש, את "＋ הוסף" ואת הרשימה הנפתחת "עבור מי"
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
+                vis="()=>{const b=document.getElementById('cmd-res');return !!b&&!b.hidden&&b.getBoundingClientRect().height>0&&b.querySelectorAll('.ritem').length>0}"
+                r[f'{w}: יש תוצאות לפני מצב תיקון']=await pg.evaluate(vis)
+                await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                r[f'{w}: מצב תיקון פועל']=await pg.evaluate("()=>document.body.classList.contains('fixmode')")
+                r[f'{w}: התוצאות נשארו אחרי כניסה למצב תיקון']=await pg.evaluate(vis)
+                await pg.mouse.click(5,await pg.evaluate("()=>innerHeight-5")); await pg.wait_for_timeout(300)
+                r[f'{w}: התוצאות נשארו אחרי לחיצה בזמן מצב תיקון']=await pg.evaluate(vis)
+                await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                r[f'{w}: התוצאות נשארו אחרי יציאה ממצב תיקון']=await pg.evaluate(vis)
+                await pg.close(); e2=[]; e3=[]
+                if w!=1400: r[f'{w}: בלי שגיאות']=not eq; continue  # בטלפון הכפתור הצף מוסתר כשחלון פתוח (IMP-348), ולכן החלונות נבדקים רק במחשב
+                pg,e2=await page(b,H,w=w); await tab(pg,'כל הפתוחות'); await peek(pg)
+                if await pg.locator(C+' .foldbtn.fl').count():
+                    await pg.locator(C+' .foldbtn.fl').first.click(); await pg.wait_for_timeout(200)
+                    await pg.locator(C+' .lkbox .addmenu-btn').first.click(); await pg.wait_for_timeout(200)
+                    r[f'{w}: "＋ הוסף" פתוח']=await pg.locator('.addpop').count()>0
+                    await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                    r[f'{w}: "＋ הוסף" נשאר פתוח אחרי כניסה למצב תיקון']=await pg.locator('.addpop').count()>0
+                    await pg.click('#fix-float-btn'); await pg.wait_for_timeout(200)
+                else: r[f'{w}: לשונית הקישורים בכרטיס']=False
+                await pg.close()
+                pg,e3=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
+                await pg.locator('#view section.group li.item.cardrow .bopen').nth(0).click(); await pg.wait_for_timeout(400)
+                if await pg.locator('.twin .forpick .fdd-btn').count():
+                    await pg.click('.twin .forpick .fdd-btn'); await pg.wait_for_timeout(200)
+                    r[f'{w}: הרשימה "עבור מי" פתוחה']=await pg.locator('.fdd.open').count()>0
+                    await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+                    r[f'{w}: הרשימה "עבור מי" נשארה פתוחה אחרי כניסה למצב תיקון']=await pg.locator('.fdd.open').count()>0
+                else: r[f'{w}: השדה "עבור מי" בחלון העריכה']=False
+                r[f'{w}: בלי שגיאות']=not eq and not e2 and not e3; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T154 נכשל:',bad)
+            res['T154 מצב תיקון לא סוגר את תוצאות החיפוש, את "＋ הוסף" ואת הרשימה הנפתחת (ג2, HDR-40)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T154 קרס:',str(e)[:400]); res['T154 מצב תיקון לא סוגר את תוצאות החיפוש, את "＋ הוסף" ואת הרשימה הנפתחת (ג2, HDR-40)']=False
+    # T155 (ג3, בקשת היזם 25, 20/12/2026: "תוצאות החיפוש מוצגות בצורה מאד קטנה ולא ברורה"): כל תוצאה בשדה היצירה היא שורה ברורה –
+    # טקסט 16 לפחות, גובה 44 לפחות, תגית סוג ("משימה" / "איש קשר"), ומספר המשימה מודגש
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
+                if await pg.locator('#cmd-res .ritem.rmore').count(): await pg.locator('#cmd-res .ritem.rmore').first.click(); await pg.wait_for_timeout(400)
+                v=await pg.evaluate("""()=>{const L=[...document.querySelectorAll('#cmd-res .ritem:not(.rmore)')];
+                  const one=e=>{const cs=getComputedStyle(e),bf=getComputedStyle(e,'::before'),r=e.getBoundingClientRect();
+                    return {t:e.textContent.trim().slice(0,30),fs:parseFloat(cs.fontSize),h:r.height,tag:(bf.content||'').replace(/["']/g,''),num:!!e.querySelector('.rnum'),
+                      nb:e.querySelector('.rnum')?parseInt(getComputedStyle(e.querySelector('.rnum')).fontWeight):0}};
+                  return L.map(one)}""")
+                tasks=[x for x in v if x['t'].startswith('#') or x['num']]; conts=[x for x in v if 'משה כהן' in x['t'] and not x['num']]
+                r[f'{w}: יש תוצאות משימה ואיש קשר']=bool(tasks) and bool(conts)
+                r[f'{w}: טקסט 16 לפחות בכל התוצאות']=bool(v) and all(x['fs']>=16 for x in v)
+                r[f'{w}: גובה 44 לפחות בכל התוצאות']=bool(v) and all(x['h']>=44 for x in v)
+                r[f'{w}: תגית "משימה" בכל תוצאת משימה, ומספר מודגש']=bool(tasks) and all(x['tag']=='משימה' and x['num'] and x['nb']>=700 for x in tasks)
+                r[f'{w}: תגית "איש קשר" בתוצאת איש קשר']=bool(conts) and all(x['tag']=='איש קשר' for x in conts)
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T155 נכשל:',bad)
+            res['T155 תוצאות החיפוש בשדה היצירה ברורות: טקסט 16, גובה 44, תגית סוג ומספר מודגש (ג3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T155 קרס:',str(e)[:400]); res['T155 תוצאות החיפוש בשדה היצירה ברורות: טקסט 16, גובה 44, תגית סוג ומספר מודגש (ג3)']=False
+    # T156 (ה1, בקשת היזם 43, 21/12: "בתגית איש קשר במשימה מוצגת החברה בלי המחלקה"): בשורת איש הקשר בכרטיס המשימה מופיעה גם המחלקה,
+    # וגם ברשימת הבחירה "שייך איש קשר קיים". מה שכבר כתוב בשם לא חוזר (subLine, ח3)
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('contacts','c2',{company:'חברת בדיקה',department:'מחלקת שירות',role:'נציג'})"); await pg.wait_for_timeout(300)
+                await tab(pg,'כל הפתוחות'); await peek(pg,'t1')
+                if await pg.locator(C+' .foldbtn.fc').count():
+                    await pg.locator(C+' .foldbtn.fc').first.click(); await pg.wait_for_timeout(300)
+                    sub=await pg.evaluate("()=>{const b=document.querySelector('#view .twin .lnbtn[data-contact=\"c2\"] .lsub');return b?b.textContent:''}")
+                    r[f'{w}: בשורת איש הקשר: תפקיד, מחלקה וחברה ("{sub}")']='מחלקת שירות' in sub and 'חברת בדיקה' in sub and 'נציג' in sub
+                    await pg.evaluate("()=>{const b=document.querySelector('#view .twin .lnbtn[data-contact=\"c2\"]');const x=b&&b.closest('.lbox')&&b.closest('.lbox').querySelector('.addmenu-btn');if(x)x.click()}"); await pg.wait_for_timeout(250)
+                    it=pg.locator('.addpop-item:has-text("שייך איש קשר קיים")')
+                    if await it.count():
+                        await it.first.click(); await pg.wait_for_timeout(300)
+                        lab=await pg.evaluate("()=>{const e=[...document.querySelectorAll('.addpop-item')].find(x=>x.textContent.includes('משה כהן'));return e?e.textContent:''}")
+                        r[f'{w}: ברשימת הבחירה גם המחלקה ("{lab}")']='מחלקת שירות' in lab
+                    else: r[f'{w}: "שייך איש קשר קיים" ברשימה']=False
+                else: r[f'{w}: לשונית אנשי הקשר בכרטיס']=False
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T156 נכשל:',bad)
+            res['T156 המחלקה של איש הקשר מופיעה בשורה שלו בכרטיס המשימה וברשימת הבחירה (ה1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T156 קרס:',str(e)[:400]); res['T156 המחלקה של איש הקשר מופיעה בשורה שלו בכרטיס המשימה וברשימת הבחירה (ה1)']=False
+    # T157 (ה2, בקשת היזם 44, 21/12: "באריח, נושא המשימה ושם המחלקה של 'מול מי' נראים אותו דבר"): באריח הנושא לבד בשורה הראשונה,
+    # ו"מול מי" / "עבור מי" בשורה נפרדת מתחתיו, עם 🏢. בכרטיס המלא (בחלון) הכותרת לא משתנה
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>{window.__remote('contacts','c3',{name:'גזברות העירייה · מחלקת גבייה',department:'מחלקת גבייה'});window.__remote('tasks','t1',{vs_id:'c3'})}"); await pg.wait_for_timeout(300)
+                await tab(pg,'כל הפתוחות')
+                v=await pg.evaluate("""()=>{const li=document.getElementById('task-t1'); if(!li) return null; const bd=li.querySelector('.txt bdi'), vs=li.querySelector('.tvs');
+                  const t=window.__all('tasks').find(x=>x.id==='t1'); const a=bd&&bd.getBoundingClientRect(), c=vs&&vs.getBoundingClientRect();
+                  return {tile:li.classList.contains('tile'),title:bd?bd.textContent:'',text:t.text,vs:vs?vs.textContent:'',below:!!(a&&c&&c.top>=a.bottom-1)}}""")
+                if not v: r[f'{w}: האריח של משימה #2']=False; await pg.close(); continue
+                r[f'{w}: באריח – הנושא לבד בשורה הראשונה ("{v["title"]}")']=v['tile'] and v['title']==v['text']
+                r[f'{w}: באריח – "מול מי" בשורה נפרדת עם 🏢 ("{v["vs"]}")']='🏢' in v['vs'] and 'מול גזברות העירייה' in v['vs'] and v['below']
+                await peek(pg,'t1')
+                full=await pg.evaluate("()=>{const b=document.querySelector('#view .twin #task-t1 .txt bdi');return b?b.textContent:''}")
+                r[f'{w}: בכרטיס המלא הכותרת עם "מול מי", כמו קודם']='מול גזברות העירייה' in full
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T157 נכשל:',bad)
+            res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T157 קרס:',str(e)[:400]); res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
