@@ -158,6 +158,8 @@ async def drag(pg, do, shot):
     await pg.wait_for_timeout(1500); await shot('אחרי-שני-קבצים')
     await do('שחרור-אותו-קובץ-שוב', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['חוזה סרוק.pdf'], 'drop']))
     await pg.wait_for_timeout(1500); await shot('אחרי-כפול')
+    await do('שחרור-מחוץ-למסגרת', lambda: pg.evaluate(DRAGJS, ['#tabs', ['נפל בחוץ.pdf'], 'drop']))
+    await pg.wait_for_timeout(800); await shot('אחרי-שחרור-בחוץ')
     await closeall(pg)
     async def edit():
         await tabn(pg, 'כל הפתוחות'); await pg.wait_for_timeout(300)
