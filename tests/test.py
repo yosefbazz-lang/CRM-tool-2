@@ -3722,6 +3722,31 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T156 קרס:',str(e)[:400]); res['T156 המחלקה של איש הקשר מופיעה בשורה שלו בכרטיס המשימה וברשימת הבחירה (ה1)']=False
+    # T157 (ה2, בקשת היזם 44, 21/12: "באריח, נושא המשימה ושם המחלקה של 'מול מי' נראים אותו דבר"): באריח הנושא לבד בשורה הראשונה,
+    # ו"מול מי" / "עבור מי" בשורה נפרדת מתחתיו, עם 🏢. בכרטיס המלא (בחלון) הכותרת לא משתנה
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>{window.__remote('contacts','c3',{name:'גזברות העירייה · מחלקת גבייה',department:'מחלקת גבייה'});window.__remote('tasks','t1',{vs_id:'c3'})}"); await pg.wait_for_timeout(300)
+                await tab(pg,'כל הפתוחות')
+                v=await pg.evaluate("""()=>{const li=document.getElementById('task-t1'); if(!li) return null; const bd=li.querySelector('.txt bdi'), vs=li.querySelector('.tvs');
+                  const t=window.__all('tasks').find(x=>x.id==='t1'); const a=bd&&bd.getBoundingClientRect(), c=vs&&vs.getBoundingClientRect();
+                  return {tile:li.classList.contains('tile'),title:bd?bd.textContent:'',text:t.text,vs:vs?vs.textContent:'',below:!!(a&&c&&c.top>=a.bottom-1)}}""")
+                if not v: r[f'{w}: האריח של משימה #2']=False; await pg.close(); continue
+                r[f'{w}: באריח – הנושא לבד בשורה הראשונה ("{v["title"]}")']=v['tile'] and v['title']==v['text']
+                r[f'{w}: באריח – "מול מי" בשורה נפרדת עם 🏢 ("{v["vs"]}")']='🏢' in v['vs'] and 'מול גזברות העירייה' in v['vs'] and v['below']
+                await peek(pg,'t1')
+                full=await pg.evaluate("()=>{const b=document.querySelector('#view .twin #task-t1 .txt bdi');return b?b.textContent:''}")
+                r[f'{w}: בכרטיס המלא הכותרת עם "מול מי", כמו קודם']='מול גזברות העירייה' in full
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T157 נכשל:',bad)
+            res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T157 קרס:',str(e)[:400]); res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

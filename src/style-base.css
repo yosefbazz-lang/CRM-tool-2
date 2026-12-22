@@ -188,3 +188,4 @@ body.fixmode a:not([href]){cursor:copy}
 #toast.near.up>div::before{top:auto;bottom:-6px}
 #toast.near .btn{padding:2px 10px}
 #view .sgroup .ccard.cgo{cursor:pointer} /* ג4: כרטיס איש קשר בתוצאות החיפוש נפתח בלחיצה */
+#view li.item.cardrow.tile .tvs{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px} /* ה2: "מול מי" באריח, בשורה נפרדת */
