@@ -46,6 +46,9 @@ async def card_files(pg):
     F=[{'name':'א.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'מסמך עם שם ארוך מאוד לבדיקת היישור של הכפתורים.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'}]
     await pg.locator('#view .twin li.item.cardrow input[type=file]').first.set_input_files(files=F); await pg.wait_for_timeout(1000)
     await pg.evaluate("()=>{const t=document.querySelectorAll('#view .twin li.item.cardrow .tstrip .ttab')[5];if(t&&t.getAttribute('aria-selected')!=='true')t.click()}"); await pg.wait_for_timeout(300)
+    # הבודק העצמאי (GPT, #14 7947910151... 7947911125): לפני הצילום – לוודא ששני הקבצים באמת נוספו ושתי שורות הקובץ מוצגות. אחרת הצילום היה של מסך ריק, ו-T80 הייתה ירוקה בלי לכסות את המקרה
+    n=await pg.locator('#view .twin li.item.cardrow .fibox .lbody .lrow').count()
+    if n!=2: raise Exception(f'בכרטיס צריכות להיות 2 שורות קובץ לפני הצילום, ויש {n}')
     await pg.evaluate("()=>{const t=document.getElementById('toast');if(t)t.hidden=true}")  # ההודעה על הקבצים לא נכנסת לצילום, כדי שהצילום לא ישתנה בגלל טקסט ההודעה
 async def contact_acts(pg): await tab(pg,'אנשי קשר'); await _click(pg,'#crow-c2',wait=200); await _click(pg,'#ccard-c2 .foldbtn.fa',wait=200)
 async def fixmode(pg): await pg.evaluate("()=>document.getElementById('fix-float-btn').click()"); await pg.wait_for_timeout(200)
