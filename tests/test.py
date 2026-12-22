@@ -2761,6 +2761,33 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T141 (היזם 20/12, #14 שורה 17; תור הכלי ה4): "CNT-22 ו-CNT-56: טלפון וקידומת לא אחידים". בטופס איש קשר, הקידומת נראית כמו שאר השדות:
+    # תווית קטנה "קידומת" בתוך התיבה למעלה והערך מתחתיה, באותו ריווח ובאותו גובה כמו שדה הטלפון שלידה ושדה הבחירה "סוג".
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            G="""()=>{const P=document.getElementById('c-phone-pfx'),T=document.getElementById('c-phone'),K=document.getElementById('c-kind');if(!P||!T||!K)return null;
+              const cs=e=>getComputedStyle(e),R=e=>e.getBoundingClientRect(),rp=R(P);
+              const lab=[...document.querySelectorAll('.cform label')].find(l=>l.textContent.trim()==='קידומת'&&l.getClientRects().length);
+              const lr=lab&&R(lab);
+              return {pt:[cs(P).paddingTop,cs(K).paddingTop],h:[Math.round(rp.height),Math.round(R(T).height)],
+                lab:!!lab&&lr.top>=rp.top-1&&lr.bottom<=rp.bottom+1&&lr.left>=rp.left-1&&lr.right<=rp.right+1}}"""
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
+                v=await pg.evaluate(G); r[f'{w}: הטופס נפתח']=bool(v)
+                if v:
+                    r[f'{w}: תווית "קידומת" בתוך התיבה של הקידומת']=v['lab']
+                    r[f'{w}: אותו ריווח עליון כמו "סוג" ({v["pt"]})']=v['pt'][0]==v['pt'][1]
+                    r[f'{w}: אותו גובה כמו שדה הטלפון ({v["h"]})']=abs(v['h'][0]-v['h'][1])<=2
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T141 נכשל:',bad)
+            res['T141 הקידומת בטופס איש קשר נראית כמו שאר השדות (ה4, CNT-22, CNT-56)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T141 קרס:',str(e)[:400]); res['T141 הקידומת בטופס איש קשר נראית כמו שאר השדות (ה4, CNT-22, CNT-56)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
