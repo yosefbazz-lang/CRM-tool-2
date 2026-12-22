@@ -80,7 +80,7 @@ function notesBoxes(det,notes){
       }
       return el('div',{class:'nt-row'},el('span',{class:'nt-dt'},x.date||'—'),el('span',{class:'nt-ic',title:icl},ic),cell,
         el('span',{class:'nt-ac'},el('button',{class:'nt-edit',type:'button',title:'ערוך את העדכון',onclick:()=>{editing=i;draw()}},'✏️'),
-          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "סגור" כדי לבטל.')}},'🗑️')));
+          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "ביטול" כדי לבטל.')}},'🗑️')));
     }):[el('div',{class:'lempty'},'אין עדכונים עדיין')]));
   };
   notes.addEventListener('input',()=>{if(asText){const bl=parse();cnt.textContent=' עדכונים · '+bl.length}});
@@ -210,7 +210,7 @@ function editor(t){
     const mine=Object.keys(patch).filter(k=>k!=='files'&&(k==='status'?patch.status!==b0.status:!same(patch[k],ref[k]))&&!(cur&&same(patch[k],cur[k])));
     if(cur&&mine.some(k=>!same(cur[k],b0[k]))){
       staleMsg.hidden=false;
-      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "סגור", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "ביטול", פתח את המשימה מחדש ועדכן שוב.';
       staleMsg.scrollIntoView({block:'center'}); /* ב2 (T129, דוח הקבלה של 286): ההודעה בתחתית החלון – גוללים אליה, כדי שלא ייראה ש"שמור" לא עשה כלום */
       return;
     }
