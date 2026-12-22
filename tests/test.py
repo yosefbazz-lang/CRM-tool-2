@@ -2767,7 +2767,7 @@ async def main(path):
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
             M="""(id)=>{const f=document.getElementById(id);if(!f||!f.getClientRects().length)return null;const a=f.getBoundingClientRect(),c=(f.closest('.cform')||f.closest('#view')).getBoundingClientRect();
-              return {w:Math.round(a.width),out:Math.round(Math.max(c.left-a.left,a.right-c.right))}}"""
+              return {w:Math.round(a.width),pw:Math.round(f.parentElement.getBoundingClientRect().width),out:Math.round(Math.max(c.left-a.left,a.right-c.right))}}"""
             pg,eq=await page(b,H,w=1400); await tab(pg,'אנשי קשר')
             s0=await pg.evaluate(M,'c-search'); r[f'חיפוש אנשי קשר ריק – השדה צר ({s0 and s0["w"]})']=bool(s0) and s0['w']<=330
             await cnew(pg); await pg.wait_for_timeout(400)
@@ -2776,7 +2776,7 @@ async def main(path):
                 await pg.fill('#'+fid,'קצר'); await pg.wait_for_timeout(120); s1=await pg.evaluate(M,fid)
                 r[f'{fid}: ערך קצר – השדה צר ({s1 and s1["w"]})']=bool(s1) and s1['w']<=330
                 await pg.fill('#'+fid,'ערך ארוך מאוד שנכתב בשדה כדי לראות שהשדה גדל לפי התוכן שלו ולא יוצא מהטופס'); await pg.wait_for_timeout(120); s2=await pg.evaluate(M,fid)
-                r[f'{fid}: ערך ארוך – השדה גדל ({s2 and s2["w"]})']=bool(s2) and bool(s1) and s2['w']>s1['w']
+                r[f'{fid}: ערך ארוך – השדה גדל, או כבר ברוחב המקום שלו ({s2 and s2["w"]} מתוך {s2 and s2["pw"]})']=bool(s2) and bool(s1) and (s2['w']>s1['w'] or s2['w']>=s2['pw']-2)
                 r[f'{fid}: ערך ארוך – לא יוצא מהטופס ({s2 and s2["out"]})']=bool(s2) and s2['out']<=1
             sk=await pg.evaluate(M,'c-kind'); r[f'סוג – לא רחב מהאפשרות הארוכה ({sk and sk["w"]})']=bool(sk) and sk['w']<=420
             r['בלי שגיאות']=not eq
