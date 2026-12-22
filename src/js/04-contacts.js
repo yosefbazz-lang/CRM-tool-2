@@ -70,7 +70,7 @@ async function createForContact(c,txt){
   const v=(txt||'').trim(); if(!v) return; delete cDraft['n'+c.id];
   const num=await allocNum(); if(num==null) return; /* IMP-208 */
   /* S-86: אחרי "צור" בכרטיס – עוברים מיד לחלון העריכה. S-90: מיד, בלי לחכות לשמירה ברשת */
-  await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],created:new Date().toISOString()},
+  await create('tasks',{num,text:v,status:'inbox',due:null,list:null,contact_ids:[c.id],vs_id:c.id,created:new Date().toISOString()}, /* ב4 (T132): "מול מי" הוא איש הקשר שממנו נוצרה */
     id=>{newTaskFor=null; newTaskDone=null; openNewTask(id,'נוצרה #'+num+', מקושרת ל'+c.name+'. אפשר לערוך עכשיו.')});
 }
 function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null}={}){
