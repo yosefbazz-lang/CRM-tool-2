@@ -151,7 +151,7 @@ jobs:
         if: always() && steps.route.outputs.fast != 'true'
         with:
           name: demo-and-screenshots
-          retention-days: 3  # חיסכון באחסון (#14): נשמר 3 ימים, לא 90
+          retention-days: ${{ github.ref == 'refs/heads/main' && 3 || 1 }}  # חיסכון באחסון (#14): יום אחד ב-PR, 3 ימים ב-main
           path: |
             demo/demo.html
             tests/*.png
