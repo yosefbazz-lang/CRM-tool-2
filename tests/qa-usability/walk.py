@@ -98,7 +98,11 @@ async def journey(pg, do, shot):
     # עריכה ושמירה
     async def edit():
         await tabn(pg, 'כל הפתוחות'); await pg.wait_for_timeout(300)
-        await pg.locator('#view section.group li.item.cardrow.tile .bopen').first.click(timeout=4000)
+        b = pg.locator('#view section.group li.item.cardrow.tile .bopen:visible')
+        if await b.count(): await b.first.click(timeout=4000)
+        else:
+            await pg.locator('#view section.group li.item.cardrow.tile .ccat').first.click(timeout=4000); await pg.wait_for_timeout(500)
+            await pg.locator('.twin .bopen:visible').first.click(timeout=4000)
     await do('עריכת-משימה', edit)
     async def retitle():
         i = pg.locator('.twin input[type=text]:visible, .twin input:not([type]):visible').first
@@ -178,6 +182,47 @@ async def drag(pg, do, shot):
     await pg.wait_for_timeout(1500); await shot('עריכה-אחרי-השחרור')
 
 
+TINFO = """()=>{const L=[...document.querySelectorAll('#view section.group li.item.cardrow.tile')].filter(e=>e.getBoundingClientRect().height>2);
+ const li=L[0]; if(!li) return {tiles:0};
+ return {tiles:L.length, y:Math.round(scrollY), bopenInTile:L.filter(x=>x.querySelector('.bopen')).length, lastInTile:L.filter(x=>x.querySelector('.blastl')).length,
+  cursor:getComputedStyle(li).cursor, cursorNext:getComputedStyle(li.querySelector('.bnext')||li).cursor, win:!!document.querySelector('.twin'), edit:!!document.querySelector('.twin .ebar'),
+  winTabs:[...document.querySelectorAll('.twin .tstrip .ttab')].filter(e=>e.getBoundingClientRect().width>2).length}}"""
+
+
+async def tiles(pg, do, shot):
+    # 291: לחיצה על אריח פותחת את חלון המשימה; "פתיחה ←" בתוך החלון; חזרה לרשימה בלי קפיצה
+    async def info(label):
+        print('tile', pg.viewport_size['width'], label, json.dumps(await pg.evaluate(TINFO), ensure_ascii=False))
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'), True)
+    await info('list')
+    await do('גלילה-למטה', lambda: pg.evaluate('()=>scrollTo(0,700)'))
+    await info('scrolled')
+    async def clicknext():
+        L = pg.locator('#view section.group li.item.cardrow.tile')
+        for i in range(await L.count()):
+            t = L.nth(i); bb = await t.bounding_box()
+            if bb and bb['y'] > 80: await t.locator('.bnext').first.click(timeout=3000); return
+    await do('לחיצה-על-אמצע-האריח', clicknext)
+    await info('after-tile-click')
+    await do('לשונית-אנשי-קשר-בחלון', lambda: pg.locator('.twin .tstrip .ttab.fc:visible').first.click(timeout=3000))
+    await do('פתיחה-בחלון', lambda: pg.locator('.twin .bopen:visible').first.click(timeout=3000))
+    await info('after-open-edit')
+    await closeall(pg); await pg.wait_for_timeout(400); await shot('חזרה-לרשימה')
+    await info('after-close')
+    # כפתור "השלב בוצע" באריח לא אמור לפתוח את החלון
+    async def donebtn():
+        L = pg.locator('#view section.group li.item.cardrow.tile .bdone:visible')
+        await L.first.click(timeout=3000)
+    await do('השלב-בוצע-באריח', donebtn)
+    await info('after-done')
+    await do('מה-מחכה-לך', lambda: tabn(pg, 'מה מחכה לך'), True)
+    async def homeclick():
+        c = pg.locator('#view li.item.cardrow:visible').first
+        await c.locator('.bnext, .txt').first.click(timeout=3000)
+    await do('מה-מחכה-לך-לחיצה-על-כרטיס', homeclick)
+    await info('home-after-click')
+
+
 async def main():
     res = {}
     async with async_playwright() as p:
@@ -192,8 +237,8 @@ async def main():
             res[tag] = log
             tag, log = await run(b, name + '-big', path, 1280, True, bigimg, MCP + 'window.__imgFile=true;')
             res[tag] = log
-            for w, dk in ((390, False), (1280, False), (1280, True)):
-                tag, log = await run(b, name + '-drag', path, w, dk, drag)
+            for w, dk in ((390, False), (1280, False), (390, True)):
+                tag, log = await run(b, name + '-tiles', path, w, dk, tiles)
                 res[tag] = log
         await b.close()
     json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
