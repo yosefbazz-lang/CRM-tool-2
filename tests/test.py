@@ -3518,6 +3518,10 @@ async def main(path):
         await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
         btn=pg.locator('#task-t3 .fibox .lrow .fshrink')
         r['בשורת הקובץ יש כפתור הקטנה']=await btn.count()==1
+        if await btn.count():  # בדיקת השימושיות (#14 7960290542): מילים בכפתור, לא רק סמל; גובה 36 לפחות
+            bt=await btn.first.evaluate("e=>({t:e.textContent,h:e.getBoundingClientRect().height})")
+            r[f'בכפתור כתוב "לא בגיבוי" ({bt["t"]})']='לא בגיבוי' in bt['t'] and 'הקטן' in bt['t']
+            r[f'גובה הכפתור 36 לפחות ({bt["h"]:.0f})']=bt['h']>=35.5
         n0=len(await pg.evaluate("()=>window.__calls||[]"))
         if await btn.count(): await btn.first.click(); await pg.wait_for_timeout(4000)
         c=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file' and x[2].get('parentId')=='1XUxcdVAuQi2jxStgcZ6Mx231ArOkVKKC']
@@ -3532,8 +3536,19 @@ async def main(path):
         r['הקובץ במשימה לא השתנה']=t3.get('files')==[{'id':'asfile000000000000000000000001','name':'צילום.png','type':'image/png','size':3400000}]
         r['ההערה "לא בגיבוי" נעלמה']='לא בגיבוי' not in (await pg.evaluate("()=>{const e=document.getElementById('last-backup');return e?e.textContent:''}"))
         r['הכפתור ירד מהשורה']=await pg.locator('#task-t3 .fibox .lrow .fshrink').count()==0
-        r['הודעה שהעותק המוקטן נשמר בדרייב']='מוקטן' in (await pg.evaluate("()=>document.getElementById('toast').textContent"))
+        tt=await pg.evaluate("()=>document.getElementById('toast').textContent")
+        r['הודעה שהעותק המוקטן נשמר בדרייב']='מוקטן' in tt
+        r['בהודעה שם הקובץ בבידוד כיוון, כדי שהסיומת לא תתחלף']='\u2068צילום.png\u2069' in tt
         r['בלי שגיאות בדף']=not errs
+        await pg.close()
+        # אחרי כישלון השליחה לדרייב הכפתור חוזר ללחיץ, כדי שאפשר לנסות שוב מיד
+        MF="window.__mcp={callTool:async(s,t,a)=>{if(a&&a.base64Content) throw {code:'boom'}; return {}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
+        pg,errs=await pm(MF+"window.__imgFile=true;",BIGPNG,'image/png')
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        bf=pg.locator('#task-t3 .fibox .lrow .fshrink')
+        if await bf.count(): await bf.first.click(); await pg.wait_for_timeout(4000)
+        r['אחרי כישלון: הכפתור שוב לחיץ']=await bf.count()==1 and not await bf.first.is_disabled()
+        r['אחרי כישלון: הודעה שהשליחה לא הצליחה']='לא הצליחה' in (await pg.evaluate("()=>document.getElementById('toast').textContent"))
         await pg.close()
         pg,errs=await pm(MC,b'%PDF-'+b'0'*(3*1024*1024+10),'application/pdf')
         await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
