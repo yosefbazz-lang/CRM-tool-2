@@ -135,8 +135,8 @@ function contactsEditor(t,opts={}){
         {label:'➕ איש קשר חדש',id:'ct-new',run:()=>{adding=true;draw()}}]));
     const body=el('div',{class:'lbody'},
       ...linked.map(c=>el('div',{class:'lrow ctlinked'},el('span',{class:'lav'},(String(c.name||'?').trim()[0]||'?')),
-        el('button',{class:'lname lnbtn',type:'button','aria-expanded':String(viewingC===c.id),title:'הצג את פרטי איש הקשר',onclick:()=>{viewingC=viewingC===c.id?null:c.id;editingC=null;draw();const b=wrap.querySelector('.lnbtn[data-cid="'+c.id+'"]');b&&b.focus()},'data-cid':c.id},c.name,(c.role||c.company)?el('span',{class:'lsub'},[c.role,c.company].filter(Boolean).join(' · ')):null) /* IMP-308: במקום ההערה */,...icons(c),
-        el('button',{class:'lx led',type:'button','data-cid':c.id,'aria-label':'ערוך את '+c.name,'aria-expanded':String(editingC===c.id),title:'ערוך את פרטי איש הקשר',onclick:()=>{editingC=editingC===c.id?null:c.id;viewingC=null;draw();if(editingC)setTimeout(()=>{const f=wrap.querySelector('#c-name');f&&f.focus()},0)}},'✏️'),
+        el('button',{class:'lname lnbtn',type:'button','aria-expanded':String(viewingC===c.id),title:'הצג את פרטי איש הקשר',onclick:()=>{viewingC=viewingC===c.id?null:c.id;editingC=null;draw();const b=wrap.querySelector('.lnbtn[data-contact="'+c.id+'"]');b&&b.focus()},'data-contact':c.id},c.name,(c.role||c.company)?el('span',{class:'lsub'},[c.role,c.company].filter(Boolean).join(' · ')):null) /* IMP-308: במקום ההערה */,...icons(c),
+        el('button',{class:'lx led',type:'button','data-contact':c.id,'aria-label':'ערוך את '+c.name,'aria-expanded':String(editingC===c.id),title:'ערוך את פרטי איש הקשר',onclick:()=>{editingC=editingC===c.id?null:c.id;viewingC=null;draw();if(editingC)setTimeout(()=>{const f=wrap.querySelector('#c-name');f&&f.focus()},0)}},'✏️'),
         el('button',{class:'lx',type:'button','aria-label':'הסר את '+c.name,title:'נתק מהמשימה (איש הקשר לא נמחק)',onclick:()=>{ids.splice(ids.indexOf(c.id),1);if(editingC===c.id)editingC=null;if(viewingC===c.id)viewingC=null;draw();persist();if(L)toast((c.name||'')+' הוסר מהמשימה.')}},'➖'))).flatMap(r=>{const id=r.querySelector('.led').dataset.cid;
           if(viewingC===id){const c=contacts.find(x=>x.id===id); /* S-162: לחיצה על השם – כרטיס איש הקשר מתחת לשורה */
             return [r,el('div',{class:'ced'},contactCard(c,{subject:t.list||t.text,inEditor:{
@@ -144,7 +144,7 @@ function contactsEditor(t,opts={}){
               onUnlink:()=>{ids.splice(ids.indexOf(id),1);viewingC=null;draw();persist();const h=wrap.querySelector('.ct-add,button');h&&h.focus();toast((c.name||'')+' הוסר מהמשימה.'+SV)}}}))]}
           if(editingC!==id) return [r];
           const c=contacts.find(x=>x.id===id); /* S-161: חלון עריכת איש הקשר נפתח מתחת לשורה שלו */
-          return [r,el('div',{class:'ced'},contactForm(c,{onDone:ok=>{editingC=null;draw();const b=wrap.querySelector('.led[data-cid="'+id+'"]');b&&b.focus();if(ok)toast('איש הקשר "'+(c.name||'')+'" נשמר.')}}))]}),
+          return [r,el('div',{class:'ced'},contactForm(c,{onDone:ok=>{editingC=null;draw();const b=wrap.querySelector('.led[data-contact="'+id+'"]');b&&b.focus();if(ok)toast('איש הקשר "'+(c.name||'')+'" נשמר.')}}))]}),
       linked.length?null:el('div',{class:'lempty ctnone'},'אין איש קשר משויך'));
     const parts=[head,body];
     if(adding){
@@ -160,7 +160,7 @@ function contactsEditor(t,opts={}){
         ids.push(id); adding=false; draw(); toast('איש הקשר נוסף ושויך.'+(L?'':' לחץ "שמור" כדי לשמור את המשימה.'));
         /* IMP-358 (BOX-63, 16/12/2026): הכפתור "צור ושייך" נעלם בציור, והסמן נפל מחוץ לחלון. אז השמירה של איש הקשר החדש (ref.set) ציירה את המסך מחדש,
            וחלון העריכה נבנה מחדש מהמשימה השמורה – איש הקשר החדש ירד מהמשימה לפני "שמור" (וגם שינויים אחרים שלא נשמרו). הסמן עובר לשורה של איש הקשר החדש, בתוך החלון */
-        {const b=wrap.querySelector('.lnbtn[data-cid="'+CSS.escape(id)+'"]'); if(b) b.focus({preventScroll:true})}
+        {const b=wrap.querySelector('.lnbtn[data-contact="'+CSS.escape(id)+'"]'); if(b) b.focus({preventScroll:true})}
         if(ref){try{await ref.set(data);persist()}catch(e){const k=contacts.findIndex(c=>c.id===id);if(k>=0)contacts.splice(k,1);const j=ids.indexOf(id);if(j>=0)ids.splice(j,1);draw();showBanner('איש הקשר לא נשמר. נסה שוב.')}}
       };
       body.append(el('div',{class:'lnrow'},nm,ph,em,el('button',{class:'btn small primary',type:'button',onclick:go},'צור ושייך')));
