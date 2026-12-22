@@ -2804,9 +2804,6 @@ async def main(path):
     # T127 (בטיחות ד, חוות דעת 7910793509; עדיפות היזם 22/12): מחיקת איש קשר מנתקת אותו מכל המקומות שמשימה מפנה אליו –
     # contact_ids, "מול מי" (vs_id), ו"עבור מי" בענף (branches[].for_id), לפי src/schema.md. קודם נוקה רק contact_ids, ונשארו מזהים שבורים.
     # ו"בטל" מחזיר את שלושתם. (מוגן ד. removeContact ומוגן א. undo – השינוי ברכיבים רק באישור היזם.)
-    # T130 (בקשת היזם 17/12, 21/12 ו-22/12: "לבטל את כפתור כבה סימון", ו-22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה,
-    # ממילא הכל נמצא במאגר"; תור הכלי ו1): אין סימון שינויים בכלי – לא התיבה "בגרסה N השתנו" (BOX-1), לא הכפתור "כבה סימון" (HDR-39),
-    # לא המסגרות המקווקוות ולא התגיות סביב רכיבים שהשתנו. מספר הגרסה נשאר במקום צנוע, בתפריט "⚙️ עוד", כדי שאפשר יהיה לבדוק איזו גרסה רצה.
     try:
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
@@ -2881,6 +2878,13 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T129 קרס:',str(e)[:400]); res['T129 ההודעה על עדכון באותו שדה נראית על המסך אחרי "שמור" (ב2)']=False
+    # T130 (בקשת היזם 17/12, 21/12 ו-22/12: "לבטל את כפתור כבה סימון", ו-22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה,
+    # ממילא הכל נמצא במאגר"; תור הכלי ו1): אין סימון שינויים בכלי – לא התיבה "בגרסה N השתנו" (BOX-1), לא הכפתור "כבה סימון" (HDR-39),
+    # לא המסגרות המקווקוות ולא התגיות סביב רכיבים שהשתנו. מספר הגרסה נשאר במקום צנוע, בתפריט "⚙️ עוד", כדי שאפשר יהיה לבדוק איזו גרסה רצה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
                 pg,eq=await page(b,H,w=w); await pg.wait_for_timeout(400)
                 v=await pg.evaluate("""()=>{const bar=document.getElementById('chg-banner');
                   return {bar:!!bar&&!bar.hidden&&bar.offsetParent!==null,btn:[...document.querySelectorAll('button')].some(x=>(x.textContent||'').includes('כבה סימון')),
@@ -2897,6 +2901,27 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T130 קרס:',str(e)[:400]); res['T130 אין סימון שינויים בכלי (BOX-1, HDR-39, מסגרות), ומספר הגרסה בתפריט "עוד" (ו1)']=False
+    # T131 (בקשת היזם 22/12 01:19: "כל יומן השיפורים לא צריך להיות בכלי בשבילי כי אני לא קורא ולא מבין מה כתוב, התיעוד צריך להיות
+    # במאגר/קוד"; תור הכלי ו2): אין בכלי מסך "יומן שיפורים" (WIN-7) ואין כפתור שפותח אותו (HDR-44). היומן עצמו נשאר בקוד (implog-src,
+    # מתוך src/implog.md), כי T67 ו-T93 בודקות אותו והעתקת הקוד מסתירה בו שמות.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w); await pg.wait_for_timeout(400)
+                v=await pg.evaluate("""()=>({btn:[...document.querySelectorAll('button')].some(x=>(x.textContent||'').includes('יומן שיפורים')),
+                    win:!!document.getElementById('logwin')||[...document.querySelectorAll('h2')].some(x=>(x.textContent||'').includes('יומן שיפורים')),
+                    src:/IMP-\\d+/.test((document.getElementById('implog-src')||{}).textContent||'')})""")
+                r[f'{w}: אין כפתור "יומן שיפורים"']=not v['btn']
+                r[f'{w}: אין מסך "יומן שיפורים"']=not v['win']
+                r[f'{w}: היומן נשאר בקוד (implog-src)']=v['src']
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T131 נכשל:',bad)
+            res['T131 אין בכלי מסך "יומן שיפורים" ולא כפתור אליו; היומן נשאר בקוד (ו2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T131 קרס:',str(e)[:400]); res['T131 אין בכלי מסך "יומן שיפורים" ולא כפתור אליו; היומן נשאר בקוד (ו2)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
