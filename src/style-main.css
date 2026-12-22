@@ -1036,3 +1036,5 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}
 
 .morepop .more-ver{display:block;padding:6px 10px 2px;font-size:12px;color:var(--muted)} /* ו1: מספר הגרסה, בצניעות */
+/* ה6 (T137): אזור הפרטים באנשי קשר לפני שבוחרים איש קשר – הנחיה שקטה. בטלפון האזור מוסתר ממילא עד שבוחרים (המגירה) */
+#view .cpane.cpempty .cpick{margin:12px 4px;color:var(--muted)}
