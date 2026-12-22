@@ -3541,6 +3541,25 @@ async def main(path):
         r['בהודעה שם הקובץ בבידוד כיוון, כדי שהסיומת לא תתחלף']='\u2068צילום.png\u2069' in tt
         r['בלי שגיאות בדף']=not errs
         await pg.close()
+        # ביקורת GPT (#14 7960289622): נעילה תפוסה – לא שולחים לדרייב ולא כותבים רישום; כשל בשמירת הרישום – לא מדווחים הצלחה
+        for case in ('busy','setfail'):
+            pg,errs=await pm(MC+"window.__imgFile=true;",BIGPNG,'image/png')
+            await pg.evaluate("(c)=>{const d=Store.doc.bind(Store); Store.doc=(a,i)=>{const r=d(a,i); if(c==='busy'&&a==='meta'&&i==='filebackup') r.acquire=async()=>({acquired:false}); return r};"
+                              "if(c==='setfail'){const st=Store.set.bind(Store); Store.set=async(a,i,v)=>{if(a==='meta'&&i==='filebackup'&&v&&v.files&&Object.values(v.files).some(x=>x&&x.shrunk)) throw new Error('nope'); return st(a,i,v)}}}",case)
+            await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+            n0=len(await pg.evaluate("()=>window.__calls||[]"))
+            bx=pg.locator('#task-t3 .fibox .lrow .fshrink')
+            if await bx.count(): await bx.first.click(); await pg.wait_for_timeout(8000)
+            calls=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file']
+            tt=await pg.evaluate("()=>document.getElementById('toast').textContent")
+            if case=='busy':
+                r['נעילה תפוסה: לא נשלח לדרייב']=len(calls)==0
+                r['נעילה תפוסה: הודעה לנסות שוב']='נסה שוב' in tt
+                r['נעילה תפוסה: הכפתור שוב לחיץ']=await bx.count()==1 and not await bx.first.is_disabled()
+            else:
+                r['כשל ברישום: נשלח עותק אחד']=len(calls)==1
+                r['כשל ברישום: ההודעה אומרת שהרישום לא נשמר']='לא נשמר' in tt and 'נשמר בדרייב' not in tt
+            await pg.close()
         # אחרי כישלון השליחה לדרייב הכפתור חוזר ללחיץ, כדי שאפשר לנסות שוב מיד
         MF="window.__mcp={callTool:async(s,t,a)=>{if(a&&a.base64Content) throw {code:'boom'}; return {}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
         pg,errs=await pm(MF+"window.__imgFile=true;",BIGPNG,'image/png')

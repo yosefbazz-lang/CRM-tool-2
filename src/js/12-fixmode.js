@@ -173,10 +173,12 @@ const APP_VERSION=290;
   let rec={};
   try{const d=Store.data(await ref.get()); rec=(d&&d.files)||{}}catch(_){rec={...fbRec}}
   rec[f.id]={...(rec[f.id]||{}),num:num||null,name:f.name||null,orig:f.size||null,size:out.size,st:'ok',shrunk:true,drive:driveIdOf(res),at:new Date().toISOString()};
-  try{await Store.set('meta','filebackup',{files:rec,last:new Date().toISOString()})}catch(_){}
+  /* ביקורת GPT (#14 7960289622): כשל בשמירת הרישום לא מדווח כהצלחה. העותק כבר בדרייב, ולכן בזיכרון הקובץ מסומן כמגובה (כדי שלא יישלח שוב עכשיו), וההודעה אומרת מה לא נשמר */
+  let saved=true; try{await Store.set('meta','filebackup',{files:rec,last:new Date().toISOString()})}catch(_){saved=false}
   fbRec=rec; if(!busy()) render();
   /* שורת הגיבוי במסך הראשון מתעדכנת מיד, גם כשחלון המשימה פתוח */
   {const lb=document.getElementById('last-backup'); if(lb) lb.textContent=bkLabel()+(bkLabel()?bigNote():'');}
+  if(!saved){toast('עותק מוקטן של "'+nm+'" נשלח לדרייב, אבל הרישום שלו בכלי לא נשמר. אין צורך לשלוח שוב. אם אחרי רענון כתוב שוב "לא בגיבוי", העותק כבר בתיקיית הקבצים בדרייב.'); return true}
   toast('עותק מוקטן ('+'\u2068'+fileSz(out.size)+'\u2069'+') של "'+nm+'" נשמר בדרייב. הקובץ במשימה לא השתנה.'); return true;
  };
  (function bkTick(){ if(db&&loaded&&bkKnown){autoBackup(); setTimeout(bkTick,6e5)} else setTimeout(bkTick,1000) })();
