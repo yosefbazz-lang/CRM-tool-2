@@ -84,7 +84,9 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
   const sub=(c.org?[c.role]:[c.role,c.department,c.company]).filter(Boolean).join(' · '); /* IMP-289 (CNT-53): גם מחלקה; IMP-318: בחברה (org) החברה והמחלקה כבר בשם */
   const head=el('div',{class:'chead'},el('div',{},el('span',{class:'cname'},c.name),c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null));
   /* S-200: בכרטיס שנפתח מתוך משימה (בשורה ובחלון העריכה) אין "ערוך" ו"הסר מהמשימה" – הם כבר ✏️ ו-➖ בשורה שמעל (היזם בחר א, 18/11) */
-  if(inEditor||inTask) return el('div',{class:'ccard'},head,...details);
+  /* ה3 (T138, היזם 18/12 ו-20/12: "EDT-39: השם מופיע פעמיים בשני הכרטיסים"): בכרטיס שנפתח מתחת לשורה של איש הקשר – בלי השם, כי הוא כבר בשורה */
+  if(inEditor||inTask){const hd=(c.kind==='client'||sub)?el('div',{class:'chead'},el('div',{},c.kind==='client'?el('span',{class:'ckind'},'עבורו אני מטפל'):null,sub?el('div',{class:'csub'},'🏢 '+sub):null)):null;
+    return el('div',{class:'ccard'},...(hd?[hd]:[]),...details)}
   if(!manage||task) return el('div',{class:'ccard'},head,...details);
   /* S-178: כמו בשורת משימה – בצד שמאל "⚡ פעולות" ו"📋 משימות", מתקפלים; כשפתוח, הכפתור והתוכן כרטיס אחד */
   const main=el('div',{class:'cmain'},head,...details);
