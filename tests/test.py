@@ -2776,9 +2776,12 @@ async def main(path):
                 v=await pg.evaluate(CNT,'דוד לוי')
                 r[f'{w}: כרטיס המשימה – הפרטים נפתחו ({v["open"]})']=v['open']>=1
                 r[f'{w}: כרטיס המשימה – השם לא חוזר בפרטים']=v['dup']==0
-                await pg.evaluate("()=>{const e=document.querySelector('#view .twin .ebtn, #view .twin button[aria-label*=\"ערוך\"]');if(e)e.click()}"); await pg.wait_for_timeout(400)
+                await pg.close(); pg,eq2=await page(b,H,w=w)  # חלון העריכה נפתח בדף חדש, בכפתור "פתיחה" (.bopen), כמו ב-T139
+                await pg.evaluate("(i)=>window.__remote('tasks',i,{contact_ids:['c1']})",tid); await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
+                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
                 await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                 if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.locator('.ctside.ed .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                eq=eq or eq2
                 v=await pg.evaluate(CNT,'דוד לוי')
                 r[f'{w}: חלון העריכה – הפרטים נפתחו ({v["open"]})']=v['open']>=1
                 r[f'{w}: חלון העריכה – השם לא חוזר בפרטים']=v['dup']==0
