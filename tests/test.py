@@ -3487,6 +3487,16 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T148 קרס:',str(e)[:400]); res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']=False
+    # T150 (ממצאי הבודק על #49 ו-#47, תור הכלי ט1 ו-ט2): הטקסטים אומרים את מה שעל המסך. בחלון העריכה הכפתור נקרא "ביטול", ולכן
+    # שום הודעה לא אומרת ללחוץ "סגור". ובהודעה על מחיקת איש קשר, מספר המשימות כתוב עם מקף ("מ־3 משימות"), ולא "מ3".
+    if True:
+        r={}
+        r['אין הודעה שאומרת ללחוץ "סגור"']='לחץ "סגור"' not in H
+        r['בחלון העריכה יש כפתור "ביטול"']="' ביטול')" in H or "'ביטול')" in H
+        r['מחיקת איש קשר: "מ־3 משימות" עם מקף']="'־'+linked.length+' משימות'" in H and "' ונותק מ'+(linked.length===1?'משימה אחת':linked.length+' משימות')" not in H
+        bad=[k for k,v in r.items() if not v]
+        if bad: print('T150 נכשל:',bad)
+        res['T150 הטקסטים תואמים למסך: "ביטול" ולא "סגור", ו"מ־3 משימות" עם מקף (ט1, ט2)']= not bad
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
