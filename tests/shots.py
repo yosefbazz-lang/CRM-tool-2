@@ -13,7 +13,7 @@ async def tab(pg,name): await pg.click(f'#tabs button:has-text("{name}")'); awai
 async def edit_contact(pg):
     await tab(pg,'אנשי קשר'); await pg.click('#crow-c2'); await pg.wait_for_timeout(200); await pg.click('#ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(150); await pg.click('#ccard-c2 .edbtn'); await pg.wait_for_timeout(300)
 async def open_task(pg):
-    await tab(pg,'כל הפתוחות'); await pg.locator('#view li.item.cardrow .bopen').first.click(); await pg.wait_for_timeout(600)
+    await tab(pg,'כל הפתוחות'); await pg.locator('#view section.group li.item.cardrow .ccat').first.click(); await pg.wait_for_timeout(400); await pg.locator('#view .twin .bopen').first.click(); await pg.wait_for_timeout(600)  # 291
 SCREENS=[('home',None),('all',lambda pg:tab(pg,'כל הפתוחות')),('contacts',lambda pg:tab(pg,'אנשי קשר')),('contact-form',edit_contact),('task',open_task)]
 # IMP-317 (היזם 11/12: "א+ב, ועוד מצב סימון וכהה"): גם מצבים פתוחים – כל כפתור קיפול בחלון המשימה, כל לשונית בכרטיס, "＋ הוסף" פתוח,
 # "⚡ פעולות" של איש קשר, מצב סימון, הודעה קופצת, ומצב כהה. מסך שלא נפתח (הכפתור חסר) – שגיאה, לא דילוג.

@@ -145,8 +145,10 @@ function tileify(li,t,fc,th,I){
   {const bd=th.querySelector('.txt>bdi'); if(bd) bd.textContent=String(t.text||'').trim()}
   const who=whoOf(t);
   th.after(...(who?[el('div',{class:'tvs'},'🏢 '+who)]:[]),el('div',{class:'tdue'},tg||el('span',{class:'btag'},I.tag[1])),
-    el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'),
-    I.ls?el('div',{class:'blastl',title:I.ls},I.ls):'');
+    el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'));
+  /* 291 (עיצוב "כיוון ב" שהיזם אישר, ו-ה7): לחיצה על האריח עצמו פותחת את חלון המשימה, ולכן באריח אין "פתיחה ←".
+     באריח רק הצעד הבא, בלי שורת העדכון האחרון החתוכה – היא בחלון. העריכה ב"פתיחה ←" שבתוך החלון */
+  fc.querySelectorAll(':scope>.cfoot .bopen, :scope>.cfoot>.blastl').forEach(e=>e.remove());
   li.addEventListener('click',e=>{if(e.target.closest('button,a,input,label,select,textarea,summary'))return; go()});
 }
 /* IMP-266 (TSK-57, BOX-49): רוחב הכרטיס לפי הלשוניות – כל הלשוניות (סמל + שם) בשורה אחת; כשיש מקום שני כרטיסים בשורה, כשאין – אחד.
