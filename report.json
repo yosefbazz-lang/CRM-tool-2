@@ -1,0 +1,2534 @@
+[
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "home",
+  "title": "המסך הראשון",
+  "shot": "390/home.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "tasks",
+  "title": "כל הפתוחות – אריחים",
+  "shot": "390/tasks.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "tasks-scrolled",
+  "title": "כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)",
+  "shot": "390/tasks-scrolled.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card",
+  "title": "חלון הכרטיס של אריח",
+  "shot": "390/task-card.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card-tab1",
+  "title": "חלון הכרטיס – לשונית 2",
+  "shot": "390/task-card-tab1.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card-tab2",
+  "title": "חלון הכרטיס – לשונית 3",
+  "shot": "390/task-card-tab2.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דוד לוי» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דוד לוי» (24×15)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card-tab3",
+  "title": "חלון הכרטיס – לשונית 4",
+  "shot": "390/task-card-tab3.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «מחק את הקישור הטופס המקוון באתר הרשמי» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «מחק את הקישור אזור אישי» (31×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card-tab4",
+  "title": "חלון הכרטיס – לשונית 5",
+  "shot": "390/task-card-tab4.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card-tab5",
+  "title": "חלון הכרטיס – לשונית 6",
+  "shot": "390/task-card-tab5.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-card-files",
+  "title": "חלון הכרטיס – קבצים, עם שני קבצים לדוגמה",
+  "shot": "390/task-card-files.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.fdown «הורד את הקובץ א.pdf» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «הוצא את הקובץ א.pdf מהמשימה» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.fdown «הורד את הקובץ מסמך עם שם ארוך מאוד לבדיקת היי» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «הוצא את הקובץ מסמך עם שם ארוך מאוד לבדיקת היי» (31×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-edit",
+  "title": "חלון עריכת משימה",
+  "shot": "390/task-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-edit-fa",
+  "title": "חלון עריכה – פעולות",
+  "shot": "390/task-edit-fa.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-edit-fc",
+  "title": "חלון עריכה – אנשי קשר",
+  "shot": "390/task-edit-fc.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דוד לוי» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דוד לוי» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-edit-fl",
+  "title": "חלון עריכה – קישורים",
+  "shot": "390/task-edit-fl.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-edit-fr",
+  "title": "חלון עריכה – משימות קשורות",
+  "shot": "390/task-edit-fr.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-edit-ff",
+  "title": "חלון עריכה – קבצים",
+  "shot": "390/task-edit-ff.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "task-versions",
+  "title": "גרסאות קודמות",
+  "shot": "390/task-versions.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "contacts",
+  "title": "אנשי קשר – רשימה",
+  "shot": "390/contacts.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "contact",
+  "title": "איש קשר נבחר",
+  "shot": "390/contact.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "contact-acts",
+  "title": "איש קשר – פעולות",
+  "shot": "390/contact-acts.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "contact-tasks",
+  "title": "איש קשר – משימות",
+  "shot": "390/contact-tasks.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.tlink.ctasks «הצג את המשימות הפתוחות של שמואל אדלר» (84×23)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "contact-edit",
+  "title": "עריכת איש קשר",
+  "shot": "390/contact-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.c-split «מציע פיצול לפי המילה הראשונה. אפשר לתקן, ונשמ» (170×23)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "contact-new",
+  "title": "איש קשר חדש",
+  "shot": "390/contact-new.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "today",
+  "title": "להיום",
+  "shot": "390/today.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "inbox",
+  "title": "למיון",
+  "shot": "390/inbox.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "done",
+  "title": "הסתיימו",
+  "shot": "390/done.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "search",
+  "title": "חיפוש",
+  "shot": "390/search.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "new-task",
+  "title": "משימה חדשה",
+  "shot": "390/new-task.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.nt-sort «לחץ להצגת הישן למעלה» (59×23)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "more",
+  "title": "תפריט \"עוד\"",
+  "shot": "390/more.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "fix",
+  "title": "מצב תיקון",
+  "shot": "390/fix.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "dark-tasks",
+  "title": "כהה – כל הפתוחות",
+  "shot": "390/dark-tasks.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "dark-task-card",
+  "title": "כהה – חלון הכרטיס",
+  "shot": "390/dark-task-card.png",
+  "issues": []
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "dark-contact-edit",
+  "title": "כהה – עריכת איש קשר",
+  "shot": "390/dark-contact-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.c-split «מציע פיצול לפי המילה הראשונה. אפשר לתקן, ונשמ» (170×23)"
+   ]
+  ]
+ },
+ {
+  "width": 390,
+  "device": "טלפון",
+  "screen": "dark-task-edit",
+  "title": "כהה – חלון עריכה",
+  "shot": "390/dark-task-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "home",
+  "title": "המסך הראשון",
+  "shot": "600/home.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "tasks",
+  "title": "כל הפתוחות – אריחים",
+  "shot": "600/tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "tasks-scrolled",
+  "title": "כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)",
+  "shot": "600/tasks-scrolled.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card",
+  "title": "חלון הכרטיס של אריח",
+  "shot": "600/task-card.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card-tab1",
+  "title": "חלון הכרטיס – לשונית 2",
+  "shot": "600/task-card-tab1.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card-tab2",
+  "title": "חלון הכרטיס – לשונית 3",
+  "shot": "600/task-card-tab2.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דוד לוי» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דוד לוי» (24×15)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card-tab3",
+  "title": "חלון הכרטיס – לשונית 4",
+  "shot": "600/task-card-tab3.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «מחק את הקישור הטופס המקוון באתר הרשמי» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «מחק את הקישור אזור אישי» (31×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card-tab4",
+  "title": "חלון הכרטיס – לשונית 5",
+  "shot": "600/task-card-tab4.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card-tab5",
+  "title": "חלון הכרטיס – לשונית 6",
+  "shot": "600/task-card-tab5.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-card-files",
+  "title": "חלון הכרטיס – קבצים, עם שני קבצים לדוגמה",
+  "shot": "600/task-card-files.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.fdown «הורד את הקובץ א.pdf» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «הוצא את הקובץ א.pdf מהמשימה» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.fdown «הורד את הקובץ מסמך עם שם ארוך מאוד לבדיקת היי» (31×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.lkdel «הוצא את הקובץ מסמך עם שם ארוך מאוד לבדיקת היי» (31×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-edit",
+  "title": "חלון עריכת משימה",
+  "shot": "600/task-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.nt-sort «לחץ להצגת הישן למעלה» (59×23)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-edit-fa",
+  "title": "חלון עריכה – פעולות",
+  "shot": "600/task-edit-fa.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-edit-fc",
+  "title": "חלון עריכה – אנשי קשר",
+  "shot": "600/task-edit-fc.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את אברהם רוזנברג» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את שרה כהן» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דבורה בן חיים» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx.led «ערוך את דוד לוי» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.lx «הסר את דוד לוי» (24×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-edit-fl",
+  "title": "חלון עריכה – קישורים",
+  "shot": "600/task-edit-fl.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-edit-fr",
+  "title": "חלון עריכה – משימות קשורות",
+  "shot": "600/task-edit-fr.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-edit-ff",
+  "title": "חלון עריכה – קבצים",
+  "shot": "600/task-edit-ff.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "task-versions",
+  "title": "גרסאות קודמות",
+  "shot": "600/task-versions.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "contacts",
+  "title": "אנשי קשר – רשימה",
+  "shot": "600/contacts.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «מנחם מנדל פרידמן-גולדשטיין»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "contact",
+  "title": "איש קשר נבחר",
+  "shot": "600/contact.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "contact-acts",
+  "title": "איש קשר – פעולות",
+  "shot": "600/contact-acts.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "contact-tasks",
+  "title": "איש קשר – משימות",
+  "shot": "600/contact-tasks.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.tlink.ctasks «הצג את המשימות הפתוחות של שמואל אדלר» (532×23)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "contact-edit",
+  "title": "עריכת איש קשר",
+  "shot": "600/contact-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.c-split «מציע פיצול לפי המילה הראשונה. אפשר לתקן, ונשמ» (170×23)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "contact-new",
+  "title": "איש קשר חדש",
+  "shot": "600/contact-new.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «מנחם מנדל פרידמן-גולדשטיין»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "today",
+  "title": "להיום",
+  "shot": "600/today.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "inbox",
+  "title": "למיון",
+  "shot": "600/inbox.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "done",
+  "title": "הסתיימו",
+  "shot": "600/done.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "search",
+  "title": "חיפוש",
+  "shot": "600/search.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "new-task",
+  "title": "משימה חדשה",
+  "shot": "600/new-task.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.nt-sort «לחץ להצגת הישן למעלה» (59×23)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "more",
+  "title": "תפריט \"עוד\"",
+  "shot": "600/more.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "fix",
+  "title": "מצב תיקון",
+  "shot": "600/fix.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "dark-tasks",
+  "title": "כהה – כל הפתוחות",
+  "shot": "600/dark-tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "dark-task-card",
+  "title": "כהה – חלון הכרטיס",
+  "shot": "600/dark-task-card.png",
+  "issues": []
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "dark-contact-edit",
+  "title": "כהה – עריכת איש קשר",
+  "shot": "600/dark-contact-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.c-split «מציע פיצול לפי המילה הראשונה. אפשר לתקן, ונשמ» (170×23)"
+   ]
+  ]
+ },
+ {
+  "width": 600,
+  "device": "טלפון גדול",
+  "screen": "dark-task-edit",
+  "title": "כהה – חלון עריכה",
+  "shot": "600/dark-task-edit.png",
+  "issues": [
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.hint-i «הסבר» (15×15)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.fdd-x «נקה – חזרה ל\"בשבילי\"» (22×22)"
+   ],
+   [
+    "warn",
+    "כפתור קטן מדי ללחיצה בטלפון",
+    "button.nt-sort «לחץ להצגת הישן למעלה» (59×23)"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "home",
+  "title": "המסך הראשון",
+  "shot": "768/home.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "tasks",
+  "title": "כל הפתוחות – אריחים",
+  "shot": "768/tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "tasks-scrolled",
+  "title": "כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)",
+  "shot": "768/tasks-scrolled.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card",
+  "title": "חלון הכרטיס של אריח",
+  "shot": "768/task-card.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card-tab1",
+  "title": "חלון הכרטיס – לשונית 2",
+  "shot": "768/task-card-tab1.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card-tab2",
+  "title": "חלון הכרטיס – לשונית 3",
+  "shot": "768/task-card-tab2.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card-tab3",
+  "title": "חלון הכרטיס – לשונית 4",
+  "shot": "768/task-card-tab3.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card-tab4",
+  "title": "חלון הכרטיס – לשונית 5",
+  "shot": "768/task-card-tab4.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card-tab5",
+  "title": "חלון הכרטיס – לשונית 6",
+  "shot": "768/task-card-tab5.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-card-files",
+  "title": "חלון הכרטיס – קבצים, עם שני קבצים לדוגמה",
+  "shot": "768/task-card-files.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-edit",
+  "title": "חלון עריכת משימה",
+  "shot": "768/task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-edit-fa",
+  "title": "חלון עריכה – פעולות",
+  "shot": "768/task-edit-fa.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-edit-fc",
+  "title": "חלון עריכה – אנשי קשר",
+  "shot": "768/task-edit-fc.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-edit-fl",
+  "title": "חלון עריכה – קישורים",
+  "shot": "768/task-edit-fl.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-edit-fr",
+  "title": "חלון עריכה – משימות קשורות",
+  "shot": "768/task-edit-fr.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-edit-ff",
+  "title": "חלון עריכה – קבצים",
+  "shot": "768/task-edit-ff.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "task-versions",
+  "title": "גרסאות קודמות",
+  "shot": "768/task-versions.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "contacts",
+  "title": "אנשי קשר – רשימה",
+  "shot": "768/contacts.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "contact",
+  "title": "איש קשר נבחר",
+  "shot": "768/contact.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "contact-acts",
+  "title": "איש קשר – פעולות",
+  "shot": "768/contact-acts.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "contact-tasks",
+  "title": "איש קשר – משימות",
+  "shot": "768/contact-tasks.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "contact-edit",
+  "title": "עריכת איש קשר",
+  "shot": "768/contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "contact-new",
+  "title": "איש קשר חדש",
+  "shot": "768/contact-new.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "today",
+  "title": "להיום",
+  "shot": "768/today.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "inbox",
+  "title": "למיון",
+  "shot": "768/inbox.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "done",
+  "title": "הסתיימו",
+  "shot": "768/done.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "search",
+  "title": "חיפוש",
+  "shot": "768/search.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "new-task",
+  "title": "משימה חדשה",
+  "shot": "768/new-task.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "more",
+  "title": "תפריט \"עוד\"",
+  "shot": "768/more.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "fix",
+  "title": "מצב תיקון",
+  "shot": "768/fix.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי בטלפון, מחכים לתשובה»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "dark-tasks",
+  "title": "כהה – כל הפתוחות",
+  "shot": "768/dark-tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "dark-task-card",
+  "title": "כהה – חלון הכרטיס",
+  "shot": "768/dark-task-card.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "dark-contact-edit",
+  "title": "כהה – עריכת איש קשר",
+  "shot": "768/dark-contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 768,
+  "device": "טאבלט לאורך",
+  "screen": "dark-task-edit",
+  "title": "כהה – חלון עריכה",
+  "shot": "768/dark-task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "home",
+  "title": "המסך הראשון",
+  "shot": "1024/home.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "tasks",
+  "title": "כל הפתוחות – אריחים",
+  "shot": "1024/tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "tasks-scrolled",
+  "title": "כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)",
+  "shot": "1024/tasks-scrolled.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card",
+  "title": "חלון הכרטיס של אריח",
+  "shot": "1024/task-card.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card-tab1",
+  "title": "חלון הכרטיס – לשונית 2",
+  "shot": "1024/task-card-tab1.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card-tab2",
+  "title": "חלון הכרטיס – לשונית 3",
+  "shot": "1024/task-card-tab2.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card-tab3",
+  "title": "חלון הכרטיס – לשונית 4",
+  "shot": "1024/task-card-tab3.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card-tab4",
+  "title": "חלון הכרטיס – לשונית 5",
+  "shot": "1024/task-card-tab4.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card-tab5",
+  "title": "חלון הכרטיס – לשונית 6",
+  "shot": "1024/task-card-tab5.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-card-files",
+  "title": "חלון הכרטיס – קבצים, עם שני קבצים לדוגמה",
+  "shot": "1024/task-card-files.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-edit",
+  "title": "חלון עריכת משימה",
+  "shot": "1024/task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-edit-fa",
+  "title": "חלון עריכה – פעולות",
+  "shot": "1024/task-edit-fa.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-edit-fc",
+  "title": "חלון עריכה – אנשי קשר",
+  "shot": "1024/task-edit-fc.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-edit-fl",
+  "title": "חלון עריכה – קישורים",
+  "shot": "1024/task-edit-fl.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-edit-fr",
+  "title": "חלון עריכה – משימות קשורות",
+  "shot": "1024/task-edit-fr.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-edit-ff",
+  "title": "חלון עריכה – קבצים",
+  "shot": "1024/task-edit-ff.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "task-versions",
+  "title": "גרסאות קודמות",
+  "shot": "1024/task-versions.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "contacts",
+  "title": "אנשי קשר – רשימה",
+  "shot": "1024/contacts.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "contact",
+  "title": "איש קשר נבחר",
+  "shot": "1024/contact.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "contact-acts",
+  "title": "איש קשר – פעולות",
+  "shot": "1024/contact-acts.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "contact-tasks",
+  "title": "איש קשר – משימות",
+  "shot": "1024/contact-tasks.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "contact-edit",
+  "title": "עריכת איש קשר",
+  "shot": "1024/contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "contact-new",
+  "title": "איש קשר חדש",
+  "shot": "1024/contact-new.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "today",
+  "title": "להיום",
+  "shot": "1024/today.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "inbox",
+  "title": "למיון",
+  "shot": "1024/inbox.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "done",
+  "title": "הסתיימו",
+  "shot": "1024/done.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "search",
+  "title": "חיפוש",
+  "shot": "1024/search.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "new-task",
+  "title": "משימה חדשה",
+  "shot": "1024/new-task.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "more",
+  "title": "תפריט \"עוד\"",
+  "shot": "1024/more.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "fix",
+  "title": "מצב תיקון",
+  "shot": "1024/fix.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "dark-tasks",
+  "title": "כהה – כל הפתוחות",
+  "shot": "1024/dark-tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "dark-task-card",
+  "title": "כהה – חלון הכרטיס",
+  "shot": "1024/dark-task-card.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "dark-contact-edit",
+  "title": "כהה – עריכת איש קשר",
+  "shot": "1024/dark-contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1024,
+  "device": "טאבלט לרוחב",
+  "screen": "dark-task-edit",
+  "title": "כהה – חלון עריכה",
+  "shot": "1024/dark-task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "home",
+  "title": "המסך הראשון",
+  "shot": "1280/home.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "tasks",
+  "title": "כל הפתוחות – אריחים",
+  "shot": "1280/tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "tasks-scrolled",
+  "title": "כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)",
+  "shot": "1280/tasks-scrolled.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card",
+  "title": "חלון הכרטיס של אריח",
+  "shot": "1280/task-card.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card-tab1",
+  "title": "חלון הכרטיס – לשונית 2",
+  "shot": "1280/task-card-tab1.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card-tab2",
+  "title": "חלון הכרטיס – לשונית 3",
+  "shot": "1280/task-card-tab2.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card-tab3",
+  "title": "חלון הכרטיס – לשונית 4",
+  "shot": "1280/task-card-tab3.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card-tab4",
+  "title": "חלון הכרטיס – לשונית 5",
+  "shot": "1280/task-card-tab4.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card-tab5",
+  "title": "חלון הכרטיס – לשונית 6",
+  "shot": "1280/task-card-tab5.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-card-files",
+  "title": "חלון הכרטיס – קבצים, עם שני קבצים לדוגמה",
+  "shot": "1280/task-card-files.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-edit",
+  "title": "חלון עריכת משימה",
+  "shot": "1280/task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-edit-fa",
+  "title": "חלון עריכה – פעולות",
+  "shot": "1280/task-edit-fa.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-edit-fc",
+  "title": "חלון עריכה – אנשי קשר",
+  "shot": "1280/task-edit-fc.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-edit-fl",
+  "title": "חלון עריכה – קישורים",
+  "shot": "1280/task-edit-fl.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-edit-fr",
+  "title": "חלון עריכה – משימות קשורות",
+  "shot": "1280/task-edit-fr.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-edit-ff",
+  "title": "חלון עריכה – קבצים",
+  "shot": "1280/task-edit-ff.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "task-versions",
+  "title": "גרסאות קודמות",
+  "shot": "1280/task-versions.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "contacts",
+  "title": "אנשי קשר – רשימה",
+  "shot": "1280/contacts.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "contact",
+  "title": "איש קשר נבחר",
+  "shot": "1280/contact.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "contact-acts",
+  "title": "איש קשר – פעולות",
+  "shot": "1280/contact-acts.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "contact-tasks",
+  "title": "איש קשר – משימות",
+  "shot": "1280/contact-tasks.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "contact-edit",
+  "title": "עריכת איש קשר",
+  "shot": "1280/contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "contact-new",
+  "title": "איש קשר חדש",
+  "shot": "1280/contact-new.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "today",
+  "title": "להיום",
+  "shot": "1280/today.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "inbox",
+  "title": "למיון",
+  "shot": "1280/inbox.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "done",
+  "title": "הסתיימו",
+  "shot": "1280/done.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "search",
+  "title": "חיפוש",
+  "shot": "1280/search.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "new-task",
+  "title": "משימה חדשה",
+  "shot": "1280/new-task.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "more",
+  "title": "תפריט \"עוד\"",
+  "shot": "1280/more.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "fix",
+  "title": "מצב תיקון",
+  "shot": "1280/fix.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "dark-tasks",
+  "title": "כהה – כל הפתוחות",
+  "shot": "1280/dark-tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "dark-task-card",
+  "title": "כהה – חלון הכרטיס",
+  "shot": "1280/dark-task-card.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "dark-contact-edit",
+  "title": "כהה – עריכת איש קשר",
+  "shot": "1280/dark-contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1280,
+  "device": "מחשב קטן",
+  "screen": "dark-task-edit",
+  "title": "כהה – חלון עריכה",
+  "shot": "1280/dark-task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "home",
+  "title": "המסך הראשון",
+  "shot": "1800/home.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "tasks",
+  "title": "כל הפתוחות – אריחים",
+  "shot": "1800/tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "tasks-scrolled",
+  "title": "כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)",
+  "shot": "1800/tasks-scrolled.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card",
+  "title": "חלון הכרטיס של אריח",
+  "shot": "1800/task-card.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card-tab1",
+  "title": "חלון הכרטיס – לשונית 2",
+  "shot": "1800/task-card-tab1.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card-tab2",
+  "title": "חלון הכרטיס – לשונית 3",
+  "shot": "1800/task-card-tab2.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card-tab3",
+  "title": "חלון הכרטיס – לשונית 4",
+  "shot": "1800/task-card-tab3.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card-tab4",
+  "title": "חלון הכרטיס – לשונית 5",
+  "shot": "1800/task-card-tab4.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card-tab5",
+  "title": "חלון הכרטיס – לשונית 6",
+  "shot": "1800/task-card-tab5.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-card-files",
+  "title": "חלון הכרטיס – קבצים, עם שני קבצים לדוגמה",
+  "shot": "1800/task-card-files.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-edit",
+  "title": "חלון עריכת משימה",
+  "shot": "1800/task-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-edit-fa",
+  "title": "חלון עריכה – פעולות",
+  "shot": "1800/task-edit-fa.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-edit-fc",
+  "title": "חלון עריכה – אנשי קשר",
+  "shot": "1800/task-edit-fc.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-edit-fl",
+  "title": "חלון עריכה – קישורים",
+  "shot": "1800/task-edit-fl.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-edit-fr",
+  "title": "חלון עריכה – משימות קשורות",
+  "shot": "1800/task-edit-fr.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-edit-ff",
+  "title": "חלון עריכה – קבצים",
+  "shot": "1800/task-edit-ff.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "task-versions",
+  "title": "גרסאות קודמות",
+  "shot": "1800/task-versions.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "contacts",
+  "title": "אנשי קשר – רשימה",
+  "shot": "1800/contacts.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "contact",
+  "title": "איש קשר נבחר",
+  "shot": "1800/contact.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "contact-acts",
+  "title": "איש קשר – פעולות",
+  "shot": "1800/contact-acts.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "contact-tasks",
+  "title": "איש קשר – משימות",
+  "shot": "1800/contact-tasks.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "contact-edit",
+  "title": "עריכת איש קשר",
+  "shot": "1800/contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "contact-new",
+  "title": "איש קשר חדש",
+  "shot": "1800/contact-new.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · מחלקת תביעות רכב»"
+   ],
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.crn «ספק אינטרנט ארצי · שירות לקוחות עסקיים»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "today",
+  "title": "להיום",
+  "shot": "1800/today.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "inbox",
+  "title": "למיון",
+  "shot": "1800/inbox.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "done",
+  "title": "הסתיימו",
+  "shot": "1800/done.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "search",
+  "title": "חיפוש",
+  "shot": "1800/search.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "new-task",
+  "title": "משימה חדשה",
+  "shot": "1800/new-task.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "more",
+  "title": "תפריט \"עוד\"",
+  "shot": "1800/more.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "fix",
+  "title": "מצב תיקון",
+  "shot": "1800/fix.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "span.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "dark-tasks",
+  "title": "כהה – כל הפתוחות",
+  "shot": "1800/dark-tasks.png",
+  "issues": [
+   [
+    "info",
+    "טקסט מקוצר ב-\"...\"",
+    "div.blastl «שוחחתי עם הנציג שהבטיח לחזור אליי תוך שלושה י»"
+   ]
+  ]
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "dark-task-card",
+  "title": "כהה – חלון הכרטיס",
+  "shot": "1800/dark-task-card.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "dark-contact-edit",
+  "title": "כהה – עריכת איש קשר",
+  "shot": "1800/dark-contact-edit.png",
+  "issues": []
+ },
+ {
+  "width": 1800,
+  "device": "מחשב רחב",
+  "screen": "dark-task-edit",
+  "title": "כהה – חלון עריכה",
+  "shot": "1800/dark-task-edit.png",
+  "issues": []
+ }
+]
