@@ -271,7 +271,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
         saveBtn,
         el('button',{class:'btn ghost cf-cancel',type:'button',onclick:cancel},el('span',{'aria-hidden':'true'},'✕'),' ביטול'),del);
   const box=el('div',{class:'panel cform flab'}, /* IMP-297: שם השדה בתוך השדה (תווית צפה), טופס ברוחב 780 */
-    el('div',{class:'cf-head'},el('h3',{},c?'עריכת איש קשר':'איש קשר חדש')),
+    el('div',{class:'cf-head'},el('h3',{},c?(c.name||'איש קשר בלי שם'):'איש קשר חדש')), /* ח2 (T139, היזם 16/12): הכותרת אומרת על מי הטופס */
     entTog,nameRow,orgRow, /* IMP-323 */
     el('div',{class:'two'},
       el('div',{},el('label',{for:'c-phone'},'טלפון'),mainRow(phone,xPhones,'את הטלפון'),xPhones),
