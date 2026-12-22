@@ -1691,7 +1691,7 @@ async function removeContact(c){
   const has=t=>(t.contact_ids||[]).includes(c.id)||t.vs_id===c.id||(t.branches||[]).some(b=>b&&b.for_id===c.id);
   const linked=tasks.filter(has).map(t=>t.id);
   const refs=tasks.filter(has).map(t=>({id:t.id,ci:(t.contact_ids||[]).includes(c.id),vs:t.vs_id===c.id,br:(t.branches||[]).map((b,i)=>b&&b.for_id===c.id?[i,b.id||null]:null).filter(Boolean)}));
-  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':linked.length+' משימות'):''));
+  const p=remove('contacts',c.id,'איש הקשר נמחק'+(linked.length?' ונותק מ'+(linked.length===1?'משימה אחת':'־'+linked.length+' משימות'):''));
   if(undoData&&undoData.item&&undoData.item.id===c.id){undoData.links=refs.filter(x=>x.ci).map(x=>x.id); undoData.refs=refs}
   await p;
   if(contacts.some(x=>x.id===c.id)) return; /* המחיקה נכשלה, או "בטל" – לא מנתקים */
@@ -3183,7 +3183,7 @@ function notesBoxes(det,notes){
       }
       return el('div',{class:'nt-row'},el('span',{class:'nt-dt'},x.date||'—'),el('span',{class:'nt-ic',title:icl},ic),cell,
         el('span',{class:'nt-ac'},el('button',{class:'nt-edit',type:'button',title:'ערוך את העדכון',onclick:()=>{editing=i;draw()}},'✏️'),
-          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "סגור" כדי לבטל.')}},'🗑️')));
+          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "ביטול" כדי לבטל.')}},'🗑️')));
     }):[el('div',{class:'lempty'},'אין עדכונים עדיין')]));
   };
   notes.addEventListener('input',()=>{if(asText){const bl=parse();cnt.textContent=' עדכונים · '+bl.length}});
@@ -3313,7 +3313,7 @@ function editor(t){
     const mine=Object.keys(patch).filter(k=>k!=='files'&&(k==='status'?patch.status!==b0.status:!same(patch[k],ref[k]))&&!(cur&&same(patch[k],cur[k])));
     if(cur&&mine.some(k=>!same(cur[k],b0[k]))){
       staleMsg.hidden=false;
-      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "סגור", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "ביטול", פתח את המשימה מחדש ועדכן שוב.';
       staleMsg.scrollIntoView({block:'center'}); /* ב2 (T129, דוח הקבלה של 286): ההודעה בתחתית החלון – גוללים אליה, כדי שלא ייראה ש"שמור" לא עשה כלום */
       return;
     }
