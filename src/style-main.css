@@ -1055,3 +1055,9 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 }
 #view .cfold .accard .acts{justify-content:flex-start}
 #view .cfold .accard .acts>button{width:auto;min-width:110px;flex:0 0 auto;justify-content:center}
+
+/* ח1 (EDT-1, היזם 21/12): שדה "נושא המשימה" ברוחב התוכן שלו – נושא קצר ברוחב של "מול מי" (360), נושא ארוך גדל עד רוחב החלון ושם עובר שורה */
+@supports (field-sizing:content){
+  .editor.flab .fl:has(>#edit-text){width:fit-content;min-width:min(100%,360px);max-width:100%;box-sizing:border-box}
+  .editor.flab .fl>#edit-text{width:auto;min-width:100%;max-width:100%}
+}
