@@ -140,7 +140,11 @@ function tileify(li,t,fc,th,I){
   const tg=th.querySelector(':scope>.btag'); if(tg) tg.remove();
   const go=()=>keepRow(t.id,()=>{peekId=t.id;render()});
   const tx=th.querySelector('.txt'); if(tx){const n=tx.cloneNode(true); n.setAttribute('aria-expanded','false'); n.setAttribute('aria-haspopup','dialog'); n.addEventListener('click',go); tx.replaceWith(n)}
-  th.after(el('div',{class:'tdue'},tg||el('span',{class:'btag'},I.tag[1])),
+  /* ה2 (בקשת היזם 44, 21/12): באריח הנושא לבד, ו"מול מי" / "עבור מי" בשורה נפרדת עם 🏢 – כדי שהמחלקה של "מול מי" לא תיראה כמו המשך הנושא.
+     בכרטיס המלא (בחלון) הכותרת נשארת "נושא · מול · עבור" (בחירת היזם 02/12) */
+  {const bd=th.querySelector('.txt>bdi'); if(bd) bd.textContent=String(t.text||'').trim()}
+  const who=whoOf(t);
+  th.after(...(who?[el('div',{class:'tvs'},'🏢 '+who)]:[]),el('div',{class:'tdue'},tg||el('span',{class:'btag'},I.tag[1])),
     el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'),
     I.ls?el('div',{class:'blastl',title:I.ls},I.ls):'');
   li.addEventListener('click',e=>{if(e.target.closest('button,a,input,label,select,textarea,summary'))return; go()});
