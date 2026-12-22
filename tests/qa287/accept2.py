@@ -263,7 +263,7 @@ async def s54(b, v, H, w):
         n = await pg.locator(R + ' .lnbtn').count()
         rec(v, w, P, S, 'שם איש הקשר מופיע בריבוע', n > 0, n)
         if n:
-            await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+            await pg.evaluate("()=>document.getElementById('fix-float-btn').click()")  # בטלפון החלון מכסה את הלשונית הצפה; await pg.wait_for_timeout(300)
             tips = {}
             for sel in ('.lnbtn', '.led'):
                 if await has(pg, R + ' ' + sel):
@@ -272,7 +272,7 @@ async def s54(b, v, H, w):
             bad = await pg.evaluate(BADCID)
             rec(v, w, P, S, 'בכל המסך אין רכיב מסומן בלי מזהה תקין', not bad, bad)
             await shot(pg, v, w, f'54-{where}-fixtip')
-            await pg.click('#fix-float-btn'); await pg.wait_for_timeout(300)
+            await pg.evaluate("()=>document.getElementById('fix-float-btn').click()")  # בטלפון החלון מכסה את הלשונית הצפה; await pg.wait_for_timeout(300)
             # הפעולות עצמן, בלי מצב תיקון
             await pg.locator(R + ' .lnbtn').first.click(); await pg.wait_for_timeout(400)
             det = await pg.evaluate("(r)=>{const row=document.querySelector(r);const n=row&&row.nextElementSibling;return !!(n&&n.classList.contains('ced')&&n.querySelector('.ccard'))}", R)
