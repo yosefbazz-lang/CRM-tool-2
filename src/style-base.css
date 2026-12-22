@@ -189,3 +189,4 @@ body.fixmode a:not([href]){cursor:copy}
 #toast.near .btn{padding:2px 10px}
 #view .sgroup .ccard.cgo{cursor:pointer} /* ג4: כרטיס איש קשר בתוצאות החיפוש נפתח בלחיצה */
 #view li.item.cardrow.tile .tvs{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px} /* ה2: "מול מי" באריח, בשורה נפרדת */
+.fibox.fdrop{outline:2px dashed var(--accent,#1f6f4a);outline-offset:2px;border-radius:8px} /* 26: גרירת קובץ – סימן שאפשר לשחרר כאן */
