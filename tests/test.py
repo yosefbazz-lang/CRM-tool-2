@@ -2771,7 +2771,7 @@ async def main(path):
             pg,eq=await page(b,H,w=1400); await tab(pg,'אנשי קשר')
             s0=await pg.evaluate(M,'c-search'); r[f'חיפוש אנשי קשר ריק – השדה צר ({s0 and s0["w"]})']=bool(s0) and s0['w']<=330
             await cnew(pg); await pg.wait_for_timeout(400)
-            for fid in ('c-name','c-company','c-site-title','c-email'):
+            for fid in ('c-name','c-company','c-site-title'):  # "דוא"ל" בשורה עם 🗑️, כמו הטלפון, ולכן לא נבדק כאן (T68 בודקת שהשורה לא יוצאת מהמסך)
                 if await pg.locator('#'+fid).count()==0: r[f'{fid}: השדה נמצא']=False; continue
                 await pg.fill('#'+fid,'קצר'); await pg.wait_for_timeout(120); s1=await pg.evaluate(M,fid)
                 r[f'{fid}: ערך קצר – השדה צר ({s1 and s1["w"]})']=bool(s1) and s1['w']<=330
