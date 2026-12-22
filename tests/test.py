@@ -2761,6 +2761,34 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T144 (היזם 20/12, #14 שורה 20; תור הכלי ה5): "TSK-54 ו-TSK-49 לא מיושרים, והמרחק ביניהם משתנה". בחלק הקבצים, בכרטיס ובחלון המשימה,
+    # כפתור ההורדה (⬇️) ופח ההוצאה (🗑️) באותו מקום בכל שורה, ובאותו מרחק זה מזה, בלי קשר לאורך שם הקובץ.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            F=[{'name':'א.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'מסמך עם שם ארוך מאוד לבדיקת היישור של הכפתורים.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'}]
+            G="""(B)=>[...document.querySelectorAll(B+' .fibox .lrow')].filter(e=>e.getClientRects().length).map(row=>{const d=row.querySelector('.fdown'),x=row.querySelector('.lkdel');
+              if(!d||!x)return null;const a=d.getBoundingClientRect(),c=x.getBoundingClientRect();return [Math.round(a.left),Math.round(c.left),Math.round(Math.abs(c.left-a.right))]})"""
+            for w in (1400,390):
+                for where in ('card','window'):
+                    pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות'); await peek(pg,'t0'); await pg.wait_for_timeout(300)
+                    B='#view .twin' if where=='window' else '#view .twin li.item.cardrow'
+                    await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.ff');if(f)f.click()}"); await pg.wait_for_timeout(250)
+                    await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1000)
+                    await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.ff[aria-expanded=\"false\"]');if(f)f.click()}"); await pg.wait_for_timeout(250)
+                    v=[x for x in await pg.evaluate(G,B) if x]
+                    r[f'{w} {where}: שתי שורות קבצים ({len(v)})']=len(v)>=2
+                    if len(v)>=2:
+                        r[f'{w} {where}: ⬇️ באותו מקום בכל שורה ({[x[0] for x in v]})']=max(x[0] for x in v)-min(x[0] for x in v)<=2
+                        r[f'{w} {where}: 🗑️ באותו מקום בכל שורה ({[x[1] for x in v]})']=max(x[1] for x in v)-min(x[1] for x in v)<=2
+                        r[f'{w} {where}: אותו מרחק ביניהם ({[x[2] for x in v]})']=max(x[2] for x in v)-min(x[2] for x in v)<=2
+                    r[f'{w} {where}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T144 נכשל:',bad)
+            res['T144 כפתורי הקובץ (⬇️, 🗑️) באותו מקום ובאותו מרחק בכל שורה (ה5, TSK-54, TSK-49)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T144 קרס:',str(e)[:400]); res['T144 כפתורי הקובץ (⬇️, 🗑️) באותו מקום ובאותו מרחק בכל שורה (ה5, TSK-54, TSK-49)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
