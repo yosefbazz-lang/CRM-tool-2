@@ -3487,6 +3487,45 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T148 קרס:',str(e)[:400]); res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']=False
+    # T151 (סעיף 3 בביקורת 284, שורה 6; תור הכלי ב7): מחיקת איש קשר מנתקת אותו מכמה משימות, שמירה אחרי שמירה. כשהשמירה של אחת
+    # המשימות נכשלת באמצע: איש הקשר נמחק, המשימות האחרות נותקו, מופיעה הודעה שהשינוי לא נשמר, ובמשימה שנכשלה לא מופיע "undefined"
+    # ולא שגיאה בדף. (בדיקה בלבד: הרכיב "ד. removeContact" מוגן.)
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                ids=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox');
+                  for(const t of window.__all('tasks')) window.__remote('tasks',t.id,{contact_ids:(t.contact_ids||[]).filter(i=>i!=='c2'),vs_id:t.vs_id==='c2'?null:(t.vs_id||null),
+                    branches:(t.branches||[]).map(x=>x&&x.for_id==='c2'?{...x,for_id:null}:x)});
+                  window.__remote('contacts','c2',{name:'נטע מחיקה'});
+                  for(const t of T.slice(0,3)) window.__remote('tasks',t.id,{contact_ids:['c2']});
+                  window.__failUpd=(n,id,d)=>n==='tasks'&&id===T[1].id&&d&&'contact_ids' in d;
+                  return [T[0].id,T[1].id,T[2].id,T[1].num]}""")
+                await pg.wait_for_timeout(400)
+                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                d=pg.locator('#view #ccard-c2 .trash')
+                r[f'{w}: כפתור "מחק" של איש הקשר']=await d.count()>0
+                if await d.count():
+                    await d.first.click(); await pg.wait_for_timeout(1200)
+                    v=await pg.evaluate("""(ids)=>{const g=i=>(window.__get('tasks',i)||{}).contact_ids||[];
+                      return {c:!!window.__get('contacts','c2'),a:g(ids[0]).includes('c2'),b:g(ids[1]).includes('c2'),cc:g(ids[2]).includes('c2'),t:document.body.innerText}}""",ids)
+                    r[f'{w}: איש הקשר נמחק']=not v['c']
+                    r[f'{w}: המשימות האחרות נותקו']=not v['a'] and not v['cc']
+                    r[f'{w}: הודעה שהשינוי לא נשמר']='לא נשמר' in v['t']
+                    await tab(pg,'כל הפתוחות'); await peek(pg,ids[1]); await pg.wait_for_timeout(300)
+                    await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                    txt=await pg.evaluate("()=>{const e=document.querySelector('#view .twin');return e?e.innerText:''}")
+                    r[f'{w}: במשימה שנכשלה אין "undefined" ({ids[3]})']='undefined' not in txt
+                    if not all(r.values()): await failshot(pg,f't151_{w}')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T151 נכשל:',bad)
+            res['T151 מחיקת איש קשר: כשל שמירה באמצע הניתוק – השאר נותקו, הודעה, ובלי "undefined" (ב7)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T151 קרס:',str(e)[:400]); res['T151 מחיקת איש קשר: כשל שמירה באמצע הניתוק – השאר נותקו, הודעה, ובלי "undefined" (ב7)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
