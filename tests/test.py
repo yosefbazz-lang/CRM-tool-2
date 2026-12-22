@@ -3070,6 +3070,35 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T143 קרס:',str(e)[:400]); res['T143 "קשר למשימה קיימת" מכרטיס איש קשר: הצלחה ומעבר מיידי, וכשל בשמירה (ב6, GPT 284 3א-5)']=False
+    # T145 (נמצא בבדיקה T143, תור הכלי ט3): ב"🔗 קשר למשימה קיימת" בכרטיס איש קשר, כשמקלידים מספר משימה מלא – המשימה עם המספר הזה בדיוק
+    # ראשונה ברשימה, ו-Enter משייך אותה. קודם הרשימה מוינה מהמספר הגבוה, ו-#1 הופיע אחרי #124, #112 ו-#100.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                pick=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes('c2')&&t.num);
+                  const t=T.find(a=>T.some(x=>x!==a&&String(x.num).startsWith(String(a.num))));return t?[t.id,t.num]:null}""")
+                r[f'{w}: יש משימה שהמספר שלה הוא תחילת מספר של משימה אחרת (תנאי הבדיקה)']=bool(pick)
+                if pick:
+                    tid,num=pick
+                    await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                    if await has(pg,'#view #ccard-c2 .foldbtn.ft[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
+                    await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
+                    await pg.click('#view #ccard-c2 .addpop .clinkbtn'); await pg.wait_for_timeout(250)
+                    await pg.fill('#clink-c2',str(num)); await pg.wait_for_timeout(200)
+                    first=await pg.evaluate("()=>{const b=document.querySelector('#view #ccard-c2 .clinkitem');return b?b.textContent:''}")
+                    r[f'{w}: #{num} ראשונה ברשימה (נמצא: {first[:20]})']=first.startswith(f'#{num} ')
+                    await pg.press('#clink-c2','Enter'); await pg.wait_for_timeout(800)
+                    st=await pg.evaluate("(i)=>(window.__get('tasks',i)||{}).contact_ids||[]",tid)
+                    r[f'{w}: Enter שייך את #{num}']='c2' in st
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T145 נכשל:',bad)
+            res['T145 "קשר למשימה קיימת": מספר מלא – המשימה המדויקת ראשונה, ו-Enter משייך אותה (ט3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T145 קרס:',str(e)[:400]); res['T145 "קשר למשימה קיימת": מספר מלא – המשימה המדויקת ראשונה, ו-Enter משייך אותה (ט3)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
