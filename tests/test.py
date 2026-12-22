@@ -2776,6 +2776,15 @@ async def main(path):
                 n=await pg.evaluate("()=>[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).length")
                 r[f'{w}: אחרי בחירה – הכרטיס של איש הקשר שנבחר פתוח']=n==1 and await pg.locator('#view .cpane #ccard-c1').count()==1
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            # הבודק העצמאי (#14, דוח #47): בטלפון, אחרי מחיקת איש קשר מהמגירה, המגירה לא מציגה מיד איש קשר אחר כאילו נבחר
+            pg,eq=await page(b,H,w=390); await tab(pg,'אנשי קשר'); await pg.click('#crow-c2'); await pg.wait_for_timeout(300)
+            if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+            ok=await has(pg,'#view #ccard-c2 .trash'); r['390: יש "מחק" במגירה']=ok
+            if ok:
+                await pg.click('#view #ccard-c2 .trash'); await pg.wait_for_timeout(600)
+                v=await pg.evaluate("()=>({open:!!document.querySelector('#view .csplit.open'),card:[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).map(e=>e.id)})")
+                r[f'390: אחרי מחיקה המגירה סגורה, בלי איש קשר אחר ({v})']=not v['open'] and not v['card']
+            r['390 מחיקה: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T137 נכשל:',bad)
             res['T137 באנשי קשר, כרטיס לא נפתח לפני שבוחרים איש קשר (ה6, BOX-5)']= not bad
