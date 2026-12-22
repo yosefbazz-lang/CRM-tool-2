@@ -123,6 +123,11 @@ async function fileView(f){
     xBtn('סגור',close)));
   ov.addEventListener('click',e=>{if(e.target===ov)close()}); document.addEventListener('keydown',esc,true); document.body.append(ov);
 }
+/* בקשה 26, סבב 2 של בודק השימושיות (#14 7961394303): קובץ שמשוחרר מחוץ לחלק הקבצים לא נפתח בדפדפן במקום הכלי.
+   חלק הקבצים מטפל בגרירה שלו קודם (defaultPrevented), וכאן רק מה שנפל במקום אחר */
+const dragHasFiles=e=>!!(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files'));
+addEventListener('dragover',e=>{if(dragHasFiles(e)&&!e.defaultPrevented){e.preventDefault(); e.dataTransfer.dropEffect='none'}});
+addEventListener('drop',e=>{if(dragHasFiles(e)&&!e.defaultPrevented){e.preventDefault(); toast('כדי להוסיף קובץ, שחרר אותו על חלק הקבצים במשימה.')}});
 function cardFilesBox(t){
   const wrap=el('div',{class:'lbox fibox'}); const cur=()=>tasks.find(x=>x.id===t.id)||t;
   const addRec=f=>{const fs=[...(cur().files||[])]; if(fs.some(x=>x.id===f.id)){toast('הקובץ כבר נמצא במשימה');return false} fs.push(f); save('tasks',t.id,{files:fs}); return true};

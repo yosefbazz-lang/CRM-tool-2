@@ -3776,6 +3776,16 @@ async def main(path):
                 r[f'{where}: שני הקבצים נוספו ({n0} ← {n1})']=n1==n0+2
                 r[f'{where}: רישום אחד של המשימה (נמצאו {w})']=w==1
                 r[f'{where}: חלק הקבצים נשאר פתוח']=await pg.locator(B+' .fibox').count()>=1
+                if where=='card':  # סבב 2 של בודק השימושיות: שחרור מחוץ לחלק הקבצים – הדפדפן לא פותח את הקובץ, ולא נוסף קובץ
+                    n2=n1
+                    o=await pg.evaluate("""()=>{const dt=new DataTransfer(); dt.items.add(new File(['%PDF-1.4 c'],'בחוץ.pdf',{type:'application/pdf'}));
+                        const t=document.querySelector('#tabs')||document.body; const ov=new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}); t.dispatchEvent(ov);
+                        const dr=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}); t.dispatchEvent(dr); return ov.defaultPrevented&&dr.defaultPrevented}""")
+                    await pg.wait_for_timeout(600)
+                    n3=await pg.evaluate("()=>((window.__get('tasks','t0')||{}).files||[]).length")
+                    r['card: שחרור מחוץ לחלק הקבצים לא נפתח בדפדפן']=o
+                    r['card: שחרור מחוץ לחלק הקבצים לא מוסיף קובץ']=n3==n2
+                    r['card: הודעה איפה לשחרר']='חלק הקבצים' in (await pg.evaluate("()=>document.getElementById('toast').textContent"))
                 r[f'{where}: בלי שגיאות']=not eq
                 await pg.close()
             await b.close()
