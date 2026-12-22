@@ -12,6 +12,7 @@ W.forEach((w,i)=>{const t={num:i+1,text:w,status:'open',created:D(-10),due:i%3==
  if(i===5) t.repeat={every:'month'};
  if(i===2) t.deadline=D(3);
  if(i===3) t.files=[{id:'asfile000000000000000000000001',name:'חשבונית.pdf',type:'application/pdf',size:245000}];
+ if(i===3&&window.__imgFile) t.files=[{id:'asfile000000000000000000000001',name:'צילום.png',type:'image/png',size:3400000}]; /* ח5: תמונה גדולה לבדיקת "🗜 הקטן ושלח לדרייב" */
  T.push({id:'t'+i,...t})});
 T.push({id:'tin',num:20,text:'משימה חדשה למיון',status:'inbox',created:D(0)});
 /* בדיקת פריסה (tests/layout.py): window.__heavy – כמות נתונים כמו בכלי האמיתי (כ-30 אנשי קשר וכ-40 משימות), שמות ונושאים ארוכים, חברה, תפקיד ומחלקה. נתונים בדויים בלבד */
