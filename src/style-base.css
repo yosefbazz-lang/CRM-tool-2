@@ -121,6 +121,9 @@ body.fixmode a:not([href]){cursor:copy}
 .foldbtn.ff[aria-expanded="true"]{background:color-mix(in srgb,#6fb3a3 20%,var(--surface))}
 .cpanel .lbox.fibox{background:color-mix(in srgb,#6fb3a3 9%,var(--surface));--lc:#6fb3a3}
 .cpanel .fibox .lrow{justify-content:space-between}
+/* ה5 (T144, היזם 20/12: "TSK-54 ו-TSK-49 לא מיושרים, והמרחק ביניהם משתנה"): שם הקובץ תופס את כל המקום הפנוי, ו-⬇️ ו-🗑️ צמודים בסוף השורה, באותו מקום ובאותו מרחק בכל שורה */
+.lbox.fibox .lrow>.lnk{flex:1 1 auto;min-width:0}
+.lbox.fibox .lrow>.fdown,.lbox.fibox .lrow>.lkdel{flex:none}
 .cpanel .fibox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
 .cpanel .fibox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
 .cpanel .fibox .fsz{color:var(--muted);font-weight:400;font-size:12px}

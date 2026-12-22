@@ -56,9 +56,15 @@ function addMenu(btnClass,items){
   const menu=()=>open(items.map(it=>el('button',{type:'button',class:'addpop-item'+(it.cls?' '+it.cls:''),id:it.id||null,onclick:()=>{if(it.search){search(it.search)}else{close();it.run()}}},it.label)));
   const search=({id,placeholder,list,pick})=>{
     const inp=el('input',{id,placeholder,autocomplete:'off'}); const res=el('div',{class:'addpop-res'});
-    const draw=()=>{const q=norm(inp.value); const L=list().filter(x=>!q||norm(x.label).includes(q)).slice(0,8);
+    /* ט4 (T146): מספר משימה מלא – המשימה עם המספר הזה בדיוק ראשונה, גם אם מספר אחר מזכיר אותו בנושא */
+    const draw=()=>{const q=norm(inp.value), n=(q.match(/^#?(\d+)$/)||[])[1], ex=x=>!!n&&String(x.label||'').startsWith('#'+n+' ');
+      const L=list().filter(x=>!q||norm(x.label).includes(q)).sort((a,b)=>ex(b)-ex(a)).slice(0,8);
       res.replaceChildren(...(L.length?L.map(x=>el('button',{type:'button',class:'addpop-item',disabled:x.done||null,onclick:()=>{close();pick(x.id)}},x.label,x.done?el('span',{class:'addpop-done'},' ✓ מקושר'):null)):[el('div',{class:'small-hint'},'לא נמצא')]))};
-    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();const b=res.querySelector('button:not([disabled])');b&&b.click()}});
+    inp.addEventListener('input',()=>{draw();if(!wrap.closest('.tarea'))place()}); /* IMP-358: הרשימה גדלה או קטנה – נשארת צמודה לכפתור */ inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();
+      /* ט5 (T149): ברשימת משימות, מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */
+      const n=(norm(inp.value).match(/^#?(\d+)$/)||[])[1], L=list();
+      if(n&&L.some(x=>/^#\d+ /.test(String(x.label||'')))){const x=L.find(x=>String(x.label||'').startsWith('#'+n+' '));if(x&&x.done){toast('משימה #'+n+' כבר מקושרת.');return} if(x){close();pick(x.id)} else toast('לא נמצאה משימה #'+n+'.'); return}
+      const b=res.querySelector('button:not([disabled])');b&&b.click()}});
     open([inp,res]); draw(); place(); setTimeout(()=>inp.focus({preventScroll:true}),0);
   };
   abtn=el('button',{type:'button',class:'addmenu-btn '+btnClass,'aria-haspopup':'true','aria-expanded':'false',onclick:()=>pop?close():menu()},'＋ הוסף ▾'); wrap.append(abtn);
@@ -81,7 +87,7 @@ function cardLinksBox(t){
         {label:'📎 קישור קיים ממשימה אחרת…',search:{id:'clk-pick-'+t.id,placeholder:'חפש קישור לפי שם או משימה',
           list:()=>{const seen=new Set(), out=[]; for(const x of tasks) if(x.id!==t.id) for(const l of (x.links||[])) if(l.url&&!seen.has(l.url)){seen.add(l.url); out.push({id:l.url,label:(l.title||l.url)+' · #'+x.num,done:(cur().links||[]).some(y=>y.url===l.url),l})} return out},
           pick:url=>{for(const x of tasks) for(const l of (x.links||[])) if(l.url===url){add({title:l.title||'',url});return}}}}])),
-      el('div',{class:'lbody'},...ls.map((l,i)=>el('div',{class:'lrow'},el('a',{class:'lnk',href:l.url,target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)),
+      el('div',{class:'lbody'},...ls.map((l,i)=>el('div',{class:'lrow'},el('a',{class:'lnk',href:safeHref(l.url),target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)),
           /* IMP-237 (TSK-46): מחיקת קישור – סמל פח בלבד; "בטל" בהודעה מחזיר */
           el('button',{class:'lx lkdel',type:'button','aria-label':'מחק את הקישור '+(l.title||l.url),title:'מחק קישור',onclick:()=>{const c=cur(); undoData={coll:'tasks',item:clone(c)}; const nl=(c.links||[]).filter(x=>x.url!==l.url); save('tasks',t.id,{links:nl.length?nl:null}); toast('הקישור "'+(l.title||l.url)+'" נמחק')}},'🗑️'))),
         fm, ls.length||form?null:el('div',{class:'lempty'},'אין קישורים')));
@@ -122,12 +128,20 @@ function cardFilesBox(t){
   const inp=el('input',{type:'file',multiple:true,hidden:true,id:'cfi-in-'+t.id,accept:Object.keys(FILE_TYPES).map(e=>'.'+e).join(',')});
   inp.addEventListener('change',async()=>{const L=[...inp.files]; inp.value='';
     if(!assetsApi){toast('שמירת קבצים לא זמינה בתצוגה הזו');return}
+    /* ב3 (T133): כמה קבצים בבת אחת – מעלים את כולם, ורושמים במשימה פעם אחת בסוף. כך הכרטיס לא נבנה מחדש בין קובץ לקובץ */
+    const got=[], skip=[]; /* skip: קבצים שלא נוספו, עם הסיבה – מופיעים בהודעה האחרונה, כי הודעה על קובץ אחד מוחלפת מיד בהודעה על הבא */
     for(const f of L){const ext=(f.name.split('.').pop()||'').toLowerCase(), ty=FILE_TYPES[ext];
-      if(!ty){toast('"'+f.name+'": סוג קובץ שלא נשמר בכלי. Word או Excel – לשמור קודם כ-PDF');continue}
-      if(f.size>20*1048576){toast('"'+f.name+'" גדול מ-20MB');continue}
-      toast('מעלה את "'+f.name+'"…');
-      try{const r=await assetsApi.upload(f,{type:ty}); addRec({id:r.id,name:f.name,type:r.contentType||ty,size:r.sizeBytes||f.size,at:new Date().toISOString()}); toast('הקובץ "'+f.name+'" נוסף למשימה #'+(t.num||''))}
-      catch(e){const c=e&&e.code; toast('"'+f.name+'": '+(c==='too_large'?'הקובץ גדול מדי':c==='unsupported_type'?'סוג קובץ שלא נשמר בכלי':c==='quota_or_state'?'אין מקום פנוי לקבצים בכלי':'ההעלאה נכשלה. נסה שוב'))}}});
+      if(!ty){skip.push('"'+f.name+'" – סוג קובץ שלא נשמר בכלי (Word או Excel – לשמור קודם כ-PDF)');continue}
+      if(f.size>20*1048576){skip.push('"'+f.name+'" – גדול מ-20MB');continue}
+      toast(L.length>1?'מעלה את "'+f.name+'" ('+(L.indexOf(f)+1)+' מתוך '+L.length+')…':'מעלה את "'+f.name+'"…');
+      try{const r=await assetsApi.upload(f,{type:ty}); got.push({id:r.id,name:f.name,type:r.contentType||ty,size:r.sizeBytes||f.size,at:new Date().toISOString()})}
+      catch(e){const c=e&&e.code; skip.push('"'+f.name+'" – '+(c==='too_large'?'הקובץ גדול מדי':c==='unsupported_type'?'סוג קובץ שלא נשמר בכלי':c==='quota_or_state'?'אין מקום פנוי לקבצים בכלי':'ההעלאה נכשלה. נסה שוב'))}}
+    const why=skip.length?(skip.length===1?' לא נוסף: ':' לא נוספו: ')+skip.join('; ')+'.':'';
+    if(!got.length){if(skip.length) toast((L.length>1?'אף קובץ לא נוסף.':'הקובץ לא נוסף.')+why); return}
+    const fs=[...(cur().files||[])], add=got.filter(f=>!fs.some(x=>x.id===f.id));
+    if(!add.length){toast('הקובץ כבר נמצא במשימה');return}
+    save('tasks',t.id,{files:fs.concat(add)});
+    toast((add.length===1?'הקובץ "'+add[0].name+'" נוסף למשימה #'+(t.num||''):(skip.length?add.length+' מתוך '+L.length:add.length)+' קבצים נוספו למשימה #'+(t.num||''))+'.'+why)});
   const fs=cur().files||[];
   wrap.append(inp,
     el('div',{class:'lhead'},addMenu('fil-add',[

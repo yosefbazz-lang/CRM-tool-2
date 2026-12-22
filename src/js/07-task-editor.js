@@ -14,7 +14,7 @@ function newRelBox(t,f){
       f.commit(async()=>{
         const num=await allocNum(); if(num==null) return; /* IMP-208 */ const a=tasks.find(x=>x.id===t.id)||t;
         let lid=null;
-        const rid=await create('tasks',{num,text:v,status:'open',due:null,nag:false,...copy,related:[t.id],notes:logLine('','נוצרה כמשימה קשורה ל-#'+a.num+' '+a.text),created:new Date().toISOString()},id=>{
+        const rid=await create('tasks',{num,text:v,status:'open',due:null,nag:false,...copy,...(cP.checked&&a.vs_id?{vs_id:a.vs_id}:{}),related:[t.id],notes:logLine('','נוצרה כמשימה קשורה ל-#'+a.num+' '+a.text),created:new Date().toISOString()},id=>{
           lid=id; const cur=tasks.find(x=>x.id===t.id)||a;
           save('tasks',t.id,{related:[...new Set([...(cur.related||[]),id])],notes:logLine(cur.notes||'','נוצרה משימה קשורה #'+num+' '+v)});
           returnTo[id]=t.id; openNewTask(id,'נוצרה #'+num+', מקושרת ל-#'+a.num+'. אפשר לערוך עכשיו.');
@@ -80,7 +80,7 @@ function notesBoxes(det,notes){
       }
       return el('div',{class:'nt-row'},el('span',{class:'nt-dt'},x.date||'—'),el('span',{class:'nt-ic',title:icl},ic),cell,
         el('span',{class:'nt-ac'},el('button',{class:'nt-edit',type:'button',title:'ערוך את העדכון',onclick:()=>{editing=i;draw()}},'✏️'),
-          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "סגור" כדי לבטל.')}},'🗑️')));
+          el('button',{class:'nt-del',type:'button',title:'הסר את העדכון',onclick:()=>{bl.splice(i,1);editing=-1;write(bl);draw();toast('העדכון הוסר. לחץ "שמור" כדי לשמור, או "ביטול" כדי לבטל.')}},'🗑️')));
     }):[el('div',{class:'lempty'},'אין עדכונים עדיין')]));
   };
   notes.addEventListener('input',()=>{if(asText){const bl=parse();cnt.textContent=' עדכונים · '+bl.length}});
@@ -210,7 +210,8 @@ function editor(t){
     const mine=Object.keys(patch).filter(k=>k!=='files'&&(k==='status'?patch.status!==b0.status:!same(patch[k],ref[k]))&&!(cur&&same(patch[k],cur[k])));
     if(cur&&mine.some(k=>!same(cur[k],b0[k]))){
       staleMsg.hidden=false;
-      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "סגור", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.textContent='המשימה עודכנה בזמן שערכת אותה (מהמייל, מ־Claude או מחלון אחר), באותו שדה ששינית. כדי לא למחוק את העדכון, השינויים שלך לא נשמרו. לחץ "ביטול", פתח את המשימה מחדש ועדכן שוב.';
+      staleMsg.scrollIntoView({block:'center'}); /* ב2 (T129, דוח הקבלה של 286): ההודעה בתחתית החלון – גוללים אליה, כדי שלא ייראה ש"שמור" לא עשה כלום */
       return;
     }
     openId=null; if(mine.length) save('tasks',t.id,Object.fromEntries(mine.map(k=>[k,patch[k]]))); else render(); /* בלי שינוי – לא נכתב כלום, והחלון נסגר */

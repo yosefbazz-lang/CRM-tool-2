@@ -97,15 +97,23 @@ async def search(pg):
 async def newtask(pg):
     await pg.fill('#capture', 'משימה חדשה לבדיקת הפריסה עם נושא ארוך שצריך להיכנס בשורה'); await pg.press('#capture', 'Enter'); await pg.wait_for_timeout(800)
 async def more(pg): await js_click(pg, '#more-btn', 0, 300)
-async def logwin(pg): await more(pg); await js_click(pg, '#log-btn', 0, 600)
 async def fixmode(pg): await pg.evaluate("()=>document.getElementById('fix-float-btn').click()"); await pg.wait_for_timeout(300)
 DARK = {'color_scheme': 'dark'}
+
+async def card_files(pg):
+    # ה5 (#63): חלק הקבצים עם שני קבצים לדוגמה (שם קצר ושם ארוך), כדי לראות את מקום הכפתורים ⬇️ ו-🗑️. נתוני בדיקה בלבד.
+    await peek(pg); await js_click(pg, WIN + ' .tstrip .ttab', 5, 400)
+    F = [{'name': 'א.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'},
+         {'name': 'מסמך עם שם ארוך מאוד לבדיקת היישור של הכפתורים.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}]
+    await pg.locator(WIN + ' input[type=file]').first.set_input_files(files=F); await pg.wait_for_timeout(1000)
+    await pg.evaluate("(s)=>{const t=document.querySelectorAll(s)[5];if(t&&t.getAttribute('aria-selected')!=='true')t.click()}", WIN + ' .tstrip .ttab'); await pg.wait_for_timeout(400)
 
 async def scrolled(pg): await all_(pg); await pg.evaluate('()=>window.scrollTo(0,700)'); await pg.wait_for_timeout(400)
 
 SCREENS = [('home', home, 'המסך הראשון'), ('tasks', all_, 'כל הפתוחות – אריחים'), ('tasks-scrolled', scrolled, 'כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)'),
            ('task-card', peek, 'חלון הכרטיס של אריח')] + \
           [(f'task-card-tab{i}', peek_tab(i), f'חלון הכרטיס – לשונית {i + 1}') for i in range(1, 6)] + \
+          [('task-card-files', card_files, 'חלון הכרטיס – קבצים, עם שני קבצים לדוגמה')] + \
           [('task-edit', edit, 'חלון עריכת משימה')] + \
           [('task-edit-' + c, efold(c), 'חלון עריכה – ' + t) for c, t in (('fa', 'פעולות'), ('fc', 'אנשי קשר'), ('fl', 'קישורים'), ('fr', 'משימות קשורות'), ('ff', 'קבצים'))] + \
           [('task-versions', versions, 'גרסאות קודמות'),
@@ -114,7 +122,7 @@ SCREENS = [('home', home, 'המסך הראשון'), ('tasks', all_, 'כל הפת
            ('contact-edit', cedit, 'עריכת איש קשר'), ('contact-new', cnew, 'איש קשר חדש'),
            ('today', tabn('להיום'), 'להיום'), ('inbox', tabn('למיון'), 'למיון'), ('done', tabn('הסתיימו'), 'הסתיימו'),
            ('search', search, 'חיפוש'), ('new-task', newtask, 'משימה חדשה'), ('more', more, 'תפריט "עוד"'),
-           ('log', logwin, 'יומן שיפורים'), ('fix', fixmode, 'מצב תיקון'),
+           ('fix', fixmode, 'מצב תיקון'),
            ('dark-tasks', all_, 'כהה – כל הפתוחות', DARK), ('dark-task-card', peek_tab(1), 'כהה – חלון הכרטיס', DARK),
            ('dark-contact-edit', cedit, 'כהה – עריכת איש קשר', DARK), ('dark-task-edit', edit, 'כהה – חלון עריכה', DARK)]
 
@@ -188,6 +196,14 @@ CHECK = r"""()=>{
  /* (ג) ✕ אדום מנותק: עיגול/ריבוע אדום עם ✕ שאינו כפתור הסגירה בשורת הכותרת של חלון */
  for(const b of [...document.querySelectorAll('button')].filter(vis)){const t=(b.textContent||'').trim(); if(!/^[✕×xX✖]$/.test(t)||b.closest('.twin-btns,.logbox>.loghead,.verhead')) continue;
    const m=getComputedStyle(b).backgroundColor.match(/\d+/g); if(m&&+m[0]>170&&+m[1]<90&&+m[2]<90&&(m[3]===undefined||+m[3]>0)) out.push(['error','כפתור סגירה אדום מנותק',nm(b)])}
+ /* ח1 (#14 שורה 38, היזם 21/12): שדה רחב בהרבה מהתוכן שלו – אזהרה בלבד, רשימה לסקירה. שדה מעל 420 נקודות, שהתוכן שלו (הערך, או הדוגמה כשהוא ריק) תופס פחות מחצי ממנו */
+ {const cv=document.createElement('canvas').getContext('2d');
+  for(const f of [...root.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=time]):not([type=range]),textarea.grow,select')].filter(vis)){
+   const r=f.getBoundingClientRect(); if(r.width<420) continue;
+   const s=getComputedStyle(f); cv.font=s.font||(s.fontSize+' '+s.fontFamily);
+   const txt=f.tagName==='SELECT'?((f.options[f.selectedIndex]||{}).text||''):(f.value||f.placeholder||'');
+   const tw=Math.max(0,...txt.split('\n').map(x=>cv.measureText(x).width))+parseFloat(s.paddingLeft||0)+parseFloat(s.paddingRight||0)+30;
+   if(tw<r.width*0.5) out.push(['warn','שדה רחב בהרבה מהתוכן שלו (ח1)',nm(f)+' «'+(f.getAttribute('aria-label')||(f.labels&&f.labels[0]&&f.labels[0].textContent)||'').trim().slice(0,30)+'» ('+Math.round(r.width)+' נקודות, התוכן '+Math.round(tw)+')'])}}
  const seen=new Set(); return out.filter(x=>{const k=x.join('|'); if(seen.has(k)) return false; seen.add(k); return true}).slice(0,80);
 }"""
 

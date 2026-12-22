@@ -25,21 +25,36 @@ jobs:
       - name: מסלול – מהיר רק כשכל הקבצים שהשתנו הם מסמכים מהרשימה המפורשת (tests/fast_path.py מהגרסה הקודמת, #14)
         # דרך א (#14, 7914093564): הכלי נבנה רק מ-src/. ב-PR של מסמכים בלבד הוא זהה לבסיס, ולכן אין צילומי דפדפן.
         # הבדיקה עצמה תמיד רצה ומדווחת בשמה, גם במסלול המהיר – כך הגנת main לא נחסמת ולא עוברת בלי בדיקה.
-        # הכלל נלקח מהגרסה הקודמת, כדי ש-PR לא ישנה לעצמו את הכלל. בלי כלל בגרסה הקודמת, ובכל אירוע שאינו PR – מסלול מלא.
+        # הכלל נלקח מהגרסה הקודמת, כדי ש-PR לא ישנה לעצמו את הכלל. בלי כלל בגרסה הקודמת – מסלול מלא.
+        # דחיפה ל-main (#14, תור המיזוגים): אותו כלל, בין הגרסה שלפני הדחיפה (event.before) לבין הדחיפה. מיזוג של מסמכים בלבד
+        # לא מריץ שוב 30 דקות על עץ שכבר נבדק ב-PR (עץ המיזוג זהה לעץ שנבדק ב-PR – #35, #34, #38). כל שינוי אחר ב-main – מסלול מלא.
+        # הפעלה ידנית וכל אירוע אחר – תמיד מסלול מלא.
         id: route
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
         run: |
-          if [ "$EVENT" = pull_request ] && [ -n "$BASE" ] && git show "$BASE:tests/fast_path.py" > "$RUNNER_TEMP/fast_path.py" 2>/dev/null; then
-            python -I "$RUNNER_TEMP/fast_path.py" "$BASE" "$HEAD_SHA"
+          B=; H=
+          if [ "$EVENT" = pull_request ]; then B="$BASE"; H="$HEAD_SHA"
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then B="$BEFORE"; H="$AFTER"
+          fi
+          if [ -n "$B" ] && [ -n "$H" ] && ! echo "$B" | grep -Eq '^0+$' && git show "$B:tests/fast_path.py" > "$RUNNER_TEMP/fast_path.py" 2>/dev/null; then
+            echo "השוואה: $B → $H"
+            python -I "$RUNNER_TEMP/fast_path.py" "$B" "$H"
           else
-            echo "מסלול מלא: האירוע $EVENT, או שאין כלל מסלול בגרסה הקודמת"
+            echo "מסלול מלא: האירוע $EVENT ($REF), או שאין כלל מסלול בגרסה הקודמת"
             echo "fast=false" >> "$GITHUB_OUTPUT"
           fi
       - name: בדיקה עצמית של כלל המסלול (tests/fast_path.py --selftest)
         run: python -I tests/fast_path.py --selftest
+      - name: נאמנות הכללים המחולצים ל-docs/rules – רצה בכל מסלול, גם במהיר (tests/rules_fidelity.py, א-1 ב-PR #32)
+        # docs/rules/*.md מותרים במסלול המהיר, ולכן הבדיקה שקוראת אותם לא יכולה להיות מותנית במסלול (#14 7920945812).
+        # בלי תנאי (if) בכוונה. tests/fast_path.py --selftest נכשל אם מוסיפים לכאן תנאי (ALWAYS_RUN). כמה שניות.
+        run: python -I tests/rules_fidelity.py && python -I tests/rules_fidelity_selftest.py
       - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
         env:
           REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}
