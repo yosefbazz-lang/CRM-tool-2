@@ -13,30 +13,8 @@
 const APP_VERSION=286;
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
- const src=document.getElementById('implog-src'), win=document.getElementById('logwin'), list=document.getElementById('loglist'), q=document.getElementById('logq'), cnt=document.getElementById('logcount');
- let rows=null;
- function parse(){
-  const out=[]; let sec='';
-  for(const ln of (src?src.textContent:'').split('\n')){
-   if(/^## א\./.test(ln)) sec='כלי'; else if(/^## ב\./.test(ln)) sec='תהליך'; else if(/^## /.test(ln)) sec='';
-   const m=sec&&ln.match(/^\| *(IMP-(\d+))[^|]*\|/); if(!m) continue;
-   const c=ln.split('|').slice(1,-1).map(x=>x.trim());
-   out.push({id:m[1],n:+m[2],kind:sec,date:c[1]||'',what:c[2]||'',why:c[3]||'',where:c[4]||'',st:sec==='כלי'?(c[6]||''):(c[6]||''),comp:sec==='כלי'?(c[7]||''):''});
-  }
-  return out.sort((a,b)=>b.n-a.n);
- }
- function draw(){
-  rows=rows||parse(); const t=(q.value||'').trim().toLowerCase();
-  const f=t?rows.filter(r=>(r.id+' '+r.what+' '+r.why+' '+r.where+' '+r.comp).toLowerCase().includes(t)):rows;
-  cnt.textContent=(t?'נמצאו '+f.length+' מתוך ':'')+rows.length+' שיפורים, מהחדש לישן';
-  list.replaceChildren(...f.slice(0,t?400:60).map(r=>el('div',{class:'logitem'},
-   el('div',{class:'lh'},el('span',{class:'lid'},r.id),el('span',{},r.date),el('span',{class:'lkind'},r.kind),r.st?el('span',{class:'lst'},r.st):''),
-   el('div',{class:'lw'},r.what),
-   el('details',{},el('summary',{},'למה ואיפה'),el('div',{},r.why),el('div',{},'איפה: '+r.where)),
-   r.comp?el('div',{class:'lc'},r.comp):'')));
-  if(!t&&rows.length>60) list.append(el('div',{class:'small-hint'},'מוצגים 60 האחרונים. לשיפור ישן יותר – חיפוש.'));
- }
-
+ /* ו2 (בקשת היזם 22/12): מסך "יומן שיפורים" הוסר מהכלי. היומן נשאר בקוד (implog-src, src/implog.md) ובמאגר.
+    המזהים HDR-44, HDR-46, HDR-48, BOX-39, BOX-40 ו-WIN-7 הוסרו ולא יינתנו שוב (I-040B.1) */
  /* S-172: בעותק שמועתק בלבד – שמות של אנשים מרשימת אנשי הקשר מוחלפים ב-[שם] בתוך היומן. היומן בכלי לא משתנה */
  function anonLog(code){
   const he=/[\u0590-\u05FF]/, STOP=new Set(['עו"ד','עו״ד','עוד','שירות','לקוחות','כרטיסי','אשראי','לישראל','ביטחון','בירורי','חו"ל']);
@@ -55,8 +33,6 @@ const APP_VERSION=286;
   }
   return {code:code.slice(0,a)+mid+code.slice(b),n};
  }
- function open(){win.hidden=false;draw();q.focus()}
- function close(){win.hidden=true;document.getElementById('more-btn').focus()}
  /* S-187: תפריט "⚙️ עוד" – נפתח בלחיצה, נסגר בלחיצה נוספת, בלחיצה מחוץ לו, ב-Esc או אחרי בחירה */
  const mb=document.getElementById('more-btn'), mp=document.getElementById('more-pop');
  const setMore=on=>{mp.hidden=!on; mb.setAttribute('aria-expanded',String(on)); mb.querySelector('.fcaret').textContent=on?'▴':'▾'};
@@ -64,13 +40,9 @@ const APP_VERSION=286;
  mp.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; if(e.target.closest('button')) setMore(false)});
  document.addEventListener('click',e=>{if(!mp.hidden&&!e.target.closest('.moremenu')) setMore(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}});
- document.getElementById('log-btn').addEventListener('click',open);
- document.getElementById('logwin-x').addEventListener('click',close);
- win.addEventListener('click',e=>{if(e.target===win)close()});
- q.addEventListener('input',draw);
  const cw=document.getElementById('codewin'), cb=document.getElementById('codebox');
  document.getElementById('codewin-x').addEventListener('click',()=>{cw.hidden=true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!win.hidden)close(); if(!cw.hidden)cw.hidden=true}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cw.hidden)cw.hidden=true});
  /* S-186: אותו קוד בדיוק משמש להעתקה ולהורדה – בלי משימות, והשמות ביומן מוחלפים */
  /* IMP-213 (HDR-45, HDR-49): לא מעתיקים ולא מורידים לפני שאנשי הקשר נטענו – אחרת השמות לא מוסתרים (ביקורת GPT 2.3) */
  const NOT_READY='אנשי הקשר עוד נטענים, ולכן עוד אי אפשר להסתיר את השמות בקוד. נסה שוב בעוד רגע.';
@@ -249,7 +221,7 @@ const CIDS=[
  ['.ccard .foldbtn.fa','CNT-45','כפתור "⚡ פעולות" (איש קשר)'],['.ccard .foldbtn.ft','CNT-46','כפתור "📋 משימות" (איש קשר)'],
  ['.ccard .acts .edbtn','CNT-9','כפתור "✏️ ערוך" (איש קשר)'],['.ccard .acts .trash','CNT-10','כפתור "🗑️ מחק" (איש קשר)'],
  ['#c-site-title','CNT-44','שדה "שם הקישור לאתר" (איש קשר)'],
- ['#brief .bcard .bfootc','BOX-53','שורת "פתיחה ←" בתחתית כרטיס במסך הראשון, עם קו מעליה'],['li.item.cardrow .cfoot','BOX-54','שורת "פתיחה ←" בתחתית כרטיס המשימה ברשימה, עם קו מעליה'],['.failitem','TSK-59','כרטיס קטן "⚠️ משימה – לא הוצגה בגלל תקלה" במקום משימה שנכשלה בציור'],['#brief .bkbar','BOX-55','פס "💾 עברו N ימים מהגיבוי האחרון" עם "גיבוי עכשיו" במסך הראשון (תזכורת לגיבוי)'],['#last-backup','HDR-64','שורת "💾 גיבוי אחרון" במסך הראשון (אדומה אחרי יומיים)'],['#restore-btn','HDR-60','כפתור "♻️ שחזור מגיבוי" ברשימת "⚙️ עוד" (מוסיף מקובץ גיבוי רק את מה שחסר)'],['#restwin .logbox','WIN-14','חלון "שחזור מגיבוי"'],['#restwin-x','HDR-61','כפתור "✕ סגור" (שחזור מגיבוי)'],['#rest-go','HDR-62','כפתור "➕ הוסף את החסרים" / "♻️ שחזר את מה שסימנת" (שחזור מגיבוי)'],['#rest-no','HDR-63','כפתור "ביטול" (שחזור מגיבוי)'],['#restbody','BOX-59','רשימת מה יתווסף ומה נשאר (שחזור מגיבוי)'],['#backup-btn','HDR-57','כפתור "💾 גיבוי נתונים" ברשימת "⚙️ עוד" (שומר קובץ עם כל המשימות ואנשי הקשר)'],['#more-btn','HDR-50','כפתור "⚙️ עוד" (פותח את יומן שיפורים, גיבוי נתונים, העתק קוד, הורד קוד)'],['#more-pop','BOX-44','רשימת "⚙️ עוד"'],['#log-btn','HDR-44','כפתור "📒 יומן שיפורים"'],['#copy-code','HDR-45','כפתור "📋 העתק קוד"'],['#dl-code','HDR-49','כפתור "⬇️ הורד קוד"'],['#logq','HDR-46','חיפוש ביומן השיפורים'],['#codebox','HDR-47','תיבת הקוד להעתקה ידנית'],['#logprot','BOX-39','רשימת הרכיבים המוגנים (ביומן השיפורים)'],['#loglist','BOX-40','רשימת השיפורים (ביומן)'],['#logwin .logbox','WIN-7','חלון "יומן שיפורים"'],['#codewin .logbox','WIN-13','חלון "קוד הכלי" (העתקה ידנית)'] /* IMP-293: היה WIN-7, כמו יומן השיפורים */,['#logwin-x','HDR-48','כפתור "✕ סגור" (יומן שיפורים)'],['#codewin-x','HDR-59','כפתור "✕ סגור" (קוד הכלי)'] /* IMP-293: היה HDR-48 */,
+ ['#brief .bcard .bfootc','BOX-53','שורת "פתיחה ←" בתחתית כרטיס במסך הראשון, עם קו מעליה'],['li.item.cardrow .cfoot','BOX-54','שורת "פתיחה ←" בתחתית כרטיס המשימה ברשימה, עם קו מעליה'],['.failitem','TSK-59','כרטיס קטן "⚠️ משימה – לא הוצגה בגלל תקלה" במקום משימה שנכשלה בציור'],['#brief .bkbar','BOX-55','פס "💾 עברו N ימים מהגיבוי האחרון" עם "גיבוי עכשיו" במסך הראשון (תזכורת לגיבוי)'],['#last-backup','HDR-64','שורת "💾 גיבוי אחרון" במסך הראשון (אדומה אחרי יומיים)'],['#restore-btn','HDR-60','כפתור "♻️ שחזור מגיבוי" ברשימת "⚙️ עוד" (מוסיף מקובץ גיבוי רק את מה שחסר)'],['#restwin .logbox','WIN-14','חלון "שחזור מגיבוי"'],['#restwin-x','HDR-61','כפתור "✕ סגור" (שחזור מגיבוי)'],['#rest-go','HDR-62','כפתור "➕ הוסף את החסרים" / "♻️ שחזר את מה שסימנת" (שחזור מגיבוי)'],['#rest-no','HDR-63','כפתור "ביטול" (שחזור מגיבוי)'],['#restbody','BOX-59','רשימת מה יתווסף ומה נשאר (שחזור מגיבוי)'],['#backup-btn','HDR-57','כפתור "💾 גיבוי נתונים" ברשימת "⚙️ עוד" (שומר קובץ עם כל המשימות ואנשי הקשר)'],['#more-btn','HDR-50','כפתור "⚙️ עוד" (פותח את העתק קוד, גיבוי נתונים, שחזור מגיבוי, הורד קוד)'],['#more-pop','BOX-44','רשימת "⚙️ עוד"'],['#copy-code','HDR-45','כפתור "📋 העתק קוד"'],['#dl-code','HDR-49','כפתור "⬇️ הורד קוד"'],['#codebox','HDR-47','תיבת הקוד להעתקה ידנית'],['#codewin .logbox','WIN-13','חלון "קוד הכלי" (העתקה ידנית)'] /* IMP-293: היה WIN-7, כמו יומן השיפורים */,['#codewin-x','HDR-59','כפתור "✕ סגור" (קוד הכלי)'] /* IMP-293: היה HDR-48 */,
  ['.fold .accard','BOX-38','כרטיס "⚡ פעולות" פתוח (כפתור ותיבת הכפתורים יחד)'],
  ['.clink input','CNT-39','שדה חיפוש משימה (קשר למשימה, בכרטיס)'],['.ccard .clinkbtn','CNT-40','אפשרות "🔗 קשר למשימה קיימת" (תפריט "הוסף", איש קשר)'],['.clink .clinkitem','CNT-41','משימה ברשימה (קשר למשימה)'],['.clink .tlink','CNT-43','קישור "פתח" (אחרי קשר למשימה)'],['.clink .btn','CNT-42','כפתור "סגור" (קשר למשימה)'],['.ccard .clink','BOX-37','תיבת "קשר למשימה" בכרטיס'],
  ['#fix-float-btn','HDR-40','לשונית "מצב תיקון" (בקצה הימני)'],['#fix-float-copy','HDR-41','תגית "📋 HDR-40" (העתקת מזהה הכפתור הצף)'],
@@ -378,7 +350,7 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.editor,input,textarea,select,[contenteditable="true"],.ccard,.cmd,#ai,.logwin,.toast')) return;
-  for(const id of ['logwin','codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
+  for(const id of ['codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
   if(typeof askOpenId!=='undefined'&&askOpenId) return;
   if(!document.querySelector('.editor')) return;
   const id=openId; openId=null; actsOpen.delete(id); render();
