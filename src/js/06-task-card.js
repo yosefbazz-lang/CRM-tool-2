@@ -184,7 +184,7 @@ function itemView(t,{inboxMode=false}={}){
       openId!==t.id?branchesView(t):null,
       (relatedOf(t).length&&openId!==t.id)?el('div',{class:'links'},relatedOf(t).map(x=>{const a=x.status!=='done'?activeStage(x):null;
         return el('button',{class:'rel',type:'button',onclick:()=>{goTask(x);if(x.status!=='done'){openId=x.id;render();setTimeout(()=>{const e=document.getElementById('task-'+x.id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60)}}},/* S-181: לחיצה פותחת את המשימה הקשורה */'↔ #'+x.num+' '+x.text+(x.status==='done'?' · בוצעה':(a?' · עכשיו: '+stageLabel(a):'')))})):null,
-      (t.links&&t.links.length&&openId!==t.id)?el('div',{class:'links'},t.links.map(l=>el('a',{class:'lnk',href:l.url,target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)))):null),
+      (t.links&&t.links.length&&openId!==t.id)?el('div',{class:'links'},t.links.map(l=>el('a',{class:'lnk',href:safeHref(l.url),target:'_blank',rel:'noopener'},'🔗 '+(l.title||l.url)))):null),
     el('div',{class:'acts'},
       el('button',{class:'check'+(t.status!=='done'?' fin':''),type:'button','aria-label':t.status==='done'?'החזר את משימה #'+(t.num||'')+' לפתוחות':'סיים את משימה #'+(t.num||''),onclick:()=>doneToggle(t)},
         t.status==='done'?el('span',{'aria-hidden':'true'},'↺'):flagIco(),t.status==='done'?'החזר':'סיים משימה'), /* S-156: שם ועיצוב אחד בכל משימה */
