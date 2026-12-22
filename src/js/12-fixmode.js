@@ -10,7 +10,7 @@
  /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
  const setH=()=>document.documentElement.style.setProperty('--cmdh',cmd.offsetHeight+'px');
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{chk();setH()});chk();setH()})();
-const APP_VERSION=286;
+const APP_VERSION=287;
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
  /* ו2 (בקשת היזם 22/12): מסך "יומן שיפורים" הוסר מהכלי. היומן נשאר בקוד (implog-src, src/implog.md) ובמאגר.
@@ -211,8 +211,8 @@ const CID_ALIAS={"CNT-14": "BOX-18", "EDT-10": "BOX-19", "EDT-11": "BOX-20", "ED
 /* S-80 (RMG+I-004.6 v5): לכל רכיב שהשתנה – מסגרת מקווקוות ותג עם מזהה השיפור. מגרסה 44, CHANGED[גרסה] הוא מפה: מזהה רכיב → מזהה שיפור */
 // מזהי רכיבים בשלוש אותיות מגרסה 39 (RMG+I-004 v3, .4; S-71). הצורות הישנות נשארות שם נוסף (I-029.17); מגרסה 40 לא מוצגות בדף (S-73):
 const CID_OLD={HDR:['R','ר'],TAB:['L','ל'],TSK:['M','מ'],EDT:['E','ע'],CNT:['K','ק']};
-const CHANGED={286:{'WIN-1':'S-359','WIN-6':'S-359'}};
-const CHANGED_S={286:'S-359'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
+const CHANGED={287:{'WIN-1':'S-360','WIN-6':'S-360','HDR-73':'S-360'}};
+const CHANGED_S={287:'S-360'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
 const CIDS=[
  ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view li.item.cardrow.tile .ccat','TSK-62','שורת הסוג והמספר באריח המשימה'],['#view li.item.cardrow.tile .bnext','TSK-63','"הצעד הבא" באריח המשימה'],['#view li.item.cardrow.tile .blastl','TSK-64','העדכון האחרון באריח המשימה'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
  ['.bdone','BOX-56','כפתור "✓ בוצע" / "✓ השלב בוצע" על הכרטיס'],
