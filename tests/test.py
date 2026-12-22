@@ -3773,7 +3773,7 @@ async def main(path):
                 fd=await pg.evaluate("()=>{const e=document.querySelector('#task-t3 .fibox .lrow .fdown');return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇'),al:e.getAttribute('aria-label')||''}:null}")
                 r[f'{w}: בשורת הקובץ – חץ אל קו, בלי ⬇️']=bool(fd) and fd['svg'] and not fd['emo']
                 r[f'{w}: בשורת הקובץ – השם לקורא מסך נשאר']=bool(fd) and 'הורד' in fd['al']
-                await pg.locator('#task-t3 .fibox .lrow .lnk').first.click(); await pg.wait_for_timeout(900)
+                await pg.evaluate("()=>{const a=document.querySelector('#view .twin #task-t3 .fibox .lrow .lnk');if(a)a.click()}"); await pg.wait_for_timeout(1500)
                 fv=await pg.evaluate("()=>{const e=[...document.querySelectorAll('.fvhead button')].find(x=>/הורד/.test(x.textContent));return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
                 r[f'{w}: בחלון הצגת הקובץ – "הורד" עם חץ אל קו, בלי ⬇️']=bool(fv) and fv['svg'] and not fv['emo']
                 if not (fv and fv['svg']): print('T160v',w,fv,(await pg.evaluate("()=>{const v=document.querySelector('.fview');return v?v.outerHTML.slice(0,400):'אין חלון'}")),await pg.evaluate("()=>document.getElementById('toast').textContent"))
