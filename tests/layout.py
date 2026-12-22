@@ -101,11 +101,20 @@ async def logwin(pg): await more(pg); await js_click(pg, '#log-btn', 0, 600)
 async def fixmode(pg): await pg.evaluate("()=>document.getElementById('fix-float-btn').click()"); await pg.wait_for_timeout(300)
 DARK = {'color_scheme': 'dark'}
 
+async def card_files(pg):
+    # ה5 (#63): חלק הקבצים עם שני קבצים לדוגמה (שם קצר ושם ארוך), כדי לראות את מקום הכפתורים ⬇️ ו-🗑️. נתוני בדיקה בלבד.
+    await peek(pg); await js_click(pg, WIN + ' .tstrip .ttab', 5, 400)
+    F = [{'name': 'א.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'},
+         {'name': 'מסמך עם שם ארוך מאוד לבדיקת היישור של הכפתורים.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 test'}]
+    await pg.locator(WIN + ' input[type=file]').first.set_input_files(files=F); await pg.wait_for_timeout(1000)
+    await pg.evaluate("(s)=>{const t=document.querySelectorAll(s)[5];if(t&&t.getAttribute('aria-selected')!=='true')t.click()}", WIN + ' .tstrip .ttab'); await pg.wait_for_timeout(400)
+
 async def scrolled(pg): await all_(pg); await pg.evaluate('()=>window.scrollTo(0,700)'); await pg.wait_for_timeout(400)
 
 SCREENS = [('home', home, 'המסך הראשון'), ('tasks', all_, 'כל הפתוחות – אריחים'), ('tasks-scrolled', scrolled, 'כל הפתוחות – אחרי גלילה (שורת החיפוש צפה)'),
            ('task-card', peek, 'חלון הכרטיס של אריח')] + \
           [(f'task-card-tab{i}', peek_tab(i), f'חלון הכרטיס – לשונית {i + 1}') for i in range(1, 6)] + \
+          [('task-card-files', card_files, 'חלון הכרטיס – קבצים, עם שני קבצים לדוגמה')] + \
           [('task-edit', edit, 'חלון עריכת משימה')] + \
           [('task-edit-' + c, efold(c), 'חלון עריכה – ' + t) for c, t in (('fa', 'פעולות'), ('fc', 'אנשי קשר'), ('fl', 'קישורים'), ('fr', 'משימות קשורות'), ('ff', 'קבצים'))] + \
           [('task-versions', versions, 'גרסאות קודמות'),
