@@ -119,10 +119,11 @@ function contactsEditor(t,opts={}){
   const ids=[...(t.contact_ids||[])]; const wrap=el('div',{class:'lbox cbox'+(opts.live?' rcbox':'')}); let adding=false, editingC=null, viewingC=null;
   /* S-167: בשורה (live) – כל שינוי באנשי הקשר נשמר מיד, בלי "שמור" */
   const L=!!opts.live, SV=L?'':' לחץ "שמור" כדי לשמור.';
-  const persist=()=>{ if(!L) return; const v=ids.length?[...new Set(ids)]:null; const cur=tasks.find(x=>x.id===t.id); if(cur) cur.contact_ids=v;
+  const persist=()=>{ if(!L) return; const v=ids.length?[...new Set(ids)]:null; const cur=tasks.find(x=>x.id===t.id); const prev=cur?(cur.contact_ids||null):null; if(cur) cur.contact_ids=v;
     const fb=wrap.closest('li')&&wrap.closest('li').querySelector('.foldbtn.fc span'); if(fb) fb.textContent='👤 אנשי קשר · '+(v?v.length:0);
     /* מוגן: ד. הקשרים בין משימות לאנשי קשר – לא לשנות בלי אישור מפורש של היזם (I-040A.8) */
-    if(db) Store.update('tasks',t.id,{contact_ids:v}).catch(()=>showBanner('השינוי באנשי הקשר לא נשמר. נסה שוב.')) };
+    /* ב5 (T142, ביקורת GPT על 284, 3א-2): כשל בשמירה – הכרטיס חוזר למה שנשמר באמת (רק אם לא השתנה מאז), ולא נשאר משויך על המסך בלבד */
+    if(db) Store.update('tasks',t.id,{contact_ids:v}).catch(()=>{const c2=tasks.find(x=>x.id===t.id); if(c2&&JSON.stringify(c2.contact_ids||null)===JSON.stringify(v)){c2.contact_ids=prev; ids.splice(0,ids.length,...(prev||[])); if(fb) fb.textContent='👤 אנשי קשר · '+ids.length; if(wrap.isConnected) draw()} showBanner('השינוי באנשי הקשר לא נשמר. נסה שוב.')}) };
   const draw=()=>{
     const linked=ids.map(id=>contacts.find(c=>c.id===id)).filter(Boolean);
     const icons=c=>[allPhones(c).length?'📞':'',allEmails(c).length?'✉️':'',c.site?'🌐':''].filter(Boolean).map(i=>el('span',{class:'lic'},i));
