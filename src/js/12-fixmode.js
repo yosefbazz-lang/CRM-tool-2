@@ -161,10 +161,16 @@ const APP_VERSION=290;
   if(img.close) img.close();
   if(!out||out.size>FB_MAX){toast('לא הצלחתי להקטין את "'+nm+'" מתחת ל-3 מגה. אפשר להעלות אותו לדרייב ידנית.');return}
   const b64=await new Promise((ok,no)=>{const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=no; r.readAsDataURL(out)});
+  /* בדיקת שמירת הנתונים (#14 7959951571): אותה נעילה כמו הגיבוי האוטומטי (fileBackup), לפני השליחה לדרייב ולפני הקריאה והכתיבה של meta/filebackup.
+     כך גיבוי שרץ באותו זמן לא כותב מעל הרישום של העותק המוקטן, ולא נוצר עותק כפול בדרייב */
+  const ref=Store.doc('meta','filebackup');
+  if(typeof ref.acquire==='function'){let got=false;
+   for(let i=0;i<3&&!got;i++){try{const r=await ref.acquire({holder:FB_HOLDER,ttlMs:120000}); got=!!(r&&r.acquired)}catch(_){} if(!got) await new Promise(ok=>setTimeout(ok,2000))}
+   if(!got){toast('הגיבוי האוטומטי של הקבצים רץ עכשיו. נסה שוב בעוד שתי דקות.');return}}
   const title='#'+(num||'')+' – '+nm.replace(/\.[^.]+$/,'')+' (מוקטן).jpg';
   let res; try{res=await m.callTool('Google Drive','create_file',{title,base64Content:b64,contentMimeType:'image/jpeg',disableConversionToGoogleType:true,parentId:FILES_FOLDER},{cache:false})}
   catch(e){toast('השליחה לדרייב לא הצליחה ('+String((e&&(e.code||e.message))||e).slice(0,60)+'). נסה שוב מאוחר יותר.');return}
-  const ref=Store.doc('meta','filebackup'); let rec={};
+  let rec={};
   try{const d=Store.data(await ref.get()); rec=(d&&d.files)||{}}catch(_){rec={...fbRec}}
   rec[f.id]={...(rec[f.id]||{}),num:num||null,name:f.name||null,orig:f.size||null,size:out.size,st:'ok',shrunk:true,drive:driveIdOf(res),at:new Date().toISOString()};
   try{await Store.set('meta','filebackup',{files:rec,last:new Date().toISOString()})}catch(_){}
