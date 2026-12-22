@@ -3747,6 +3747,40 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T157 קרס:',str(e)[:400]); res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']=False
+    # T159 (גרסה 291, כיוון ב שהיזם אישר, ו-ה7 "באריח צריך לחיצה נוספת על 'פתיחה ←'"): לחיצה אחת על האריח פותחת את חלון המשימה,
+    # ולכן באריח אין "פתיחה ←". באריח רק הצעד הבא, בלי שורת העדכון האחרון החתוכה. בחלון: הלשוניות, העדכון האחרון ו"פתיחה ←" לעריכה
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('tasks','t1',{notes:'20.12.2026 – עדכון אחרון לבדיקה T159'})"); await pg.wait_for_timeout(300)
+                await tab(pg,'כל הפתוחות')
+                v=await pg.evaluate("""()=>{const li=document.querySelector('#view section.group #task-t1'); if(!li) return null;
+                  return {tile:li.classList.contains('tile'),open:li.querySelectorAll('.bopen').length,txt:li.textContent.includes('פתיחה ←'),ls:li.querySelectorAll('.blastl').length,nx:!!li.querySelector('.bnext'),
+                    done:!!li.querySelector('.cfoot .bends button')}}""")
+                if not v: r[f'{w}: האריח של משימה t1']=False; await pg.close(); continue
+                r[f'{w}: באריח אין "פתיחה ←" ({v["open"]})']=v['tile'] and v['open']==0 and not v['txt']
+                r[f'{w}: באריח אין שורת עדכון אחרון ({v["ls"]})']=v['ls']==0
+                r[f'{w}: באריח יש "הצעד הבא"']=v['nx']
+                r[f'{w}: באריח נשאר כפתור הסיום']=v['done']
+                await pg.locator('#view section.group #task-t1 .txt').click(); await pg.wait_for_timeout(400)
+                g=await pg.evaluate("""()=>{const c=document.querySelector('#view .twin #task-t1'); return {win:!!c,tabs:c?c.querySelectorAll('.tstrip>.ttab').length:0,
+                  ls:c?c.textContent.includes('עדכון אחרון לבדיקה T159'):false,edit:!!(c&&c.querySelector('.bopen'))}}""")
+                r[f'{w}: לחיצה אחת על האריח פותחת את חלון המשימה עם הלשוניות ({g["tabs"]})']=g['win'] and g['tabs']>=6
+                r[f'{w}: בחלון רואים את העדכון האחרון']=g['ls']
+                r[f'{w}: בחלון יש "פתיחה ←" לעריכה']=g['edit']
+                if g['edit']:
+                    await pg.locator('#view .twin #task-t1 .bopen').first.click(); await pg.wait_for_timeout(400)
+                    r[f'{w}: "פתיחה ←" בחלון פותח עריכה']=await pg.evaluate("()=>!!document.querySelector('#view .twin li.item.editing')")
+                r[f'{w}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T159 נכשל:',bad)
+            res['T159 לחיצה אחת על האריח פותחת את המשימה; באריח אין "פתיחה ←" ואין עדכון אחרון חתוך (גרסה 291)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T159 קרס:',str(e)[:400]); res['T159 לחיצה אחת על האריח פותחת את המשימה; באריח אין "פתיחה ←" ואין עדכון אחרון חתוך (גרסה 291)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
