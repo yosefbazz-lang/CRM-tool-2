@@ -2770,12 +2770,16 @@ async def main(path):
             G="""(B)=>[...document.querySelectorAll(B+' .fibox .lrow')].filter(e=>e.getClientRects().length).map(row=>{const d=row.querySelector('.fdown'),x=row.querySelector('.lkdel');
               if(!d||!x)return null;const a=d.getBoundingClientRect(),c=x.getBoundingClientRect();return [Math.round(a.left),Math.round(c.left),Math.round(Math.abs(c.left-a.right))]})"""
             for w in (1400,390):
-                for where in ('card','window'):
-                    pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות'); await peek(pg,'t0'); await pg.wait_for_timeout(300)
-                    B='#view .twin' if where=='window' else '#view .twin li.item.cardrow'
-                    await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.ff');if(f)f.click()}"); await pg.wait_for_timeout(250)
+                for where in ('card','editor'):
+                    pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
+                    if where=='card':
+                        await peek(pg,'t0'); await pg.wait_for_timeout(300); B='#view .twin li.item.cardrow'
+                    else:
+                        await pg.locator('#task-t0 .bopen').first.click(); await pg.wait_for_timeout(500); B='.twin .efold'
+                    FF=B+' .foldbtn.ff'
+                    await pg.evaluate("(s)=>{const f=document.querySelector(s);if(f)f.click()}",FF); await pg.wait_for_timeout(250)
                     await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1000)
-                    await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.ff[aria-expanded=\"false\"]');if(f)f.click()}"); await pg.wait_for_timeout(250)
+                    await pg.evaluate("(s)=>{const f=document.querySelector(s);if(f&&f.getAttribute('aria-expanded')==='false')f.click()}",FF); await pg.wait_for_timeout(250)
                     v=[x for x in await pg.evaluate(G,B) if x]
                     r[f'{w} {where}: שתי שורות קבצים ({len(v)})']=len(v)>=2
                     if len(v)>=2:
