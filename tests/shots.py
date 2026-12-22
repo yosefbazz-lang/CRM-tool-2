@@ -40,6 +40,16 @@ async def card_add(pg):
     a=card.locator('.tarea .addmenu-btn')
     if not await a.count(): raise Exception('לא נמצא: "＋ הוסף" בלשונית')
     await a.first.click(); await pg.wait_for_timeout(300)
+async def card_files(pg):
+    # הבודק העצמאי (#14, דוח #63): בצילומי הבסיס לא היו קבצים, ולכן שינוי במראה של שורת קובץ לא נתפס. שני קבצים לדוגמה (שם קצר ושם ארוך), נתוני בדיקה בלבד
+    await _card_tab(pg,5)
+    F=[{'name':'א.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'מסמך עם שם ארוך מאוד לבדיקת היישור של הכפתורים.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'}]
+    await pg.locator('#view .twin li.item.cardrow input[type=file]').first.set_input_files(files=F); await pg.wait_for_timeout(1000)
+    await pg.evaluate("()=>{const t=document.querySelectorAll('#view .twin li.item.cardrow .tstrip .ttab')[5];if(t&&t.getAttribute('aria-selected')!=='true')t.click()}"); await pg.wait_for_timeout(300)
+    # הבודק העצמאי (GPT, #14 7947910151... 7947911125): לפני הצילום – לוודא ששני הקבצים באמת נוספו ושתי שורות הקובץ מוצגות. אחרת הצילום היה של מסך ריק, ו-T80 הייתה ירוקה בלי לכסות את המקרה
+    n=await pg.locator('#view .twin li.item.cardrow .fibox .lbody .lrow').count()
+    if n!=2: raise Exception(f'בכרטיס צריכות להיות 2 שורות קובץ לפני הצילום, ויש {n}')
+    await pg.evaluate("()=>{const t=document.getElementById('toast');if(t)t.hidden=true}")  # ההודעה על הקבצים לא נכנסת לצילום, כדי שהצילום לא ישתנה בגלל טקסט ההודעה
 async def contact_acts(pg): await tab(pg,'אנשי קשר'); await _click(pg,'#crow-c2',wait=200); await _click(pg,'#ccard-c2 .foldbtn.fa',wait=200)
 async def fixmode(pg): await pg.evaluate("()=>document.getElementById('fix-float-btn').click()"); await pg.wait_for_timeout(200)
 async def toast_on(pg):
@@ -47,7 +57,7 @@ async def toast_on(pg):
 async def fix_task(pg): await open_task(pg); await fixmode(pg)
 DARK={'color_scheme':'dark'}
 SCREENS=SCREENS+[('task-'+c,efold(c)) for c in ('fa','fc','fl','fr','ff')]+[('card-tab%d'%i,ttab(i)) for i in range(6)]+[
-    ('card-add',card_add),('contact-acts',contact_acts),('fix-home',fixmode),('fix-task',fix_task),('toast',toast_on),
+    ('card-add',card_add),('card-files',card_files),('contact-acts',contact_acts),('fix-home',fixmode),('fix-task',fix_task),('toast',toast_on),
     ('dark-home',None,DARK),('dark-all',lambda pg:tab(pg,'כל הפתוחות'),DARK),('dark-task',open_task,DARK),('dark-contact-form',edit_contact,DARK)]
 WIDTHS=(390,600,768,1024,1280,1800)  # IMP-347: שישה רוחבים (טלפון, טלפון גדול, טאבלט לאורך ולרוחב, מחשב קטן ורחב)
 async def shoot(path,out,ws=WIDTHS):
