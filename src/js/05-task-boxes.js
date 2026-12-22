@@ -18,9 +18,10 @@ function reveal(sel,keepSel,maxH){
     if(over>0) window.scrollBy({top:Math.min(over,Math.max(0,kt-16)),behavior:'smooth'});
     else if(r.top<0) window.scrollBy({top:r.top-16,behavior:'smooth'})});
 }
-function goTask(x){
+/* ג1 (בקשת היזם 45): open – גם פותח את חלון המשימה (כמו לחיצה על האריח), ולא רק עובר ללשונית וגולל */
+function goTask(x,{open=false}={}){
   searchFilter=null;query='';document.getElementById('search').value='';openId=null;
-  tab=x.status==='done'?'done':(x.status==='inbox'?'inbox':'all');showLater=true;render();
+  tab=x.status==='done'?'done':(x.status==='inbox'?'inbox':'all');showLater=true;peekId=open?x.id:null;render();
   setTimeout(()=>{const e=document.getElementById('task-'+x.id);if(e){e.scrollIntoView({behavior:'smooth',block:e.classList.contains('editing')?'start':'center'});e.classList.add('flash');setTimeout(()=>e.classList.remove('flash'),1600)}},50);
 }
 /* IMP-358 (היזם 16/12/2026: "יש טקסט מתחת הרשימה הנפתחת"): רשימה נפתחת שנמצאת בתוך תיבה עם שכבה משלה (למשל ריבוע אנשי הקשר בחלון העריכה,
