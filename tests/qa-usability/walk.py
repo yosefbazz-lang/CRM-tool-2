@@ -137,13 +137,13 @@ async def bigimg(pg, do, shot):
     await closeall(pg); await shot('בית-אחרי')
 
 
-DRAGJS = """async([sel,names,phase])=>{const box=[...document.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().width>2);if(!box)throw new Error('אין חלק קבצים גלוי');
+DRAGJS = """async([sel,names,phase,pt])=>{const box=pt?document.body:[...document.querySelectorAll(sel)].find(e=>e.getBoundingClientRect().width>2);if(!box)throw new Error('אין חלק קבצים גלוי');
  const dt=new DataTransfer();for(const n of names){const t=n.endsWith('.pdf')?'application/pdf':'image/png';dt.items.add(new File([new Uint8Array(2048)],n,{type:t}))}
- const r=box.getBoundingClientRect(),o={bubbles:true,cancelable:true,dataTransfer:dt,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+ const r=box.getBoundingClientRect(),o={bubbles:true,cancelable:true,dataTransfer:dt,clientX:pt?pt[0]:r.left+r.width/2,clientY:pt?pt[1]:r.top+r.height/2};
  const tgt=document.elementFromPoint(o.clientX,o.clientY)||box;
  tgt.dispatchEvent(new DragEvent('dragenter',o));tgt.dispatchEvent(new DragEvent('dragover',o));
  if(phase==='drop')tgt.dispatchEvent(new DragEvent('drop',o));
- return [box.className, tgt.className]}"""
+ window.__dropAt=(tgt.className||tgt.tagName).toString().slice(0,60); return [box.className, tgt.className]}"""
 
 
 async def drag(pg, do, shot):
@@ -158,7 +158,14 @@ async def drag(pg, do, shot):
     await pg.wait_for_timeout(1500); await shot('אחרי-שני-קבצים')
     await do('שחרור-אותו-קובץ-שוב', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['חוזה סרוק.pdf'], 'drop']))
     await pg.wait_for_timeout(1500); await shot('אחרי-כפול')
-    await do('שחרור-מחוץ-למסגרת', lambda: pg.evaluate(DRAGJS, ['#tabs', ['נפל בחוץ.pdf'], 'drop']))
+    # החטאה ליד המסגרת: על הלשוניות שבחלון (מעל חלק הקבצים)
+    await do('שחרור-על-לשוניות-החלון', lambda: pg.evaluate(DRAGJS, ['.twin .tstrip', ['נפל על הלשוניות.pdf'], 'drop']))
+    print('drop-at', pg.viewport_size, await pg.evaluate('()=>window.__dropAt'))
+    await pg.wait_for_timeout(800); await shot('אחרי-שחרור-על-הלשוניות')
+    # החטאה רחוקה: נקודה בתחתית המסך, מחוץ לחלון
+    vs = pg.viewport_size
+    await do('שחרור-מחוץ-לחלון', lambda: pg.evaluate(DRAGJS, ['', ['נפל בחוץ.pdf'], 'drop', [60, vs['height'] - 40]]))
+    print('drop-at', pg.viewport_size, await pg.evaluate('()=>window.__dropAt'))
     await pg.wait_for_timeout(800); await shot('אחרי-שחרור-בחוץ')
     await closeall(pg)
     async def edit():
