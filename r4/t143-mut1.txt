@@ -1,0 +1,6 @@
+T143 קרס: Page.evaluate: TypeError: Cannot read properties of null (reading 'querySelector')
+    at eval (eval at evaluate (:377:30), <anonymous>:1:148)
+    at UtilityScript.evaluate (<anonymous>:384:18)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+✗ T143 "קשר למשימה קיימת" מכרטיס איש קשר: הצלחה ומעבר מיידי, וכשל בשמירה (ב6, GPT 284 3א-5)
+T143 נכשל
