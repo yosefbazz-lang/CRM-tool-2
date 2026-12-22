@@ -2783,6 +2783,10 @@ async def main(path):
                 r[f'{where}: רישום אחד של המשימה, לא אחד לכל קובץ (נמצאו {st["w"]})']=st['w']==1
                 r[f'{where}: הכרטיס לא נבנה מחדש בין קובץ לקובץ (נבנה {st["rd"]} פעמים, 3 קבצים)']=st['rd']<len(F)
                 r[f'{where}: חלק הקבצים נשאר פתוח']=await pg.locator(B+' .fibox').count()>=1
+                if where=='card':  # הבודק העצמאי (#14, דוח #53): קובץ שלא נשמר מופיע בהודעה האחרונה, עם השם והסיבה
+                    await pg.set_input_files('#cfi-in-t0',files=[{'name':'עוד.pdf','mimeType':'application/pdf','buffer':b'%PDF-1.4 test'},{'name':'טופס.docx','mimeType':'application/octet-stream','buffer':b'PK'}]); await pg.wait_for_timeout(900)
+                    tt=await pg.evaluate("()=>{const t=document.getElementById('toast');return t?t.innerText:''}")
+                    r[f'card: ההודעה האחרונה אומרת שקובץ אחד לא נוסף ולמה (נמצא: {tt[:60]})']='טופס.docx' in tt and 'סוג קובץ' in tt
                 r[f'{where}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T133 נכשל:',bad)
