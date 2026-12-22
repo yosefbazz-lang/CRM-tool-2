@@ -2761,6 +2761,33 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T148 (היזם 21/12, #14 שורה 38; תור הכלי ח1, לפי סריקת השדות ב-#67): בטופס איש קשר ובחיפוש אנשי הקשר, שדה ברוחב התוכן שלו.
+    # ערך קצר – השדה לא רחב מ-330 (רוחב מינימום 300). "סוג" – לא רחב מ-420 (האפשרות הארוכה). ערך ארוך – השדה גדל, ולא יוצא מהטופס.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            M="""(id)=>{const f=document.getElementById(id);if(!f||!f.getClientRects().length)return null;const a=f.getBoundingClientRect(),c=(f.closest('.cform')||f.closest('#view')).getBoundingClientRect();
+              return {w:Math.round(a.width),out:Math.round(Math.max(c.left-a.left,a.right-c.right))}}"""
+            pg,eq=await page(b,H,w=1400); await tab(pg,'אנשי קשר')
+            s0=await pg.evaluate(M,'c-search'); r[f'חיפוש אנשי קשר ריק – השדה צר ({s0 and s0["w"]})']=bool(s0) and s0['w']<=330
+            await cnew(pg); await pg.wait_for_timeout(400)
+            for fid in ('c-name','c-company','c-site-title','c-email'):
+                if await pg.locator('#'+fid).count()==0: r[f'{fid}: השדה נמצא']=False; continue
+                await pg.fill('#'+fid,'קצר'); await pg.wait_for_timeout(120); s1=await pg.evaluate(M,fid)
+                r[f'{fid}: ערך קצר – השדה צר ({s1 and s1["w"]})']=bool(s1) and s1['w']<=330
+                await pg.fill('#'+fid,'ערך ארוך מאוד שנכתב בשדה כדי לראות שהשדה גדל לפי התוכן שלו ולא יוצא מהטופס'); await pg.wait_for_timeout(120); s2=await pg.evaluate(M,fid)
+                r[f'{fid}: ערך ארוך – השדה גדל ({s2 and s2["w"]})']=bool(s2) and bool(s1) and s2['w']>s1['w']
+                r[f'{fid}: ערך ארוך – לא יוצא מהטופס ({s2 and s2["out"]})']=bool(s2) and s2['out']<=1
+            sk=await pg.evaluate(M,'c-kind'); r[f'סוג – לא רחב מהאפשרות הארוכה ({sk and sk["w"]})']=bool(sk) and sk['w']<=420
+            r['בלי שגיאות']=not eq
+            if not all(r.values()): await failshot(pg,'t148')
+            await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T148 נכשל:',bad)
+            res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T148 קרס:',str(e)[:400]); res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
