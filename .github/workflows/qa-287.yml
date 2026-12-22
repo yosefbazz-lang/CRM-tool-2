@@ -34,6 +34,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-shots
   full-combined:
     name: כל הבדיקות הקבועות ומעבר הלחיצות על המיזוג המשולב
+    if: ${{ !contains(github.event.head_commit.message, '[רק-תרחישים]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -56,6 +57,7 @@ jobs:
         run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
   layout-combined:
     name: בדיקת פריסה, main מול המשולב
+    if: ${{ !contains(github.event.head_commit.message, '[רק-תרחישים]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

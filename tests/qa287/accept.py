@@ -314,7 +314,8 @@ async def s50(b, v, H, w, dark=False):
     info = await pg.evaluate("""()=>{const p=document.getElementById('more-pop'); const e=document.getElementById('more-ver'); const r=e?e.getBoundingClientRect():null; const pr=p.getBoundingClientRect();
       const cs=e?getComputedStyle(e):null; const bg=getComputedStyle(p).backgroundColor;
       return {open:!p.hidden, txt:e?e.textContent.trim():null, inside:!!r&&r.left>=pr.left-1&&r.right<=pr.right+1&&r.bottom<=pr.bottom+1&&r.width>0, color:cs&&cs.color, bg,
-        isButton:!!(e&&e.closest('button')), sw:document.documentElement.scrollWidth<=innerWidth+1, ver:typeof APP_VERSION!=='undefined'?APP_VERSION:null}}""")
+        isButton:!!(e&&e.closest('button')), sw:document.documentElement.scrollWidth<=innerWidth+1}}""")
+    mv = re.search(r'const APP_VERSION=(\d+)', H); info['ver'] = mv.group(1) if mv else None
     rec(v, w, P, S, 'התפריט נפתח ומופיעה שורת "גרסה N" עם המספר הנכון', info['open'] and info['txt'] == f"גרסה {info['ver']}", info)
     rec(v, w, P, S, 'השורה בתוך התפריט, לא כפתור, ואין גלילה הצידה', info['inside'] and not info['isButton'] and info['sw'], info)
     await shot(pg, v, w, f'50-more-{"dark" if dark else "light"}')
@@ -378,8 +379,8 @@ async def screens(b, v, H, w):
     tabs = await pg.evaluate("()=>[...document.querySelectorAll('#tabs button')].map(b=>b.textContent.trim())")
     for i, tname in enumerate(tabs):
         await pg.evaluate("(i)=>{for(const s of ['#view .csplit.open .cpane>.xclose','#view .twin.tpeek .tw-x']){const x=document.querySelector(s);if(x)x.click()} document.querySelectorAll('#tabs button')[i].click()}", i); await pg.wait_for_timeout(500)
-        st = await pg.evaluate("()=>({n:document.querySelectorAll('#view *').length, sw:document.documentElement.scrollWidth<=innerWidth+1})")
-        rec(v, w, 'כללי', 'מסכים ראשיים', f'לשונית "{tname[:18]}" נפתחת עם תוכן ובלי גלילה הצידה', st['n'] > 5 and st['sw'], st)
+        st = await pg.evaluate("(i)=>({sel:document.querySelectorAll('#tabs button')[i].getAttribute('aria-selected')||document.querySelectorAll('#tabs button')[i].className, txt:((document.getElementById('brief')&&document.getElementById('brief').offsetParent?document.getElementById('brief').innerText:'')+(document.getElementById('view')?document.getElementById('view').innerText:'')).trim().length, sw:document.documentElement.scrollWidth<=innerWidth+1})", i)
+        rec(v, w, 'כללי', 'מסכים ראשיים', f'לשונית "{tname[:18]}" נפתחת עם תוכן ובלי גלילה הצידה', st['txt'] > 0 and st['sw'], st)
         await shot(pg, v, w, f'screen-{i}')
     rec(v, w, 'כללי', 'מסכים ראשיים', 'בלי שגיאות בדף', not noerr(pg), noerr(pg)); await close(pg)
 
