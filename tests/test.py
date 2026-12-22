@@ -1428,7 +1428,7 @@ async def main(path):
         r['1800: שורה לכל איש קשר']=v['rows']==3
         r['1800: הרשימה מימין, הפרטים משמאל, באותו גובה']=bool(v['list'] and v['pane']) and v['list'][0]>=v['pane'][2]-1 and abs(v['list'][1]-v['pane'][1])<4
         r['1800: הרשימה צרה (עד 400)']=bool(v['list']) and v['list'][2]-v['list'][0]<=400
-        r['1800: הראשון ברשימה מוצג ומסומן']=v['pvis'] and len(v['cur'])==1 and v['card']=='ccard-'+v['cur'][0][5:]
+        r['1800: לפני בחירה – אזור הפרטים ריק, בלי כרטיס ובלי שורה מסומנת (ה6, היזם 17/12: "כרטיס איש קשר פתוח בלי שלחצו עליו"; היה: הראשון מוצג)']=v['pvis'] and not v['cur'] and v['card'] is None
         await pg.click('#crow-c2'); await pg.wait_for_timeout(250); v=await pg.evaluate(G)
         r['1800: לחיצה על שורה מחליפה את הפרטים']=v['card']=='ccard-c2' and v['cur']==['crow-c2']
         r['1800: בלי X ובלי מגירה במחשב']=not v['x'] and not v['pfix']
@@ -3347,6 +3347,36 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T135 קרס:',str(e)[:400]); res['T135 השדה הצף בגלילה לא מצטמצם, והגובה השמור לו נכון (ג5, HDR-4)']=False
+    # T137 (היזם 17/12, #14 שורה 1; תור הכלי ה6): "BOX-5: כרטיס איש קשר פתוח בלי שלחצו עליו". במסך "אנשי קשר", לפני שבוחרים מישהו
+    # מהרשימה, לא נפתח כרטיס של איש קשר (קודם נפתח הראשון ברשימה), ובמקומו הנחיה קצרה. בחירה בשורה פותחת את הכרטיס שלה.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,1024):
+                pg,eq=await page(b,H,w=w); await tab(pg,'אנשי קשר'); await pg.wait_for_timeout(300)
+                v=await pg.evaluate("()=>({card:[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).length,cur:document.querySelectorAll('#view .crow[aria-current=\"true\"]').length,hint:!!document.querySelector('#view .cpane .cpick')})")
+                r[f'{w}: לפני בחירה – אין כרטיס פתוח ({v["card"]})']=v['card']==0
+                r[f'{w}: לפני בחירה – אף שורה לא מסומנת כנבחרת ({v["cur"]})']=v['cur']==0
+                r[f'{w}: לפני בחירה – הנחיה לבחור איש קשר']=v['hint']
+                await csel(pg,'c1'); await pg.wait_for_timeout(300)
+                n=await pg.evaluate("()=>[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).length")
+                r[f'{w}: אחרי בחירה – הכרטיס של איש הקשר שנבחר פתוח']=n==1 and await pg.locator('#view .cpane #ccard-c1').count()==1
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            # הבודק העצמאי (#14, דוח #47): בטלפון, אחרי מחיקת איש קשר מהמגירה, המגירה לא מציגה מיד איש קשר אחר כאילו נבחר
+            pg,eq=await page(b,H,w=390); await tab(pg,'אנשי קשר'); await pg.click('#crow-c2'); await pg.wait_for_timeout(300)
+            if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+            ok=await has(pg,'#view #ccard-c2 .trash'); r['390: יש "מחק" במגירה']=ok
+            if ok:
+                await pg.click('#view #ccard-c2 .trash'); await pg.wait_for_timeout(600)
+                v=await pg.evaluate("()=>({open:!!document.querySelector('#view .csplit.open'),card:[...document.querySelectorAll('#view .cpane .ccard')].filter(e=>e.getClientRects().length).map(e=>e.id)})")
+                r[f'390: אחרי מחיקה המגירה סגורה, בלי איש קשר אחר ({v})']=not v['open'] and not v['card']
+            r['390 מחיקה: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T137 נכשל:',bad)
+            res['T137 באנשי קשר, כרטיס לא נפתח לפני שבוחרים איש קשר (ה6, BOX-5)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T137 קרס:',str(e)[:400]); res['T137 באנשי קשר, כרטיס לא נפתח לפני שבוחרים איש קשר (ה6, BOX-5)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

@@ -275,7 +275,8 @@ function renderMain(){
     /* IMP-339 (CNT-65, BOX-61, BOX-62): רשימה + פרטים בצד (היזם 13/12: "בוחר את 3 עבור אנשי קשר"). מימין רשימה צרה של שורות (שם, סוג, חברה, מספר משימות);
        משמאל הכרטיס המלא של איש הקשר שנבחר (אותו כרטיס, עם "⚡ פעולות" ו"📋 משימות"). בטלפון – הרשימה בלבד, ולחיצה פותחת את הכרטיס במגירה על כל המסך עם X */
     if(cs.length){
-      const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||cs[0];
+      /* ה6 (T137, היזם 17/12: "BOX-5: כרטיס איש קשר פתוח בלי שלחצו עליו"): לפני שבוחרים איש קשר – אזור הפרטים מציג הנחיה, ולא את הראשון ברשימה */
+      const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||null;
       const nOpen=c=>open().filter(t=>taskOfContact(t,c)).length; /* IMP-358 */
       const row=c=>{const sub=subLine(c,[c.role,c.department]), n=nOpen(c); /* ח3 (T140) */
         return el('button',{class:'crow',type:'button',id:'crow-'+c.id,'aria-current':String(c===sel),'aria-label':'פרטי '+c.name,
@@ -286,10 +287,11 @@ function renderMain(){
       const cl=cs.filter(c=>c.kind==='client'); if(cl.length) lst.append(gh('עבורם אני מטפל',cl.length),...cl.map(row));
       const by={}; cs.filter(c=>c.kind!=='client').forEach(c=>{const k=c.company||'';(by[k]=by[k]||[]).push(c)});
       Object.keys(by).sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b,'he')).forEach(k=>{lst.append(gh(k?'🏢 '+k:'בלי חברה',by[k].length),...by[k].map(row))});
-      const pane=el('div',{class:'cpane',role:'region','aria-label':'פרטי '+sel.name},xBtn('סגור',()=>{cDrawer=false;render()}),card(sel));
-      v.append(el('div',{class:'csplit'+(cDrawer?' open':'')},lst,pane));
+      const pane=sel?el('div',{class:'cpane',role:'region','aria-label':'פרטי '+sel.name},xBtn('סגור',()=>{cDrawer=false;render()}),card(sel))
+        :el('div',{class:'cpane cpempty',role:'region','aria-label':'פרטי איש קשר'},el('p',{class:'cpick small-hint'},'בחר איש קשר מהרשימה כדי לראות את הפרטים שלו.'));
+      v.append(el('div',{class:'csplit'+(cDrawer&&sel?' open':'')},lst,pane));
       /* IMP-343 (BOX-61): הפרטים ליד השורה שנבחרה ולא בראש העמודה – ברשימה ארוכה הם נפתחו למעלה, רחוק מהשורה (היזם 14/12: "הפרטים שלו נפתחים למעלה ולא לידו") */
-      requestAnimationFrame(()=>{if(!pane.isConnected||getComputedStyle(pane).position==='fixed')return; const rw=document.getElementById('crow-'+sel.id); pane.style.marginTop='0px'; if(!rw||(cSel!==sel.id&&editContact!==sel.id))return; /* בפתיחת המסך, לפני שנבחר מישהו – הפרטים בראש העמודה */
+      requestAnimationFrame(()=>{if(!sel||!pane.isConnected||getComputedStyle(pane).position==='fixed')return; const rw=document.getElementById('crow-'+sel.id); pane.style.marginTop='0px'; if(!rw||(cSel!==sel.id&&editContact!==sel.id))return; /* בפתיחת המסך, לפני שנבחר מישהו – הפרטים בראש העמודה */
         const f0=lst.querySelector('.crow'), L=(f0||lst).getBoundingClientRect().top /* מהשורה הראשונה, כך שלראשון הפרטים בראש העמודה */, room=lst.offsetHeight-pane.offsetHeight;
         /* IMP-350: בעריכה הטופס ארוך – הוא מתחיל בראש האזור הגלוי, מתחת לשורת החיפוש הצפה, ולא ליד השורה (היזם 15/12: שטח ריק גדול מעל הטופס במחשב) */
         const y=editContact===sel.id?(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0)+16-L:rw.getBoundingClientRect().top-L;
