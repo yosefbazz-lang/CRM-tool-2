@@ -278,7 +278,7 @@ function renderMain(){
       /* ה6 (T137, היזם 17/12: "BOX-5: כרטיס איש קשר פתוח בלי שלחצו עליו"): לפני שבוחרים איש קשר – אזור הפרטים מציג הנחיה, ולא את הראשון ברשימה */
       const sel=cs.find(c=>c.id===editContact)||cs.find(c=>c.id===cSel)||null;
       const nOpen=c=>open().filter(t=>taskOfContact(t,c)).length; /* IMP-358 */
-      const row=c=>{const sub=(c.org?[c.role]:[c.role,c.department]).filter(Boolean).join(' · '), n=nOpen(c);
+      const row=c=>{const sub=subLine(c,[c.role,c.department]), n=nOpen(c); /* ח3 (T140) */
         return el('button',{class:'crow',type:'button',id:'crow-'+c.id,'aria-current':String(c===sel),'aria-label':'פרטי '+c.name,
           onclick:()=>{cSel=c.id;cDrawer=true;if(editContact&&editContact!=='new'&&editContact!==c.id)editContact=null;render()}},
           el('span',{class:'crn'},c.name),n?el('span',{class:'crc',title:n===1?'משימה פתוחה אחת':n+' משימות פתוחות'},String(n)):null,
