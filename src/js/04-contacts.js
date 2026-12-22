@@ -209,7 +209,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     /* IMP-323: בורר "🏢 חברה / מחלקה" – השם תמיד מהחברה והמחלקה */
     data.org=null; if(isOrg||(!data.name&&data.company)){data.name=[data.company,data.department].filter(Boolean).join(' · '); data.org=true; data.first_name=null; data.last_name=null}
     return data};
-  let init=null;
+  let init=null, raw0=null;
   const commit=()=>{
     const data=collect();
     if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
@@ -222,8 +222,9 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     /* IMP-316: אותו טלפון או דוא"ל – אזהרה; לחיצה שנייה על "שמור" שומרת (למשל מחלקה עם מספר משותף) */
     const soft=findSoftDup(data,c&&c.id);
     if(soft&&softOk!==soft.id){softOk=soft.id;cfErr('ל"'+soft.name+'"'+(cd(soft)?' ('+cd(soft)+')':'')+' יש אותו טלפון או דוא"ל. אם זה בסדר, לחץ שוב "שמור".');return}
-    if(c&&init){const same=k=>JSON.stringify(data[k]===undefined?null:data[k])===JSON.stringify(init[k]===undefined?null:init[k]); for(const k of Object.keys(data)) if(same(k)) delete data[k]; /* ב1 */
-      if(!Object.keys(data).length){if(opts&&opts.onDone){opts.onDone(true);return} editContact=null;render();return}}
+    /* ב1: שדה שהמשתמש לא שינה בטופס, והשתנה בינתיים מבחוץ (למשל מהמייל) – לא נכתב, כדי לא לדרוס את הערך החדש. כל שאר השדות נכתבים כמו קודם */
+    if(c&&init&&raw0){const J=v=>JSON.stringify(v===undefined?null:v), cur=contacts.find(x=>x.id===c.id)||c;
+      for(const k of Object.keys(data)) if(J(data[k])===J(init[k])&&J(cur[k])!==J(raw0[k])) delete data[k]}
     if(opts&&opts.onDone&&c){const cc=contacts.find(x=>x.id===c.id); const prev={}; if(cc){for(const k in data) prev[k]=Object.prototype.hasOwnProperty.call(cc,k)?cc[k]:undefined; Object.assign(cc,data)}
       /* IMP-209 (CNT-26): כשל בשמירת איש קשר מתוך חלון העריכה של משימה – הערכים הקודמים חוזרים (רק בשדות שלא השתנו מאז ממקור אחר), כמו save (IMP-207) */
       if(db) Store.update('contacts',c.id,data).catch(()=>{const cur=contacts.find(x=>x.id===c.id);
@@ -258,7 +259,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
       split?el('div',{},el('label',{for:'c-last'},'שם משפחה'),last):null,
       el('div',{},el('label',{for:'c-kind'},'סוג'),kind)].filter(Boolean))};
   drawName();
-  if(c){try{init=collect()}catch(_){init=null}} /* ב1: אם לא הצלחנו לקרוא – כותבים הכל, כמו קודם */
+  if(c){try{init=collect(); raw0=JSON.parse(JSON.stringify(contacts.find(x=>x.id===c.id)||c))}catch(_){init=null}} /* ב1: אם לא הצלחנו לקרוא – כותבים הכל, כמו קודם */
   /* IMP-349 (בדיקת התצוגה 14/12, במקום S-150 ו-S-182): הטופס והפעולות יחידה אחת – "שמור", "ביטול" ו"מחק" בשורה בתחתית הטופס,
      שנשארת גלויה בגלילה (sticky). כך זה בכל מקום: איש קשר חדש, עריכה במסך אנשי קשר ועריכה מתוך משימה */
   const del=(c&&!(opts&&opts.onDone))?el('button',{class:'btn ghost trash cf-del',type:'button','aria-label':'מחק את '+c.name,onclick:()=>removeContact(c)},el('span',{'aria-hidden':'true'},'🗑️'),' מחק'):null;
