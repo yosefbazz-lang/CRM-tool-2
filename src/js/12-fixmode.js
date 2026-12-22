@@ -146,7 +146,7 @@ const APP_VERSION=290;
  /* ח5 (PR 42 במאגר הקודם; בקשת היזם 15/12 "לבנות עכשיו"): "🗜 הקטן ושלח לדרייב" – לתמונה מצורפת שהגיבוי סימן big.
     התמונה מוקטנת בדפדפן לעותק JPEG עד FB_MAX ונשלחת לתיקיית הקבצים. הקובץ שבמשימה לא משתנה; ב-meta/filebackup נרשם ok, shrunk והגודל המקורי */
  window.shrinkToDrive=async function(f,num){
-  const nm='\u2068'+(f.name||'קובץ')+'\u2069'; /* בדיקת השימושיות: השם בבידוד כיוון, כדי שהסיומת והגודל לא יתחלפו במקום */
+  const raw=f.name||'קובץ', nm='\u2068'+raw+'\u2069'; /* בדיקת השימושיות: בהודעות השם בבידוד כיוון, כדי שהסיומת והגודל לא יתחלפו במקום. בשם הקובץ בדרייב – השם בלי תווים נסתרים (סבב 2) */
   let m=null; try{m=await window.claude?.use?.('mcp')}catch(_){} if(!m){toast('החיבור לדרייב לא זמין כאן. אפשר להעלות את "'+nm+'" לדרייב ידנית.');return false}
   toast('מקטין את "'+nm+'"…');
   let img=null; try{img=await createImageBitmap(await blobOf(f))}catch(_){toast('לא הצלחתי לפתוח את "'+nm+'" כתמונה. אפשר להעלות אותו לדרייב ידנית.');return false}
@@ -167,7 +167,7 @@ const APP_VERSION=290;
   if(typeof ref.acquire==='function'){let got=false;
    for(let i=0;i<3&&!got;i++){try{const r=await ref.acquire({holder:FB_HOLDER,ttlMs:120000}); got=!!(r&&r.acquired)}catch(_){} if(!got) await new Promise(ok=>setTimeout(ok,2000))}
    if(!got){toast('הגיבוי האוטומטי של הקבצים רץ עכשיו. נסה שוב בעוד שתי דקות.');return false}}
-  const title='#'+(num||'')+' – '+nm.replace(/\.[^.]+$/,'')+' (מוקטן).jpg';
+  const title='#'+(num||'')+' – '+raw.replace(/\.[^.]+$/,'')+' (מוקטן).jpg';
   let res; try{res=await m.callTool('Google Drive','create_file',{title,base64Content:b64,contentMimeType:'image/jpeg',disableConversionToGoogleType:true,parentId:FILES_FOLDER},{cache:false})}
   catch(e){toast('השליחה לדרייב לא הצליחה ('+String((e&&(e.code||e.message))||e).slice(0,60)+'). נסה שוב מאוחר יותר.');return false}
   let rec={};

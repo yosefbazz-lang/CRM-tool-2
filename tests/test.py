@@ -3522,6 +3522,20 @@ async def main(path):
             bt=await btn.first.evaluate("e=>({t:e.textContent,h:e.getBoundingClientRect().height})")
             r[f'בכפתור כתוב "לא בגיבוי" ({bt["t"]})']='לא בגיבוי' in bt['t'] and 'הקטן' in bt['t']
             r[f'גובה הכפתור 36 לפחות ({bt["h"]:.0f})']=bt['h']>=35.5
+        # סבב 2 של בודק השימושיות: במצב כהה הכפתור קריא (טקסט בהיר על רקע כהה); בטלפון הכפתור בשורה משלו, והפח נשאר בשורה של הקובץ
+        for th,w in (('dark',1400),('light',390)):
+            await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th); await pg.set_viewport_size({'width':w,'height':950}); await pg.wait_for_timeout(300)
+            if await btn.count():
+                cv=await btn.first.evaluate('''e=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                  let b=e, bg=getComputedStyle(b).backgroundColor; while(b&&/rgba\\(0, 0, 0, 0\\)|transparent/.test(bg)){b=b.parentElement; bg=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
+                  const a=L(getComputedStyle(e).color), c=L(bg); const ratio=(Math.max(a,c)+.05)/(Math.min(a,c)+.05);
+                  const row=e.closest('.lrow'), dl=row.querySelector('.lkdel'), lk=row.querySelector('.lnk'), r=e.getBoundingClientRect();
+                  return {ratio, own: !lk || r.top>=lk.getBoundingClientRect().bottom-1, del: !dl || Math.abs(dl.getBoundingClientRect().top-lk.getBoundingClientRect().top)<8}}''')
+                if th=='dark': r[f'מצב כהה: הכפתור קריא (ניגוד {cv["ratio"]:.1f})']=cv['ratio']>=4.5
+                else:
+                    r['טלפון: הכפתור בשורה משלו']=cv['own']
+                    r['טלפון: הפח נשאר בשורה של שם הקובץ']=cv['del']
+        await pg.evaluate("()=>document.documentElement.removeAttribute('data-theme')"); await pg.set_viewport_size({'width':1400,'height':950}); await pg.wait_for_timeout(300)
         n0=len(await pg.evaluate("()=>window.__calls||[]"))
         if await btn.count(): await btn.first.click(); await pg.wait_for_timeout(4000)
         c=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file' and x[2].get('parentId')=='1XUxcdVAuQi2jxStgcZ6Mx231ArOkVKKC']
@@ -3530,6 +3544,7 @@ async def main(path):
         data=_b64.b64decode(a.get('base64Content') or '') if a else b''
         r['העותק הוא JPEG עד 3 מגה']=a.get('contentMimeType')=='image/jpeg' and data[:2]==b'\xff\xd8' and 0<len(data)<=3*1024*1024
         r['שם העותק: #4 – צילום (מוקטן).jpg']=a.get('title')=='#4 – צילום (מוקטן).jpg'
+        r['בשם העותק אין תווים נסתרים']=not any(ch in (a.get('title') or '') for ch in '\u2066\u2067\u2068\u2069\u200e\u200f')
         f1=await pg.evaluate(fb)
         r['נרשם ok עם מזהה העותק, מוקטן']=bool(f1) and f1.get('st')=='ok' and f1.get('drive')=='drvS' and f1.get('shrunk') is True and f1.get('orig')==3400000
         t3=[x for x in await pg.evaluate("()=>window.__all('tasks')") if x['id']=='t3'][0]

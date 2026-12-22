@@ -126,7 +126,9 @@ body.fixmode a:not([href]){cursor:copy}
 .lbox.fibox .lrow>.fdown,.lbox.fibox .lrow>.fshrink,.lbox.fibox .lrow>.lkdel{flex:none}
 /* בדיקת השימושיות (#14 7960290542): "לא בגיבוי – הקטן ושלח" כתוב במילים, נראה ככפתור, 36 נקודות לפחות; בטלפון יורד לשורה משלו */
 .lbox.fibox .lrow:has(>.fshrink){flex-wrap:wrap}
-.lbox.fibox .lrow>.fshrink{min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:var(--ink);font-size:13px;font-weight:600;opacity:1}
+.lbox.fibox .lrow>.fshrink{min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;opacity:1}
+/* סבב 2: בטלפון הכפתור בשורה שנייה משלו, מתחת לשם הקובץ, ⬇️ ו-🗑️ */
+@media (max-width:560px){.lbox.fibox .lrow>.fshrink{order:9;flex:1 1 100%}}
 .lbox.fibox .lrow>.fshrink:disabled{opacity:.55;cursor:default}
 .cpanel .fibox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
 .cpanel .fibox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
