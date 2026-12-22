@@ -3559,8 +3559,8 @@ async def main(path):
         # ביקורת GPT (#14 7960289622): נעילה תפוסה – לא שולחים לדרייב ולא כותבים רישום; כשל בשמירת הרישום – לא מדווחים הצלחה
         for case in ('busy','setfail'):
             pg,errs=await pm(MC+"window.__imgFile=true;",BIGPNG,'image/png')
-            await pg.evaluate("(c)=>{const d=Store.doc.bind(Store); Store.doc=(a,i)=>{const r=d(a,i); if(c==='busy'&&a==='meta'&&i==='filebackup') r.acquire=async()=>({acquired:false}); return r};"
-                              "if(c==='setfail'){const st=Store.set.bind(Store); Store.set=async(a,i,v)=>{if(a==='meta'&&i==='filebackup'&&v&&v.files&&Object.values(v.files).some(x=>x&&x.shrunk)) throw new Error('nope'); return st(a,i,v)}}}",case)
+            await pg.evaluate("""(c)=>{if(c==='busy') window.__acquire=async()=>({acquired:false});
+                if(c==='setfail') window.__failSet=(n,id,d)=>n==='meta'&&id==='filebackup'&&!!d&&!!d.files&&Object.values(d.files).some(x=>x&&x.shrunk)}""",case)
             await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
             n0=len(await pg.evaluate("()=>window.__calls||[]"))
             bx=pg.locator('#task-t3 .fibox .lrow .fshrink')
