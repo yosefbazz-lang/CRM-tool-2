@@ -126,7 +126,7 @@ async def s49(b, v, H, w):
 LINKS = [('JS', 'javascript:alert(1)'), ('JS-רישיות-ורווח', '  JaVaScRiPt:alert(2)'), ('JS-טאב', 'java\tscript:alert(3)'), ('JS-שורה', 'java\nscript:alert(4)'),
          ('JS-תו-בקרה', '\u0001javascript:alert(5)'), ('DATA', 'data:text/html,<script>alert(6)</script>'), ('VB', 'vbscript:msgbox(7)'), ('FILE', 'file:///etc/hosts'),
          ('BLOB', 'blob:https://t.test/x'), ('HTTP', 'https://t.test/ok'), ('BARE', 'www.example.com/x'), ('PORT', 'example.com:8080/x'),
-         ('PROTOREL', '//t.test/p'), ('MAIL', 'mailto:a@test.t'), ('TEL', 'tel:0500000001')]
+         ('PROTOREL', '//t.test/p'), ('MAIL', 'mailto:a@test.t'), ('TEL', 'tel:050-0000001')]
 SAFE_OK = {'HTTP', 'BARE', 'PORT', 'PROTOREL', 'MAIL', 'TEL'}
 async def s46(b, v, H, w):
     P = '#46'
