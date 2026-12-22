@@ -169,6 +169,8 @@ const APP_VERSION=288;
   rec[f.id]={...(rec[f.id]||{}),num:num||null,name:f.name||null,orig:f.size||null,size:out.size,st:'ok',shrunk:true,drive:driveIdOf(res),at:new Date().toISOString()};
   try{await Store.set('meta','filebackup',{files:rec,last:new Date().toISOString()})}catch(_){}
   fbRec=rec; if(!busy()) render();
+  /* שורת הגיבוי במסך הראשון מתעדכנת מיד, גם כשחלון המשימה פתוח */
+  {const lb=document.getElementById('last-backup'); if(lb) lb.textContent=bkLabel()+(bkLabel()?bigNote():'');}
   toast('עותק מוקטן של "'+nm+'" ('+fileSz(out.size)+') נשמר בדרייב, בתיקיית הקבצים המצורפים. הקובץ במשימה לא השתנה.');
  };
  (function bkTick(){ if(db&&loaded&&bkKnown){autoBackup(); setTimeout(bkTick,6e5)} else setTimeout(bkTick,1000) })();
