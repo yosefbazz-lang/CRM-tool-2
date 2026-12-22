@@ -2804,6 +2804,89 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T134 קרס:',str(e)[:400]); res['T134 במצב תיקון לכל רכיב מסומן יש מזהה ושם, גם לשם איש קשר בריבוע אנשי הקשר של משימה (TSK-5, EDT-72)']=False
+    # T128 (דוח הקבלה של 286, תקלה 1, #14 7929227019; תור הכלי ב1): "שמור" בטופס איש קשר קיים לא דורס שדה שהמשתמש לא שינה והשתנה בינתיים מבחוץ.
+    # קודם הטופס כתב את כל השדות שלו, ולכן שדה שהגיע מהמייל בזמן העריכה (למשל תפקיד) נדרס בערך הישן. כמו בחלון המשימה (IMP-345).
+    # בשני הנתיבים: הטופס ברשימת אנשי הקשר, והטופס שנפתח מתוך חלון העריכה של משימה (opts.onDone).
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('contacts','c2',{role:null})"); await pg.wait_for_timeout(300)
+                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
+                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
+                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
+                ok=await has(pg,'.cform #c-name'); r[f'{w}: טופס איש הקשר נפתח (תנאי הבדיקה)']=ok
+                if ok:
+                    await pg.fill('.cform #c-name','שם חדש לבדיקה'); await pg.evaluate("()=>{const a=document.activeElement;if(a&&a.blur)a.blur()}")
+                    await pg.evaluate("()=>window.__remote('contacts','c2',{role:'תפקיד שהגיע מהמייל',department:'מחלקה שהגיעה מהמייל'})"); await pg.wait_for_timeout(600)
+                    await pg.locator('.cform .cf-save').first.click(); await pg.wait_for_timeout(700)
+                    c=await pg.evaluate("()=>window.__get('contacts','c2')")
+                    r[f'{w}: השם החדש נשמר (היה: {c.get("name")!r})']=c.get('name')=='שם חדש לבדיקה'
+                    r[f'{w}: התפקיד שהגיע מהמייל לא נדרס (היה: {c.get("role")!r})']=c.get('role')=='תפקיד שהגיע מהמייל'
+                    r[f'{w}: המחלקה שהגיעה מהמייל לא נדרסה (היה: {c.get("department")!r})']=c.get('department')=='מחלקה שהגיעה מהמייל'
+                    if c.get('role')!='תפקיד שהגיע מהמייל': await failshot(pg,f'T128_{w}')
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T128 נכשל:',bad)
+            res['T128 "שמור" בטופס איש קשר לא דורס שדה שהגיע מהמייל בזמן העריכה (ב1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T128 קרס:',str(e)[:400]); res['T128 "שמור" בטופס איש קשר לא דורס שדה שהגיע מהמייל בזמן העריכה (ב1)']=False
+    # T138 (היזם 18/12 ושוב 20/12, #14 שורה 12; תור הכלי ה3): "EDT-39: השם מופיע פעמיים בשני הכרטיסים". בריבוע אנשי הקשר, בכרטיס המשימה
+    # ובחלון העריכה, לחיצה על שם איש קשר פותחת את הפרטים שלו מתחת לשורה – והשם לא חוזר בפרטים, כי הוא כבר בשורה שמעליהם.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            CNT="(n)=>{const a=[...document.querySelectorAll('.ctside .ced .ccard, .ctside .ccard')].filter(e=>e.getClientRects().length);return {open:a.length,dup:a.filter(e=>[...e.querySelectorAll('*')].some(x=>[...x.childNodes].some(t=>t.nodeType===3&&t.textContent.trim()===n))).length}}"
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c1']});return t.id}")
+                await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
+                await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').count(): await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                v=await pg.evaluate(CNT,'דוד לוי')
+                r[f'{w}: כרטיס המשימה – הפרטים נפתחו ({v["open"]})']=v['open']>=1
+                r[f'{w}: כרטיס המשימה – השם לא חוזר בפרטים']=v['dup']==0
+                await pg.close(); pg,eq2=await page(b,H,w=w)  # חלון העריכה נפתח בדף חדש, בכפתור "פתיחה" (.bopen), כמו ב-T139
+                await pg.evaluate("(i)=>window.__remote('tasks',i,{contact_ids:['c1']})",tid); await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
+                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.locator('.ctside.ed .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                eq=eq or eq2
+                v=await pg.evaluate(CNT,'דוד לוי')
+                r[f'{w}: חלון העריכה – הפרטים נפתחו ({v["open"]})']=v['open']>=1
+                r[f'{w}: חלון העריכה – השם לא חוזר בפרטים']=v['dup']==0
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T138 נכשל:',bad)
+            res['T138 שם איש קשר לא מופיע פעמיים כשפותחים את הפרטים שלו בריבוע אנשי הקשר (ה3, EDT-39)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T138 קרס:',str(e)[:400]); res['T138 שם איש קשר לא מופיע פעמיים כשפותחים את הפרטים שלו בריבוע אנשי הקשר (ה3, EDT-39)']=False
+    # T140 (היזם 13/12, בחירה א; מסמך המצב, שורה 52; תור הכלי ח3): בכרטיס איש קשר ובשורה שלו ברשימה – חברה, מחלקה ותפקיד שכבר כתובים בשם
+    # לא מוצגים שוב בשורה שמתחת לשם. מה שלא כתוב בשם – מוצג כמו קודם.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('contacts','c2',{name:'משה כהן – בנק הדוגמה',company:'בנק הדוגמה',role:'פקיד',department:null})"); await pg.wait_for_timeout(400)
+                await tab(pg,'אנשי קשר')
+                row=await pg.evaluate("()=>{const e=document.querySelector('#crow-c2 .crs');return e?e.textContent:''}")
+                r[f'{w}: בשורה – החברה לא חוזרת (נמצא: {row})']='בנק הדוגמה' not in row
+                r[f'{w}: בשורה – התפקיד מוצג']='פקיד' in row
+                await csel(pg,'c2'); await pg.wait_for_timeout(300)
+                sub=await pg.evaluate("()=>{const e=[...document.querySelectorAll('#ccard-c2 .csub')].find(x=>x.getClientRects().length);return e?e.textContent:''}")
+                r[f'{w}: בכרטיס – החברה לא חוזרת (נמצא: {sub})']='בנק הדוגמה' not in sub
+                r[f'{w}: בכרטיס – התפקיד מוצג']='פקיד' in sub
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T140 נכשל:',bad)
+            res['T140 בכרטיס איש קשר, חברה ותפקיד שכבר בשם לא מוצגים שוב (ח3)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T140 קרס:',str(e)[:400]); res['T140 בכרטיס איש קשר, חברה ותפקיד שכבר בשם לא מוצגים שוב (ח3)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

@@ -200,14 +200,19 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
   /* IMP-301 (CNT-25 הוסר): השדה "מילת זיהוי" והתצוגה שלו (BOX-17) הוסרו מהטופס. מילים שכבר נשמרו (keys) נשארות בנתונים ולא נמחקות:
      בדיקת המייל ממשיכה להשתמש בהן, ובלעדיהן – במילה הראשונה בשם, כמו קודם. הטופס לא כותב את השדה keys בכלל */
   let softOk=null;
-  const commit=()=>{
+  /* ב1 (T128, דוח הקבלה של 286): collect בונה את הנתונים מהטופס. init – אותו דבר ברגע הפתיחה; "שמור" באיש קשר קיים כותב רק מה שהשתנה מאז, כמו בחלון המשימה (IMP-345) */
+  const collect=()=>{
     const data={name:split?[name.value.trim(),last.value.trim()].filter(Boolean).join(' '):name.value.trim(),phone:phone.get().trim(),email:email.value.trim(),phones:xPhones.values(),emails:xEmails.values(),site:site.value.trim()||null,site_title:siteTitle.value.trim()||null,company:company.value.trim()||null,department:dept.value.trim()||null,role:role.value.trim()||null,kind:kind.value||null};
     if(!data.phone&&data.phones.length) data.phone=data.phones.shift().v; if(!data.email&&data.emails.length) data.email=data.emails.shift().v;
     if(split){data.first_name=name.value.trim(); data.last_name=last.value.trim()||null} /* IMP-302 */
     /* IMP-318 (BOX-41): אין שם אבל יש חברה – נשמר כחברה: השם = החברה · המחלקה */
     /* IMP-323: בורר "🏢 חברה / מחלקה" – השם תמיד מהחברה והמחלקה */
-    if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
     data.org=null; if(isOrg||(!data.name&&data.company)){data.name=[data.company,data.department].filter(Boolean).join(' · '); data.org=true; data.first_name=null; data.last_name=null}
+    return data};
+  let init=null, raw0=null;
+  const commit=()=>{
+    const data=collect();
+    if(isOrg&&!data.company){company.focus({preventScroll:true});cfErr('חסר שם החברה. כתוב אותו ולחץ שוב "שמור".');return}
     if(!data.name){name.focus({preventScroll:true});cfErr('חסר שם. כתוב שם של איש קשר, או שם של חברה בשדה "חברה / גוף", ולחץ שוב "שמור".');return}
     /* IMP-212 (CNT-23, CNT-29): דוא"ל לא תקין – לא שומרים, ואומרים איזה */
     const badE=[data.email,...(data.emails||[]).map(x=>x.v)].find(x=>x&&!EMAIL_RE.test(x));
@@ -217,6 +222,9 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     /* IMP-316: אותו טלפון או דוא"ל – אזהרה; לחיצה שנייה על "שמור" שומרת (למשל מחלקה עם מספר משותף) */
     const soft=findSoftDup(data,c&&c.id);
     if(soft&&softOk!==soft.id){softOk=soft.id;cfErr('ל"'+soft.name+'"'+(cd(soft)?' ('+cd(soft)+')':'')+' יש אותו טלפון או דוא"ל. אם זה בסדר, לחץ שוב "שמור".');return}
+    /* ב1: שדה שהמשתמש לא שינה בטופס, והשתנה בינתיים מבחוץ (למשל מהמייל) – לא נכתב, כדי לא לדרוס את הערך החדש. כל שאר השדות נכתבים כמו קודם */
+    if(c&&init&&raw0){const J=v=>JSON.stringify(v===undefined?null:v), cur=contacts.find(x=>x.id===c.id)||c;
+      for(const k of Object.keys(data)) if(J(data[k])===J(init[k])&&J(cur[k])!==J(raw0[k])) delete data[k]}
     if(opts&&opts.onDone&&c){const cc=contacts.find(x=>x.id===c.id); const prev={}; if(cc){for(const k in data) prev[k]=Object.prototype.hasOwnProperty.call(cc,k)?cc[k]:undefined; Object.assign(cc,data)}
       /* IMP-209 (CNT-26): כשל בשמירת איש קשר מתוך חלון העריכה של משימה – הערכים הקודמים חוזרים (רק בשדות שלא השתנו מאז ממקור אחר), כמו save (IMP-207) */
       if(db) Store.update('contacts',c.id,data).catch(()=>{const cur=contacts.find(x=>x.id===c.id);
@@ -251,6 +259,7 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
       split?el('div',{},el('label',{for:'c-last'},'שם משפחה'),last):null,
       el('div',{},el('label',{for:'c-kind'},'סוג'),kind)].filter(Boolean))};
   drawName();
+  if(c){try{init=collect(); raw0=JSON.parse(JSON.stringify(contacts.find(x=>x.id===c.id)||c))}catch(_){init=null}} /* ב1: אם לא הצלחנו לקרוא – כותבים הכל, כמו קודם */
   /* IMP-349 (בדיקת התצוגה 14/12, במקום S-150 ו-S-182): הטופס והפעולות יחידה אחת – "שמור", "ביטול" ו"מחק" בשורה בתחתית הטופס,
      שנשארת גלויה בגלילה (sticky). כך זה בכל מקום: איש קשר חדש, עריכה במסך אנשי קשר ועריכה מתוך משימה */
   const del=(c&&!(opts&&opts.onDone))?el('button',{class:'btn ghost trash cf-del',type:'button','aria-label':'מחק את '+c.name,onclick:()=>removeContact(c)},el('span',{'aria-hidden':'true'},'🗑️'),' מחק'):null;
