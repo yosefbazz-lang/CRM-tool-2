@@ -3747,6 +3747,44 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T157 קרס:',str(e)[:400]); res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']=False
+    # T160 (גרסה 292, עיצוב "כיוון ב" ובקשה 19: "ההורדה היא תמיד אותו חץ אל קו"): כל כפתור הורדה בכלי מראה את אותו סמל, חץ אל קו (svg.i-down),
+    # ולא את ⬇️: בשורת הקובץ, בחלון הצגת הקובץ, וב"הורד קוד" שבתפריט "עוד". השמות לקוראי מסך נשארים
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            import zlib as _z, struct as _st
+            def _png(w,h):
+                raw=b''.join(b'\x00'+b'\x80'*(w*3) for _ in range(h))
+                ch=lambda t,d:_st.pack('>I',len(d))+t+d+_st.pack('>I',_z.crc32(t+d)&0xffffffff)
+                return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',_z.compress(raw,1))+ch(b'IEND',b'')
+            PNG=_png(40,30)
+            for w in (1400,390):
+                pg=await b.new_page(viewport={'width':w,'height':950}); eq=[]; pg.on('pageerror',lambda e:eq.append(str(e)))
+                await pg.add_init_script("window.__imgFile=true;")
+                async def rt(q):
+                    u=q.request.url
+                    if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                    elif '/_blob/' in u: await q.fulfill(body=PNG,content_type='image/png')
+                    else: await q.abort()
+                await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(800)
+                dl=await pg.evaluate("()=>{const e=document.getElementById('dl-code');return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
+                r[f'{w}: "הורד קוד" – חץ אל קו, בלי ⬇️']=bool(dl) and dl['svg'] and not dl['emo']
+                await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+                fd=await pg.evaluate("()=>{const e=document.querySelector('#task-t3 .fibox .lrow .fdown');return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇'),al:e.getAttribute('aria-label')||''}:null}")
+                r[f'{w}: בשורת הקובץ – חץ אל קו, בלי ⬇️']=bool(fd) and fd['svg'] and not fd['emo']
+                r[f'{w}: בשורת הקובץ – השם לקורא מסך נשאר']=bool(fd) and 'הורד' in fd['al']
+                await pg.locator('#task-t3 .fibox .lrow .lnk').first.click(); await pg.wait_for_timeout(900)
+                fv=await pg.evaluate("()=>{const e=[...document.querySelectorAll('.fvhead button')].find(x=>/הורד/.test(x.textContent));return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
+                r[f'{w}: בחלון הצגת הקובץ – "הורד" עם חץ אל קו, בלי ⬇️']=bool(fv) and fv['svg'] and not fv['emo']
+                sz=await pg.evaluate("()=>[...document.querySelectorAll('svg.i-down')].filter(s=>s.getBoundingClientRect().width).map(s=>Math.round(s.getBoundingClientRect().width))")
+                r[f'{w}: הסמל בגודל סביר ({sz})']=bool(sz) and all(10<=x<=28 for x in sz)
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T160 נכשל:',bad)
+            res['T160 כל כפתור הורדה מראה אותו סמל, חץ אל קו (גרסה 292, בקשה 19)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T160 קרס:',str(e)[:400]); res['T160 כל כפתור הורדה מראה אותו סמל, חץ אל קו (גרסה 292, בקשה 19)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
