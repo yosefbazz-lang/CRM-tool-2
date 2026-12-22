@@ -2761,6 +2761,34 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
+    # T138 (היזם 18/12 ושוב 20/12, #14 שורה 12; תור הכלי ה3): "EDT-39: השם מופיע פעמיים בשני הכרטיסים". בריבוע אנשי הקשר, בכרטיס המשימה
+    # ובחלון העריכה, לחיצה על שם איש קשר פותחת את הפרטים שלו מתחת לשורה – והשם לא חוזר בפרטים, כי הוא כבר בשורה שמעליהם.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            CNT="(n)=>{const a=[...document.querySelectorAll('.ctside .ced .ccard, .ctside .ccard')].filter(e=>e.getClientRects().length);return {open:a.length,dup:a.filter(e=>[...e.querySelectorAll('*')].some(x=>[...x.childNodes].some(t=>t.nodeType===3&&t.textContent.trim()===n))).length}}"
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c1']});return t.id}")
+                await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
+                await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').count(): await pg.locator('.ctside:not(.ed) .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                v=await pg.evaluate(CNT,'דוד לוי')
+                r[f'{w}: כרטיס המשימה – הפרטים נפתחו ({v["open"]})']=v['open']>=1
+                r[f'{w}: כרטיס המשימה – השם לא חוזר בפרטים']=v['dup']==0
+                await pg.evaluate("()=>{const e=document.querySelector('#view .twin .ebtn, #view .twin button[aria-label*=\"ערוך\"]');if(e)e.click()}"); await pg.wait_for_timeout(400)
+                await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.locator('.ctside.ed .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
+                v=await pg.evaluate(CNT,'דוד לוי')
+                r[f'{w}: חלון העריכה – הפרטים נפתחו ({v["open"]})']=v['open']>=1
+                r[f'{w}: חלון העריכה – השם לא חוזר בפרטים']=v['dup']==0
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T138 נכשל:',bad)
+            res['T138 שם איש קשר לא מופיע פעמיים כשפותחים את הפרטים שלו בריבוע אנשי הקשר (ה3, EDT-39)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T138 קרס:',str(e)[:400]); res['T138 שם איש קשר לא מופיע פעמיים כשפותחים את הפרטים שלו בריבוע אנשי הקשר (ה3, EDT-39)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
