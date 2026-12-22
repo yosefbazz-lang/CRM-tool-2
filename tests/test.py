@@ -3589,6 +3589,40 @@ async def main(path):
         bad=[k for k,v in r.items() if not v]
         if bad: print('T150 נכשל:',bad)
         res['T150 הטקסטים תואמים למסך: "ביטול" ולא "סגור", ו"מ־3 משימות" עם מקף (ט1, ט2)']= not bad
+    # T153 (ג1 ו-ג4, בקשות היזם 45 ו-16): בחירה במשימה בתוצאות שדה היצירה פותחת את חלון המשימה עצמה (ולא רק עוברת לשונית וגוללת),
+    # ולחיצה על כרטיס איש קשר בתוצאות החיפוש פותחת אותו במסך אנשי הקשר (ולא רק "⚡ פעולות"). לחיצה על כפתור בתוך הכרטיס לא עוברת מסך.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                t1=await pg.evaluate("()=>window.__all('tasks').find(t=>t.id==='t1')")
+                await pg.fill('#capture',t1['text']); await pg.wait_for_timeout(600)
+                sel=f'#cmd-res .ritem:has-text("#{t1["num"]} ")'
+                if await pg.locator(sel).count():
+                    await pg.locator(sel).first.click(); await pg.wait_for_timeout(700)
+                    r[f'{w}: בחירה במשימה בתוצאות פותחת את חלון המשימה']=await pg.locator('#view .twin.tpeek #task-t1').count()==1
+                else: r[f'{w}: המשימה מופיעה בתוצאות']=False
+                await pg.evaluate("()=>{const x=document.querySelector('#view .twin.tpeek .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(300)
+                await pg.fill('#capture','משה כהן'); await pg.wait_for_timeout(600)
+                if await pg.locator('#cmd-res .ritem.rmore').count(): await pg.locator('#cmd-res .ritem.rmore').first.click(); await pg.wait_for_timeout(400)  # המשימות של איש הקשר באות קודם; איש הקשר אחרי "הצג את כל התוצאות"
+                cs='#cmd-res .ritem:has-text("👤 משה כהן")'
+                if await pg.locator(cs).count():
+                    await pg.locator(cs).first.click(); await pg.wait_for_timeout(600)
+                    r[f'{w}: מסך החיפוש מציג את כרטיס איש הקשר']=await pg.locator('#view .sgroup #ccard-c2').count()==1
+                    fa=pg.locator('#view .sgroup #ccard-c2 .foldbtn.fa')
+                    if await fa.count(): await fa.first.click(); await pg.wait_for_timeout(300)
+                    r[f'{w}: "⚡ פעולות" בכרטיס לא עובר מסך']=await pg.locator('#view .sgroup #ccard-c2').count()==1
+                    await pg.evaluate("()=>{const m=document.querySelector('#view .sgroup #ccard-c2 .cmain');if(m)m.click()}"); await pg.wait_for_timeout(600)
+                    r[f'{w}: לחיצה על הכרטיס פותחת את איש הקשר במסך אנשי הקשר']=await pg.locator('#tab-contacts[aria-selected="true"]').count()==1 and await pg.locator('#crow-c2[aria-current="true"]').count()==1
+                else: r[f'{w}: איש הקשר מופיע בתוצאות']=False
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T153 נכשל:',bad)
+            res['T153 חיפוש: בחירה במשימה פותחת אותה, ולחיצה על כרטיס איש קשר פותחת אותו (ג1, ג4)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T153 קרס:',str(e)[:400]); res['T153 חיפוש: בחירה במשימה פותחת אותה, ולחיצה על כרטיס איש קשר פותחת אותו (ג1, ג4)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

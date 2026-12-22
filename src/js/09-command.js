@@ -52,7 +52,7 @@ function updateCmd(){
   if(!tot){box.replaceChildren(el('div',{class:'rhead'},'לא נמצאו משימות דומות. Enter ייצור משימה חדשה.'));return}
   const tLink=ts.length?el('button',{class:'tlink rlink',type:'button',title:'הצג את המשימות כרשימה, עם סינון',onclick:()=>{inp.value='';updateCmd();openSearchFilter(raw.trim())}},ts.length===1?'משימה אחת':ts.length+' משימות'):null;
   const cLink=cs.length?el('button',{class:'tlink rlink',type:'button',title:'הצג את כרטיס איש הקשר',onclick:()=>{inp.value='';updateCmd();openId=null;const v=cs.length===1?cs[0].name:raw;query=v;document.getElementById('search').value=v;render()}},cs.length===1?'איש קשר אחד':cs.length+' אנשי קשר'):null;
-  const items=[...ts.map(t=>el('button',{class:'ritem'+(t.status==='done'?' done':''),type:'button',onclick:()=>{inp.value='';updateCmd();goTask(t)}},'#'+t.num+' '+t.text+(t.status==='done'?' · בוצעה':''))),
+  const items=[...ts.map(t=>el('button',{class:'ritem'+(t.status==='done'?' done':''),type:'button',onclick:()=>{inp.value='';updateCmd();goTask(t,{open:true})}},'#'+t.num+' '+t.text+(t.status==='done'?' · בוצעה':''))),
     ...cs.map(c=>el('button',{class:'ritem',type:'button',onclick:()=>{inp.value='';updateCmd();openId=null;query=c.name;document.getElementById('search').value=c.name;render()}},'👤 '+c.name))];
   box.replaceChildren(...[el('div',{class:'rhead'},'נמצאו ',tLink,(tLink&&cLink)?' ו':'',cLink,':'),...(cmdShowAll?items:items.slice(0,5)),
     (tot>5&&!cmdShowAll)?el('button',{class:'ritem rmore',type:'button',onclick:()=>{cmdShowAll=true;updateCmd();inp.focus({preventScroll:true})}},'הצג את כל '+tot+' התוצאות ↓'):null].filter(Boolean));
