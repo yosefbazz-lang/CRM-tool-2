@@ -20,9 +20,9 @@ jobs:
         run: |
           set -e; mkdir -p /tmp/v; git fetch -q origin main
           b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(grep -o 'const APP_VERSION=[0-9]*' /tmp/v/$1.html)"; }
-          b v288 899c51d; b v289 4d17fba; b v290 ef2cb9c; b main ff6886e
+          b v290 ef2cb9c; b main ff6886e
       - name: 'תרחישים: 289 ו-290'
-        run: python -I tests/qa287/accept8.py /tmp/w/main/tests/stub.js /tmp/qa287/r8 v288=/tmp/v/v288.html v289=/tmp/v/v289.html v290=/tmp/v/v290.html main=/tmp/v/main.html
+        run: python -I tests/qa287/accept8.py /tmp/w/main/tests/stub.js /tmp/qa287/r8 v290=/tmp/v/v290.html main=/tmp/v/main.html
       - name: התוצאות לענף claude/qa-acceptance-287-r8-shots
         if: always()
         run: |

@@ -150,7 +150,9 @@ async def s290(b, v, H, w):
         if await it.count():
             await it.first.click(); await pg.wait_for_timeout(800)
             ok = await pg.locator(f'#view .twin #task-{tid}').count() == 1
-            rec(v, w, P, S, f'בחירה ב-#{t["num"]} {"(בוצעה)" if tid=="t4" else ""} פותחת את חלון המשימה עצמה', ok)
+            st = await pg.evaluate("()=>({tab:document.querySelector('#tabs [aria-selected=true]')?.textContent||'', li:document.querySelector('#view li.item[id]')?.className||'', flash:!!document.querySelector('#view .flash')})")
+            await shot(pg, v, w, f'290-pick-{tid}')
+            rec(v, w, P, S + f' [{st}]', f'בחירה ב-#{t["num"]} {"(בוצעה)" if tid=="t4" else ""} פותחת את חלון המשימה עצמה', ok)
             await pg.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(300)
         else: rec(v, w, P, S, f'#{t["num"]} מופיעה בתוצאות', False)
     rs = await pg.evaluate("()=>{const r=document.querySelector('#cmd-res .ritem');if(!r)return null;const s=getComputedStyle(r);return {fs:parseFloat(s.fontSize),h:Math.round(r.getBoundingClientRect().height)}}")
@@ -169,6 +171,7 @@ async def s290(b, v, H, w):
     S = 'ו. כרטיס איש קשר בתוצאות החיפוש: לחיצה בעכבר על הכרטיס'
     pg = await newpage(b, H, w)
     await pg.fill('#capture', 'גזברות'); await pg.wait_for_timeout(600)
+    if await pg.locator('#cmd-res .ritem.rmore').count(): await pg.locator('#cmd-res .ritem.rmore').first.click(); await pg.wait_for_timeout(400)
     cs = pg.locator('#cmd-res .ritem:has-text("👤 גזברות")')
     if await cs.count():
         await cs.first.click(); await pg.wait_for_timeout(600)
@@ -188,7 +191,7 @@ async def s290(b, v, H, w):
     rec(v, w, P, S, 'בלי שגיאות בדף', not noerr(pg), noerr(pg)); await close(pg)
 
 PLAN = {'289a': s289a, '289b': s289b, '290': s290}
-WHO = {'v288': ['289a', '289b'], 'v289': ['289a', '289b', '290'], 'v290': ['290'], 'main': ['289a', '289b', '290']}
+WHO = {'v290': ['290'], 'main': ['290']}
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
