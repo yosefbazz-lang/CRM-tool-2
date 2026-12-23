@@ -49,10 +49,10 @@ window.__flow = async (w, dark) => {
 
  // עריכה ושמירה
  const nt='כותרת לחיצה '+w;
- await step('עריכת משימה: "פתיחה ←"','חלון עריכה נפתח',async()=>{await allTab();await real(q(TILE+' .bopen'),700)},()=>!!q('.twin .ebar')||'לא נפתח');
+ await step('עריכת משימה: "פתיחה ←"','חלון עריכה נפתח',async()=>{await allTab();await real(q(TILE+' .ccat'),500);await real(q('.twin .bopen'),700)},()=>!!q('.twin .ebar')||'לא נפתח');
  for(const c of ['fa','fc','fl','fr','ff']) await step('עריכה: לשונית '+TN[c],'הלשונית נבחרת, תוכן אחד באותו מקום',()=>real(q('.twin .efold .foldbtn.'+c),350),()=>{const t=q('.twin .efold .foldbtn.'+c);const on=t&&(t.getAttribute('aria-expanded')==='true'||t.getAttribute('aria-selected')==='true');if(!on)return 'לא נבחרה';const p=qa('.twin .efold>.cbox');if(p.length!==1)return p.length+' אזורי תוכן';if(t.querySelector('.tx,.xclose'))return 'יש X';return true});
  await step('עריכה: שינוי כותרת ו"שמור"','החלון נסגר והכותרת החדשה ברשימה',async()=>{const inp=q('.twin #edit-text');typeIn(inp,nt);await real(byT('.twin .ebar button',/שמור/),900);await allTab()},()=>(!q('.twin .ebar')&&d.getElementById('view').textContent.includes(nt))||'לא נשמר');
- await step('גרסאות משימה: פתיחה','חלון גרסאות עם לפחות גרסה אחת',async()=>{await real(q(TILE+' .bopen'),700);await real(byT('.twin .ebar button',/גרסאות/),600)},()=>(vis(d.getElementById('verwin'))&&qa('#verwin .verrow, #verwin li, #verwin .ver').length>0)||'אין גרסאות בחלון');
+ await step('גרסאות משימה: פתיחה','חלון גרסאות עם לפחות גרסה אחת',async()=>{await real(q(TILE+' .ccat'),500);await real(q('.twin .bopen'),700);await real(byT('.twin .ebar button',/גרסאות/),600)},()=>(vis(d.getElementById('verwin'))&&qa('#verwin .verrow, #verwin li, #verwin .ver').length>0)||'אין גרסאות בחלון');
  await step('גרסאות: סגירה','החלון נסגר',async()=>{await real(q('#verwin .verx'),400)},()=>!vis(d.getElementById('verwin'))||'לא נסגר');
  await step('עריכה: "ביטול"','החלון נסגר',async()=>{await real(byT('.twin .ebar button',/ביטול/),500)},()=>!q('.twin .ebar')||'לא נסגר');
 
@@ -134,7 +134,7 @@ window.__flow = async (w, dark) => {
  await scrollTest('כרטיס משימה',async()=>{await openCard(0);await cardTab('fc')},'.twin.tpeek');
  await step('כרטיס משימה: מעבר לשונית לא מקפיץ את הגלילה','מיקום הגלילה של הדף נשאר',async()=>{window.__y0=(d.scrollingElement||d.documentElement).scrollTop;await cardTab('ff');await cardTab('fl')},()=>Math.abs((d.scrollingElement||d.documentElement).scrollTop-window.__y0)<=1||'הדף קפץ');
  await closeWins();
- await scrollTest('חלון עריכה',async()=>{await allTab();await real(q(TILE+' .bopen'),700)},'.twin');
+ await scrollTest('חלון עריכה',async()=>{await allTab();await real(q(TILE+' .ccat'),500);await real(q('.twin .bopen'),700)},'.twin');
  await step('חלון עריכה: סגירה ב-Esc','החלון נסגר',async()=>{key('Escape');await sleep(400);const c=byT('.twin .ebar button',/^ביטול|סגור בלי/);if(c)await real(c,300)},()=>!q('.twin .ebar')||'לא נסגר');
  await closeWins();
  return res;
