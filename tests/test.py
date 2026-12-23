@@ -3794,6 +3794,43 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T163 (גרסה 292ב, עיצוב "כיוון ב" שהיזם בחר: "אייקון לבן בתוך ריבוע מעוגל, בצבע של הלשונית"): בשש הלשוניות של חלון המשימה,
+    # הסמל (📌 ⚡ 👤 🔗 ↔ 📎) מתחלף באייקון לבן בריבוע מעוגל, בצבעים של העיצוב: הצעד הבא ירוק, פעולות כתום, אנשי קשר כחול, קישורים סגול,
+    # משימות קשורות טורקיז, קבצים כחול. שם הלשונית והתיאור לקורא מסך נשארים. בהיר וכהה, 1280 ו-390, בלי גלילה הצידה
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            EXP={'fn':'rgb(31, 122, 85)','fa':'rgb(180, 80, 10)','fc':'rgb(29, 78, 216)','fl':'rgb(107, 70, 193)','fr':'rgb(15, 118, 110)','ff':'rgb(29, 78, 216)'}
+            for w in (1280,390):
+                for th in ('light','dark'):
+                    pg,eq=await page(b,H,w=w)
+                    await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th)
+                    await tab(pg,'כל הפתוחות'); await peek(pg)
+                    v=await pg.evaluate("""()=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                      const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                      const li=document.querySelector('#view .twin li.item.cardrow'); if(!li) return null;
+                      return [...li.querySelectorAll('.tstrip .ttab')].map(t=>{const k=['fn','fa','fc','fl','fr','ff'].find(c=>t.classList.contains(c)),i=t.querySelector('.tico'),g=i&&i.querySelector('svg path');
+                        const bg=i?getComputedStyle(i).backgroundColor:'',st=g?getComputedStyle(g).stroke:'',ir=i?i.getBoundingClientRect():{width:0,height:0};
+                        return {k,bg,st,c:(bg&&st)?cr(st,bg):0,w:ir.width,h:ir.height,emo:/[📌⚡👤🔗↔📎]/u.test([...t.querySelectorAll('.ti')].map(x=>x.textContent).join('')),
+                          lab:t.getAttribute('aria-label')||'',sel:t.getAttribute('aria-selected')}})}""")
+                    tag=f'{w} {th}'
+                    r[f'{tag}: יש חלון עם שש לשוניות']=bool(v) and len(v)==6
+                    for x in (v or []):
+                        k=x['k']
+                        r[f'{tag} {k}: צבע הריבוע ({x["bg"]})']=x['bg']==EXP.get(k)
+                        r[f'{tag} {k}: אייקון לבן ({x["st"]})']=x['st']=='rgb(255, 255, 255)'
+                        r[f'{tag} {k}: האייקון נראה על הריבוע ({x["c"]:.1f})']=x['c']>=3
+                        r[f'{tag} {k}: ריבוע בגודל סביר ({x["w"]:.0f}x{x["h"]:.0f})']=16<=x['w']<=30 and abs(x['w']-x['h'])<1
+                        r[f'{tag} {k}: בלי הסמל הישן']=not x['emo']
+                        r[f'{tag} {k}: שם לקורא מסך ({x["lab"][:20]})']=len(x['lab'])>=4
+                    r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                    r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T163 נכשל:',bad[:12])
+            res['T163 לשוניות חלון המשימה: אייקון לבן בריבוע מעוגל בצבע הלשונית, במקום הסמל (גרסה 292ב)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T163 קרס:',str(e)[:400]); res['T163 לשוניות חלון המשימה: אייקון לבן בריבוע מעוגל בצבע הלשונית, במקום הסמל (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
