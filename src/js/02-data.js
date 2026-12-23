@@ -132,7 +132,7 @@ const CTX={phone:'טלפון',web:'אתר / מחשב',mail:'מייל',out:'בח�
 let lastNum=0;  // המספר הגבוה ביותר שניתן אי פעם (meta/numbers). מספר של משימה שנמחקה לא ניתן שוב (ש-59)
 const nextNum=()=>{const n=Math.max(lastNum,0,...tasks.map(t=>t.num||0))+1; lastNum=n; saveLastNum(n); return n};
 
-/* IMP-275 (HDR-57): גיבוי נתונים (I-040A.6, RMG-67.3ב) – קורא בלבד, לא כותב לנתונים. קובץ אחד: כל המשימות, כל אנשי הקשר, והמספר הגבוה של המשימות. הקבצים המצורפים – רק הרשימה, בלי התוכן */
+/* IMP-275 (HDR-57): גיבוי נתונים (I-040A.6, RMG-67.3ב) – קורא בלבד, לא כותב לנתונים. קובץ אחד: כל המשימות, כל אנשי הקשר, והמספר הגבוה של המשימות. הקבצים המצורפים – רק הרשימה שלהם, בלי התוכן */
 function backupData(){
   const t=new Date(), p=x=>String(x).padStart(2,'0');
   const data={kind:'CRM backup',schema_version:1 /* IMP-284: מבנה הנתונים – src/schema.md */,version:APP_VERSION,made:t.toISOString(),counts:{tasks:tasks.length,contacts:contacts.length},meta:{last_num:lastNum},tasks:JSON.parse(JSON.stringify(tasks)),contacts:JSON.parse(JSON.stringify(contacts))};
