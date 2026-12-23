@@ -1058,3 +1058,15 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .cbar .csearch{flex:0 1 auto}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
 }
+
+/* 292ב (עיצוב "כיוון ב" שהיזם בחר): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון, סגול לבלי תאריך.
+   טקסט לבן (ניגוד 4.5 לפחות על שלושת הצבעים), מספר גדול, אייקון בעיגול לבן. אותו דבר בבהיר ובכהה; ריבוע בלי משימות לא שקוף */
+#brief .btile.red{--tc:#C62828}#brief .btile.org{--tc:#B4500A}#brief .btile.gry{--tc:#6B46C1}
+#brief .btile{background:var(--tc,var(--surface));border-color:var(--tc,var(--line));color:#fff}
+#brief .btile .tn{color:#fff;font-size:32px}
+#brief .btile .tl{color:#fff;font-weight:600}
+#brief .btile.red .ti,#brief .btile.org .ti,#brief .btile.gry .ti{background:#fff}
+#brief .btile.zero{opacity:1}
+#brief .btile:hover{border-color:var(--tc,#9ca3af);filter:brightness(1.08)}
+#brief .btile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:600px){#brief .btile .tn{font-size:24px}}
