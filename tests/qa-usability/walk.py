@@ -263,8 +263,10 @@ async def main():
             res[tag] = log
             tag, log = await run(b, name + '-big', path, 1280, True, bigimg, MCP + 'window.__imgFile=true;')
             res[tag] = log
-            for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
-                tag, log = await run(b, name + '-dl', path, w, dk, dlicon, MCP + 'window.__imgFile=true;window.__dlOn=true;')
+            for w, dk in ((390, False), (1280, False), (390, True)):
+                tag, log = await run(b, name + '-tiles', path, w, dk, tiles)
+                res[tag] = log
+                tag, log = await run(b, name + '-drag', path, w, dk, drag)
                 res[tag] = log
         await b.close()
     json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
