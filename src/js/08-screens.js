@@ -224,8 +224,8 @@ function renderMain(){
   } else if(tab==='today'){
     const items=todayItems().sort(byDue);
     const tomorrow=open().filter(t=>t.due===addDays(1));
-    if(!items.length&&!tomorrow.length) v.append(empty('אין משימות עם תאריך להיום','משימות שתקבע להן את התאריך של היום יופיעו כאן.'));
-    v.append(...[group('מנדנד עד שתטפל',items.filter(t=>t.nag),{},'late'),group('באיחור',items.filter(t=>!t.nag&&t.due<t0),{},'late'),group('היום',items.filter(t=>!t.nag&&t.due===t0)),group('מחר',tomorrow)].filter(Boolean));
+    if(!items.length&&!tomorrow.length) v.append(empty('אין משימות להיום','משימות שתקבע להן את התאריך של היום יופיעו כאן.'));
+    v.append(...[group('מנדנד כל יום עד שתטפל',items.filter(t=>t.nag),{},'late'),group('באיחור',items.filter(t=>t.due<t0),{},'late'),group('היום',items.filter(t=>!t.nag&&t.due===t0)),group('מחר',tomorrow)].filter(Boolean));
   } else if(tab==='all'){
     const pf=personFilter&&contacts.find(c=>c.id===personFilter);
     const sq=searchFilter?norm(searchFilter):null, sn=sq?sq.replace(/^#/,''):null;
