@@ -39,7 +39,7 @@ async def keyboard(b, H, dark):
     out = []
     for name, opener in [('איש קשר חדש: שדה השם', "async()=>{[...document.querySelectorAll('#tabs button')].find(b=>/אנשי קשר/.test(b.textContent)).click();await new Promise(r=>setTimeout(r,600));document.querySelector('.cbar .btn.primary').click();await new Promise(r=>setTimeout(r,600));document.getElementById('c-name').focus()}"),
                          ('איש קשר חדש: שדה הטלפון', "async()=>{[...document.querySelectorAll('#tabs button')].find(b=>/אנשי קשר/.test(b.textContent)).click();await new Promise(r=>setTimeout(r,600));document.querySelector('.cbar .btn.primary').click();await new Promise(r=>setTimeout(r,600));document.getElementById('c-phone').focus()}"),
-                         ('עריכת משימה: הכותרת', "async()=>{[...document.querySelectorAll('#tabs button')].find(b=>/כל הפתוחות/.test(b.textContent)).click();await new Promise(r=>setTimeout(r,600));document.querySelector('#view section.group li.item.cardrow.tile .bopen').click();await new Promise(r=>setTimeout(r,800));const i=[...document.querySelectorAll('.twin input[type=text],.twin input:not([type])')][0];i.focus()}")]:
+                         ('עריכת משימה: הכותרת', "async()=>{[...document.querySelectorAll('#tabs button')].find(b=>/כל הפתוחות/.test(b.textContent)).click();await new Promise(r=>setTimeout(r,600));document.querySelector('#view section.group li.item.cardrow.tile .ccat').click();await new Promise(r=>setTimeout(r,500));document.querySelector('.twin .bopen').click();await new Promise(r=>setTimeout(r,800));const i=[...document.querySelectorAll('.twin input[type=text],.twin input:not([type])')][0];i.focus()}")]:
         pg = await page(b, H, 390, 844, dark)
         try:
             await pg.evaluate(opener)
