@@ -686,6 +686,9 @@ html.twin-on,html.twin-on body{overflow:hidden}
 .vspick.fdd{position:relative;display:block;max-width:360px}
 .fdd .fdd-v.none{color:var(--muted,#666)}
 .ccat .cwho,.bcat .cwho{color:var(--accent);font-weight:600}
+/* 292ב: תגית הסוג בצבע שלו (עיצוב "כיוון ב") */
+.kpill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--kc,#1F7A55);color:#fff;font-weight:700;font-size:12px;line-height:1.5;vertical-align:baseline}
+.kpill.k-task{--kc:#1F7A55}.kpill.k-follow{--kc:#B4500A}.kpill.k-rem{--kc:#6B46C1}
 /* IMP-260 (EDT-82): "עבור מי מטפלים" בענף – אותו שדה כמו במשימה */
 .brfor.fdd{position:relative;display:block;width:100%}
 /* IMP-261 (EDT-83): "מועד אחרון" – שדה תאריך ו-✕ לידו */
