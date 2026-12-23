@@ -3794,6 +3794,48 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T164 (גרסה 292ב, עיצוב "כיוון ב" שהיזם בחר: "צבע לכל סוג משימה"): באריחים ברשימה ובכרטיסים במסך הראשון, שם הסוג בתגית
+    # מעוגלת בצבע שלו, עם טקסט לבן וקריא (ניגוד 4.5 לפחות): משימה #1F7A55, מעקב #B4500A, תזכורת חוזרת #6B46C1. השורה עצמה לא משתנה
+    # (הסוג, הרשימה והמספר, באותו סדר). בהיר וכהה, 1280 ו-390
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            EXP={'task':('משימה','rgb(31, 122, 85)'),'follow':('מעקב','rgb(180, 80, 10)'),'rem':('תזכורת חוזרת','rgb(107, 70, 193)')}
+            Q="""(sel)=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+              const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+              return [...document.querySelectorAll(sel)].map(c=>{const k=c.querySelector('.kpill'),s=k?getComputedStyle(k):null;
+                return {has:!!k,k:k?['task','follow','rem'].find(x=>k.classList.contains('k-'+x)):'',txt:k?k.textContent:'',bg:s?s.backgroundColor:'',c:s?cr(s.color,s.backgroundColor):0,
+                  first:k?c.firstChild===k:false,line:c.textContent,rad:s?parseFloat(s.borderTopLeftRadius):0}})}"""
+            for w in (1280,390):
+                for th in ('light','dark'):
+                    pg,eq=await page(b,H,w=w)
+                    await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th); await pg.wait_for_timeout(200)
+                    tag=f'{w} {th}'
+                    hb=await pg.evaluate(Q,'#brief .bcard .bcat')
+                    await tab(pg,'כל הפתוחות')
+                    hl=await pg.evaluate(Q,'#view li.item.cardrow.tile .ccat')
+                    for nm,v in (('מסך ראשון',hb),('רשימה',hl)):
+                        r[f'{tag} {nm}: יש כרטיסים']=len(v)>0
+                        r[f'{tag} {nm}: בכל כרטיס תגית סוג']=all(x['has'] for x in v)
+                        kinds=set()
+                        for x in v:
+                            if not x['has']: continue
+                            e=EXP.get(x['k'],('',''))
+                            kinds.add(x['k'])
+                            r[f'{tag} {nm} {x["k"]}: השם בתגית ({x["txt"]})']=x['txt']==e[0]
+                            r[f'{tag} {nm} {x["k"]}: הצבע ({x["bg"]})']=x['bg']==e[1]
+                            r[f'{tag} {nm} {x["k"]}: קריא ({x["c"]:.1f})']=x['c']>=4.5
+                            r[f'{tag} {nm} {x["k"]}: מעוגלת']=x['rad']>=6
+                            r[f'{tag} {nm} {x["k"]}: בתחילת השורה, והשורה כמו קודם']=x['first'] and x['line'].startswith(e[0])
+                        if nm=='רשימה': r[f'{tag} {nm}: שלושת הסוגים מופיעים ({sorted(kinds)})']=kinds=={'task','follow','rem'}
+                    r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                    r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T164 נכשל:',bad[:12])
+            res['T164 סוג המשימה בתגית צבעונית: משימה ירוק, מעקב כתום, תזכורת חוזרת סגול (גרסה 292ב)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T164 קרס:',str(e)[:400]); res['T164 סוג המשימה בתגית צבעונית: משימה ירוק, מעקב כתום, תזכורת חוזרת סגול (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
