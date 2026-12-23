@@ -3496,6 +3496,110 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T148 קרס:',str(e)[:400]); res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']=False
+    # T152 (ח5, PR 42 במאגר הקודם, בקשת היזם 15/12 "לבנות עכשיו"): קובץ מצורף שהוא תמונה גדולה מ-3 מגה לא נכנס לגיבוי (big).
+    # בשורת הקובץ בכרטיס יש "🗜 הקטן ושלח לדרייב": עותק JPEG עד 3 מגה נשלח לתיקיית הקבצים, נרשם ok ב-meta/filebackup, הקובץ במשימה לא משתנה,
+    # וההערה "לא בגיבוי" נעלמת. קובץ גדול שאינו תמונה – בלי הכפתור.
+    async with async_playwright() as p:
+        b=await p.chromium.launch(); r={}
+        import zlib as _z, struct as _st, base64 as _b64
+        def _png(w,h):
+            raw=b''.join(b'\x00'+os.urandom(w*3) for _ in range(h))
+            ch=lambda t,d:_st.pack('>I',len(d))+t+d+_st.pack('>I',_z.crc32(t+d)&0xffffffff)
+            return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',_z.compress(raw,1))+ch(b'IEND',b'')
+        BIGPNG=_png(1200,1000)
+        r['תמונת הבדיקה גדולה מ-3 מגה']=len(BIGPNG)>3*1024*1024
+        async def pm(init,body,ct):
+            pg=await b.new_page(viewport={'width':1400,'height':950}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.add_init_script(init)
+            async def rt(q):
+                u=q.request.url
+                if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                elif '/_blob/' in u: await q.fulfill(body=body,content_type=ct)
+                else: await q.abort()
+            await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(3500); return pg,errs
+        MC="window.__mcp={callTool:async(s,t,a)=>{(window.__calls=window.__calls||[]).push([s,t,a]); return a&&a.base64Content?{content:[{type:'text',text:JSON.stringify({id:'drvS'})}]}:{}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
+        pg,errs=await pm(MC+"window.__imgFile=true;",BIGPNG,'image/png')
+        fb="()=>{const w=(window.__w||[]).filter(x=>x[1]==='meta'&&x[2]==='filebackup'); const f=w.length&&w[w.length-1][3].files&&w[w.length-1][3].files['asfile000000000000000000000001']; return f||null}"
+        f0=await pg.evaluate(fb)
+        r['לפני: התמונה נרשמה big']=bool(f0) and f0.get('st')=='big'
+        r['לפני: בשורת הגיבוי כתוב שהקובץ לא בגיבוי']='לא בגיבוי' in (await pg.evaluate("()=>{const e=document.getElementById('last-backup');return e?e.textContent:''}"))
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3')
+        await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        btn=pg.locator('#task-t3 .fibox .lrow .fshrink')
+        r['בשורת הקובץ יש כפתור הקטנה']=await btn.count()==1
+        if await btn.count():  # בדיקת השימושיות (#14 7960290542): מילים בכפתור, לא רק סמל; גובה 36 לפחות
+            bt=await btn.first.evaluate("e=>({t:e.textContent,h:e.getBoundingClientRect().height})")
+            r[f'בכפתור כתוב "לא בגיבוי" ({bt["t"]})']='לא בגיבוי' in bt['t'] and 'הקטן' in bt['t']
+            r[f'גובה הכפתור 36 לפחות ({bt["h"]:.0f})']=bt['h']>=35.5
+        # סבב 2 של בודק השימושיות: במצב כהה הכפתור קריא (טקסט בהיר על רקע כהה); בטלפון הכפתור בשורה משלו, והפח נשאר בשורה של הקובץ
+        for th,w in (('dark',1400),('light',390)):
+            await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th); await pg.set_viewport_size({'width':w,'height':950}); await pg.wait_for_timeout(300)
+            if await btn.count():
+                cv=await btn.first.evaluate('''e=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                  let b=e, bg=getComputedStyle(b).backgroundColor; while(b&&/rgba\\(0, 0, 0, 0\\)|transparent/.test(bg)){b=b.parentElement; bg=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
+                  const a=L(getComputedStyle(e).color), c=L(bg); const ratio=(Math.max(a,c)+.05)/(Math.min(a,c)+.05);
+                  const row=e.closest('.lrow'), dl=row.querySelector('.lkdel'), lk=row.querySelector('.lnk'), r=e.getBoundingClientRect();
+                  return {ratio, own: !lk || r.top>=lk.getBoundingClientRect().bottom-1, del: !dl || Math.abs(dl.getBoundingClientRect().top-lk.getBoundingClientRect().top)<8}}''')
+                if th=='dark': r[f'מצב כהה: הכפתור קריא (ניגוד {cv["ratio"]:.1f})']=cv['ratio']>=4.5
+                else:
+                    r['טלפון: הכפתור בשורה משלו']=cv['own']
+                    r['טלפון: הפח נשאר בשורה של שם הקובץ']=cv['del']
+        await pg.evaluate("()=>document.documentElement.removeAttribute('data-theme')"); await pg.set_viewport_size({'width':1400,'height':950}); await pg.wait_for_timeout(300)
+        n0=len(await pg.evaluate("()=>window.__calls||[]"))
+        if await btn.count(): await btn.first.click(); await pg.wait_for_timeout(4000)
+        c=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file' and x[2].get('parentId')=='1XUxcdVAuQi2jxStgcZ6Mx231ArOkVKKC']
+        r['נשלח עותק אחד לתיקיית הקבצים']=len(c)==1
+        a=c[0][2] if c else {}
+        data=_b64.b64decode(a.get('base64Content') or '') if a else b''
+        r['העותק הוא JPEG עד 3 מגה']=a.get('contentMimeType')=='image/jpeg' and data[:2]==b'\xff\xd8' and 0<len(data)<=3*1024*1024
+        r['שם העותק: #4 – צילום (מוקטן).jpg']=a.get('title')=='#4 – צילום (מוקטן).jpg'
+        r['בשם העותק אין תווים נסתרים']=not any(ch in (a.get('title') or '') for ch in '\u2066\u2067\u2068\u2069\u200e\u200f')
+        f1=await pg.evaluate(fb)
+        r['נרשם ok עם מזהה העותק, מוקטן']=bool(f1) and f1.get('st')=='ok' and f1.get('drive')=='drvS' and f1.get('shrunk') is True and f1.get('orig')==3400000
+        t3=[x for x in await pg.evaluate("()=>window.__all('tasks')") if x['id']=='t3'][0]
+        r['הקובץ במשימה לא השתנה']=t3.get('files')==[{'id':'asfile000000000000000000000001','name':'צילום.png','type':'image/png','size':3400000}]
+        r['ההערה "לא בגיבוי" נעלמה']='לא בגיבוי' not in (await pg.evaluate("()=>{const e=document.getElementById('last-backup');return e?e.textContent:''}"))
+        r['הכפתור ירד מהשורה']=await pg.locator('#task-t3 .fibox .lrow .fshrink').count()==0
+        tt=await pg.evaluate("()=>document.getElementById('toast').textContent")
+        r['הודעה שהעותק המוקטן נשמר בדרייב']='מוקטן' in tt
+        r['בהודעה שם הקובץ בבידוד כיוון, כדי שהסיומת לא תתחלף']='\u2068צילום.png\u2069' in tt
+        r['בלי שגיאות בדף']=not errs
+        await pg.close()
+        # ביקורת GPT (#14 7960289622): נעילה תפוסה – לא שולחים לדרייב ולא כותבים רישום; כשל בשמירת הרישום – לא מדווחים הצלחה
+        for case in ('busy','setfail'):
+            pg,errs=await pm(MC+"window.__imgFile=true;",BIGPNG,'image/png')
+            await pg.evaluate("""(c)=>{if(c==='busy') window.__acquire=async()=>({acquired:false});
+                if(c==='setfail') window.__failSet=(n,id,d)=>n==='meta'&&id==='filebackup'&&!!d&&!!d.files&&Object.values(d.files).some(x=>x&&x.shrunk)}""",case)
+            await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+            n0=len(await pg.evaluate("()=>window.__calls||[]"))
+            bx=pg.locator('#task-t3 .fibox .lrow .fshrink')
+            if await bx.count(): await bx.first.click(); await pg.wait_for_timeout(8000)
+            calls=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file']
+            tt=await pg.evaluate("()=>document.getElementById('toast').textContent")
+            if case=='busy':
+                r['נעילה תפוסה: לא נשלח לדרייב']=len(calls)==0
+                r['נעילה תפוסה: הודעה לנסות שוב']='נסה שוב' in tt
+                r['נעילה תפוסה: הכפתור שוב לחיץ']=await bx.count()==1 and not await bx.first.is_disabled()
+            else:
+                r['כשל ברישום: נשלח עותק אחד']=len(calls)==1
+                r['כשל ברישום: ההודעה אומרת שהרישום לא נשמר']='לא נשמר' in tt and 'נשמר בדרייב' not in tt
+            await pg.close()
+        # אחרי כישלון השליחה לדרייב הכפתור חוזר ללחיץ, כדי שאפשר לנסות שוב מיד
+        MF="window.__mcp={callTool:async(s,t,a)=>{if(a&&a.base64Content) throw {code:'boom'}; return {}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
+        pg,errs=await pm(MF+"window.__imgFile=true;",BIGPNG,'image/png')
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        bf=pg.locator('#task-t3 .fibox .lrow .fshrink')
+        if await bf.count(): await bf.first.click(); await pg.wait_for_timeout(4000)
+        r['אחרי כישלון: הכפתור שוב לחיץ']=await bf.count()==1 and not await bf.first.is_disabled()
+        r['אחרי כישלון: הודעה שהשליחה לא הצליחה']='לא הצליחה' in (await pg.evaluate("()=>document.getElementById('toast').textContent"))
+        await pg.close()
+        pg,errs=await pm(MC,b'%PDF-'+b'0'*(3*1024*1024+10),'application/pdf')
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        r['קובץ PDF גדול – בלי כפתור הקטנה']=await pg.locator('#task-t3 .fibox .lrow .fshrink').count()==0 and (await pg.evaluate(fb) or {}).get('st')=='big'
+        await pg.close()
+        bad=[k for k,v in r.items() if not v]
+        if bad: print('T152 נכשל:',bad)
+        res['T152 תמונה גדולה מ-3 מגה: "🗜 הקטן ושלח לדרייב" שולח עותק מוקטן לגיבוי (ח5)']= not bad
     # T151 (סעיף 3 בביקורת 284, שורה 6; תור הכלי ב7): מחיקת איש קשר מנתקת אותו מכמה משימות, שמירה אחרי שמירה. כשהשמירה של אחת
     # המשימות נכשלת באמצע: איש הקשר נמחק, המשימות האחרות נותקו, מופיעה הודעה שהשינוי לא נשמר, ובמשימה שנכשלה לא מופיע "undefined"
     # ולא שגיאה בדף. (בדיקה בלבד: הרכיב "ד. removeContact" מוגן.)

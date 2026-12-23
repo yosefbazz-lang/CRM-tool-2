@@ -143,6 +143,44 @@ const APP_VERSION=291;
   }
   fbRec=rec; if(!busy()) render();
  }
+ /* ח5 (PR 42 במאגר הקודם; בקשת היזם 15/12 "לבנות עכשיו"): "🗜 הקטן ושלח לדרייב" – לתמונה מצורפת שהגיבוי סימן big.
+    התמונה מוקטנת בדפדפן לעותק JPEG עד FB_MAX ונשלחת לתיקיית הקבצים. הקובץ שבמשימה לא משתנה; ב-meta/filebackup נרשם ok, shrunk והגודל המקורי */
+ window.shrinkToDrive=async function(f,num){
+  const raw=f.name||'קובץ', nm='\u2068'+raw+'\u2069'; /* בדיקת השימושיות: בהודעות השם בבידוד כיוון, כדי שהסיומת והגודל לא יתחלפו במקום. בשם הקובץ בדרייב – השם בלי תווים נסתרים (סבב 2) */
+  let m=null; try{m=await window.claude?.use?.('mcp')}catch(_){} if(!m){toast('החיבור לדרייב לא זמין כאן. אפשר להעלות את "'+nm+'" לדרייב ידנית.');return false}
+  toast('מקטין את "'+nm+'"…');
+  let img=null; try{img=await createImageBitmap(await blobOf(f))}catch(_){toast('לא הצלחתי לפתוח את "'+nm+'" כתמונה. אפשר להעלות אותו לדרייב ידנית.');return false}
+  const side=Math.max(img.width,img.height)||1; let lim=Math.min(side,3000), q=0.85, out=null;
+  for(let i=0;i<10;i++){
+   const k=lim/side, c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
+   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+   out=await new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+   if(out&&out.size<=FB_MAX) break;
+   if(q>0.6) q=Math.round((q-0.1)*100)/100; else lim=Math.round(lim*0.8);
+  }
+  if(img.close) img.close();
+  if(!out||out.size>FB_MAX){toast('לא הצלחתי להקטין את "'+nm+'" מתחת ל-3 מגה. אפשר להעלות אותו לדרייב ידנית.');return false}
+  const b64=await new Promise((ok,no)=>{const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=no; r.readAsDataURL(out)});
+  /* בדיקת שמירת הנתונים (#14 7959951571): אותה נעילה כמו הגיבוי האוטומטי (fileBackup), לפני השליחה לדרייב ולפני הקריאה והכתיבה של meta/filebackup.
+     כך גיבוי שרץ באותו זמן לא כותב מעל הרישום של העותק המוקטן, ולא נוצר עותק כפול בדרייב */
+  const ref=Store.doc('meta','filebackup');
+  if(typeof ref.acquire==='function'){let got=false;
+   for(let i=0;i<3&&!got;i++){try{const r=await ref.acquire({holder:FB_HOLDER,ttlMs:120000}); got=!!(r&&r.acquired)}catch(_){} if(!got) await new Promise(ok=>setTimeout(ok,2000))}
+   if(!got){toast('הגיבוי האוטומטי של הקבצים רץ עכשיו. נסה שוב בעוד שתי דקות.');return false}}
+  const title='#'+(num||'')+' – '+raw.replace(/\.[^.]+$/,'')+' (מוקטן).jpg';
+  let res; try{res=await m.callTool('Google Drive','create_file',{title,base64Content:b64,contentMimeType:'image/jpeg',disableConversionToGoogleType:true,parentId:FILES_FOLDER},{cache:false})}
+  catch(e){toast('השליחה לדרייב לא הצליחה ('+String((e&&(e.code||e.message))||e).slice(0,60)+'). נסה שוב מאוחר יותר.');return false}
+  let rec={};
+  try{const d=Store.data(await ref.get()); rec=(d&&d.files)||{}}catch(_){rec={...fbRec}}
+  rec[f.id]={...(rec[f.id]||{}),num:num||null,name:f.name||null,orig:f.size||null,size:out.size,st:'ok',shrunk:true,drive:driveIdOf(res),at:new Date().toISOString()};
+  /* ביקורת GPT (#14 7960289622): כשל בשמירת הרישום לא מדווח כהצלחה. העותק כבר בדרייב, ולכן בזיכרון הקובץ מסומן כמגובה (כדי שלא יישלח שוב עכשיו), וההודעה אומרת מה לא נשמר */
+  let saved=true; try{await Store.set('meta','filebackup',{files:rec,last:new Date().toISOString()})}catch(_){saved=false}
+  fbRec=rec; if(!busy()) render();
+  /* שורת הגיבוי במסך הראשון מתעדכנת מיד, גם כשחלון המשימה פתוח */
+  {const lb=document.getElementById('last-backup'); if(lb) lb.textContent=bkLabel()+(bkLabel()?bigNote():'');}
+  if(!saved){toast('עותק מוקטן של "'+nm+'" נשלח לדרייב, אבל הרישום שלו בכלי לא נשמר. אין צורך לשלוח שוב. אם אחרי רענון כתוב שוב "לא בגיבוי", העותק כבר בתיקיית הקבצים בדרייב.'); return true}
+  toast('עותק מוקטן ('+'\u2068'+fileSz(out.size)+'\u2069'+') של "'+nm+'" נשמר בדרייב. הקובץ במשימה לא השתנה.'); return true;
+ };
  (function bkTick(){ if(db&&loaded&&bkKnown){autoBackup(); setTimeout(bkTick,6e5)} else setTimeout(bkTick,1000) })();
  (async()=>{ let d=null; try{d=await window.claude?.use?.('db')}catch(_){} if(!d) return;
   Store.watch('meta',snap=>{const x=snap.docs.find(v=>v.id==='backup'), v=(x&&x.data())||{}; lastBackup=v.last||lastBackup||null;
