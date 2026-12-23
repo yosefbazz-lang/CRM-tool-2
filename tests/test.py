@@ -3970,15 +3970,27 @@ async def main(path):
                         r[f'{tag} {c}: האייקון בעיגול לבן ({x["ib"]})']=x['ib'] in ('rgb(255, 255, 255)','rgba(255, 255, 255, 1)')
                         r[f'{tag} {c}: מספר גדול ({x["fs"]})']=x['fs']>=(28 if w>=600 else 22)
                         r[f'{tag} {c}: בלי חיתוך']=not x['over']
-                        r[f'{tag} {c}: לא שקוף, גם כשאין משימות']=x['op']>=0.99
+                        r[f'{tag} {c}: לא שקוף']=x['op']>=0.99
                     r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                    # הכרעת המעצב (#14 7992877994): ריבוע עם 0 – אפור ניטרלי, בלי צבע מלא; הצבע רק כשהמספר גדול מ-0.
+                    # כאן כל המשימות שממתינות למיון עוברות לפתוחות, ולכן "ממתין למיון" מראה 0
+                    await pg.evaluate("()=>{for(const t of window.__all('tasks').filter(t=>t.status==='inbox')) window.__remote('tasks',t.id,{status:'open'})}"); await pg.wait_for_timeout(400)
+                    z=await pg.evaluate("""()=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                      const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                      const t=document.querySelector('#brief .btile.org'); if(!t) return null; const s=getComputedStyle(t),n=t.querySelector('.tn'),l=t.querySelector('.tl');
+                      const m=(s.backgroundColor.match(/[\\d.]+/g)||[]).slice(0,3).map(Number);
+                      return {n:n.textContent.trim(),zero:t.classList.contains('zero'),bg:s.backgroundColor,gray:m.length===3&&Math.max(...m)-Math.min(...m)<=14,cn:cr(getComputedStyle(n).color,s.backgroundColor),cl:cr(getComputedStyle(l).color,s.backgroundColor)}}""")
+                    r[f'{tag} 0: יש ריבוע "ממתין למיון" עם 0 ({(z or {}).get("n")})']=bool(z) and z['n']=='0' and z['zero']
+                    if z and z['n']=='0':
+                        r[f'{tag} 0: אפור ניטרלי ולא כתום ({z["bg"]})']=z['gray'] and z['bg']!=EXP['org']
+                        r[f'{tag} 0: המספר והשם קריאים ({z["cn"]:.1f}, {z["cl"]:.1f})']=z['cn']>=4.5 and z['cl']>=4.5
                     r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T161 נכשל:',bad[:12])
-            res['T161 ריבועי הסיכום צבועים: אדום, כתום וסגול, מספר גדול ואייקון בעיגול לבן (גרסה 292ב)']= not bad
+            res['T161 ריבועי הסיכום צבועים: אדום, כתום וסגול, מספר גדול ואייקון בעיגול לבן; ריבוע עם 0 אפור (גרסה 292ב)']= not bad
             await b.close()
     except Exception as e:
-        print('T161 קרס:',str(e)[:400]); res['T161 ריבועי הסיכום צבועים: אדום, כתום וסגול, מספר גדול ואייקון בעיגול לבן (גרסה 292ב)']=False
+        print('T161 קרס:',str(e)[:400]); res['T161 ריבועי הסיכום צבועים: אדום, כתום וסגול, מספר גדול ואייקון בעיגול לבן; ריבוע עם 0 אפור (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
