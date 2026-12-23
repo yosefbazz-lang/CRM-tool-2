@@ -276,11 +276,23 @@ async def look(pg, do, shot):
     await do('איש-קשר', lambda: pg.click('#crow-c2', timeout=4000))
 
 
+async def moremenu(pg, do, shot):
+    # תפריט "עוד": שורת הגרסה
+    await do('תפריט-עוד', lambda: pg.click('#more-btn', timeout=3000))
+    print('more', pg.viewport_size['width'], json.dumps(await pg.evaluate("()=>{const e=document.getElementById('more-ver');if(!e)return null;const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect();return {t:e.textContent,dir:getComputedStyle(e).direction,w:Math.round(r.width),h:Math.round(r.height),inside:r.left>=p.left-1&&r.right<=p.right+1}}"), ensure_ascii=False))
+    await pg.screenshot(path=os.path.join(OUT, 'more-%d%s.png' % (pg.viewport_size['width'], '-dark' if await pg.evaluate("()=>matchMedia('(prefers-color-scheme: dark)').matches") else '')), clip={'x': 0, 'y': 0, 'width': min(pg.viewport_size['width'], 520), 'height': 330})
+
+
 async def main():
     res = {}
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, path in VERS:
+            if os.environ.get('QA_MODE') == 'more':
+                for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
+                    tag, log = await run(b, name + '-more', path, w, dk, moremenu)
+                    res[tag] = log
+                continue
             for w in (390, 1280):
                 tag, log = await run(b, name, path, w, False, journey)
                 res[tag] = log

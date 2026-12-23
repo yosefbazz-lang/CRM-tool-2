@@ -35,7 +35,7 @@ jobs:
           STUBREF=$(grep '^stub ' tests/qa-usability/stub.txt 2>/dev/null | cut -d' ' -f2); [ -n "$STUBREF" ] || STUBREF=$(head -2 tests/qa-usability/versions.txt | tail -1 | cut -d' ' -f2)
           git show "$STUBREF:tests/stub.js" > /tmp/stub.js
           mkdir -p /tmp/qa && cp /tmp/v/built.txt /tmp/qa/
-          QA_DL=1 python -I tests/qa-usability/walk.py /tmp/stub.js /tmp/qa $A | tee /tmp/qa/console.txt
+          QA_MODE=more python -I tests/qa-usability/walk.py /tmp/stub.js /tmp/qa $A | tee /tmp/qa/console.txt
       - name: התוצאות לענף claude/qa-usability-shots
         if: always()
         run: |
