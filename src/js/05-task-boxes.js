@@ -165,6 +165,8 @@ function cardFilesBox(t){
         el('a',{class:'lnk',href:'/_blob/'+f.id,target:'_blank',rel:'noopener',title:isPdf(f)?'הורדת הקובץ':'פתיחת הקובץ',onclick:e=>{e.preventDefault();fileView(f)}},fileIco(f.type)+' ',el('bdi',{},f.name),' ',el('span',{class:'fsz'},'· '+fileSz(f.size))),
         /* IMP-245 (TSK-54): הורדת הקובץ */
         el('button',{class:'lx fdown',type:'button','aria-label':'הורד את הקובץ '+f.name,title:'הורד את הקובץ',onclick:()=>fileDown(f)},icoDown()),
+        /* ח5: תמונה שגדולה מדי לגיבוי (big) – עותק מוקטן לדרייב */
+        (fbRec[f.id]&&fbRec[f.id].st==='big'&&/^image\//.test(f.type||'')&&window.shrinkToDrive)?el('button',{class:'lx fshrink',type:'button','aria-label':'הקטן את '+f.name+' ושלח לדרייב',title:'הקובץ גדול מדי לגיבוי. לחיצה מקטינה עותק ושולחת אותו לדרייב',onclick:e=>{const b=e.currentTarget; b.disabled=true; const back=()=>{if(b.isConnected) b.disabled=false}; Promise.resolve(window.shrinkToDrive(f,cur().num)).then(ok=>{if(!ok) back()},back)}},'🗜 לא בגיבוי – הקטן ושלח'):null, /* בדיקת השימושיות (#14 7960290542): מילים ולא רק סמל, כי בטלפון אין ריחוף; אחרי כישלון הכפתור חוזר */
         /* TSK-49: הוצאת קובץ מהמשימה – סמל פח בלבד; "בטל" מחזיר. הקובץ עצמו נשאר באחסון (אולי הוא מצורף גם למשימה אחרת) */
         el('button',{class:'lx lkdel',type:'button','aria-label':'הוצא את הקובץ '+f.name+' מהמשימה',title:'הוצא את הקובץ מהמשימה',onclick:()=>{const c=cur(); undoData={coll:'tasks',item:clone(c)}; const nf=(c.files||[]).filter(x=>x.id!==f.id); save('tasks',t.id,{files:nf.length?nf:null}); toast('הקובץ "'+f.name+'" הוצא מהמשימה')}},'🗑️'))),
       fs.length?null:el('div',{class:'lempty'},assetsApi?'אין קבצים':'אין קבצים. שמירת קבצים זמינה רק בכלי עצמו')));
