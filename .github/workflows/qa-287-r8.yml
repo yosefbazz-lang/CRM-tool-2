@@ -1,0 +1,31 @@
+name: בדיקה עצמאית לאחור, גרסאות 289 ו-290 (ענף בדיקה בלבד)
+# רץ רק בדחיפה לענף claude/qa-acceptance-287-r8. לא נוגע ב-main, לא ב-PR-ים ולא בכלי החי. נתוני הדגמה בלבד.
+# 288 = 899c51d, 289 = 4d17fba, 290 = ef2cb9c, main (291) = ff6886e.
+on:
+  push:
+    branches: ['claude/qa-acceptance-287-r8']
+permissions:
+  contents: write
+jobs:
+  accept:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: בניית הגרסאות
+        run: |
+          set -e; mkdir -p /tmp/v; git fetch -q origin main
+          b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); echo "$1 $2 $(grep -o 'const APP_VERSION=[0-9]*' /tmp/v/$1.html)"; }
+          b v288 899c51d; b v289 4d17fba; b v290 ef2cb9c; b main ff6886e
+      - name: 'תרחישים: 289 ו-290'
+        run: python -I tests/qa287/accept8.py /tmp/w/main/tests/stub.js /tmp/qa287/r8 v288=/tmp/v/v288.html v289=/tmp/v/v289.html v290=/tmp/v/v290.html main=/tmp/v/main.html
+      - name: התוצאות לענף claude/qa-acceptance-287-r8-shots
+        if: always()
+        run: |
+          cd /tmp/qa287 && git init -q -b shots && git add -A
+          git -c user.name="Claude (qa-287)" -c user.email="noreply@anthropic.com" commit -qm "בדיקה לאחור 289-290 (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots:claude/qa-acceptance-287-r8-shots
