@@ -1,0 +1,21 @@
+name: מדידה לפני פתיחת PR (ענף בדיקה בלבד)
+on:
+  push:
+    branches: ['claude/qa-acceptance-287-r9']
+permissions:
+  contents: read
+jobs:
+  m:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: |
+          set -e; mkdir -p /tmp/v /tmp/m9; git fetch -q origin main claude-models/tile-done-button
+          b(){ git worktree add -q /tmp/w/$1 $2; (cd /tmp/w/$1 && python tools/build.py >/dev/null && cp index.html /tmp/v/$1.html); }
+          b main origin/main; b pr origin/claude-models/tile-done-button
+          python -I tests/qa287/measure9.py /tmp/w/main/tests/stub.js main=/tmp/v/main.html pr=/tmp/v/pr.html
