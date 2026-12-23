@@ -1058,3 +1058,8 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .cbar .csearch{flex:0 1 auto}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
 }
+
+/* אריח בטלפון: כפתור "✓ השלב בוצע" נוח יותר ללחיצה באצבע – גובה של כ-44 וטקסט 14 (המלצת נגישות לגודל מטרה) */
+@media (max-width:560px){
+  .bdone{font-size:14px;padding:12px 14px;line-height:1.4}
+}
