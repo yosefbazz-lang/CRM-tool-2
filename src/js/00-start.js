@@ -54,4 +54,7 @@ function growField(attrs,v,{nospace}={}){const t=el('textarea',{rows:1,...attrs,
 const safeHref=u=>{u=String(u||'').trim(); if(!u) return null; const m=/^([a-z][a-z0-9+.-]*):/i.exec(u.replace(/[\u0000-\u0020]/g,''));
   if(!m||m[1].includes('.')) return /^\/\//.test(u)?'https:'+u:'https://'+u; return /^(https?|mailto|tel)$/i.test(m[1])?u:null};
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
+/* 292 (עיצוב "כיוון ב", בקשה 19): סמל ההורדה – תמיד אותו חץ אל קו, בצבע הטקסט של הכפתור. במקום ⬇️, שנראה אחרת בכל מכשיר */
+const icoDown=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','i-down'); s.setAttribute('aria-hidden','true'); s.setAttribute('focusable','false');
+  s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
 
