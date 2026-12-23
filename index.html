@@ -1991,7 +1991,7 @@ function lastTouch(t){
     if(last) best={date:last.d,call:last.call,upd:true}}
   return best;
 }
-function daysAgo(d){const n=Math.round((parse(today())-parse(d))/86400000);return n<=0?'היום':(n===1?'אתמול':'לפני '+n+' ימים')}
+function daysAgo(d){const n=Math.floor((parse(today())-parse(d))/86400000);if(n<=0)return 'היום';if(n===1)return 'אתמול';if(n<7)return 'לפני '+n+' ימים';const w=Math.floor(n/7);return w===1?'לפני שבוע':'לפני '+w+' שבועות'}
 function stagesView(t,{compact=false,history=false,noActs=false}={}){
   const S=t.stages||[]; if(!S.length) return null;
   const ai=activeIdx(t); const live=t.status!=='done';
