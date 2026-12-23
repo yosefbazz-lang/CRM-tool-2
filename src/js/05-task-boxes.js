@@ -112,14 +112,14 @@ const isPdf=f=>(f.type||'')==='application/pdf'||/\.pdf$/i.test(f.name||'');
 async function fileView(f){
   /* IMP-247 (TSK-12): PDF לא מוצג בחלון אצל היזם – לחיצה עליו מורידה אותו (היזם 25/11: "כן, רק הורדה") */
   if(isPdf(f)){fileDown(f);return}
-  let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "⬇️ הורד"');return}
+  let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "הורד"');return}
   const u=URL.createObjectURL(b), ty=b.type||f.type||'';
   const body=/^image\//.test(ty)?el('img',{src:u,alt:f.name}):/^video\//.test(ty)?el('video',{src:u,controls:true}):ty==='application/pdf'?el('iframe',{src:u,title:f.name}):el('pre',{},await b.text());
   const close=()=>{ov.remove();URL.revokeObjectURL(u);document.removeEventListener('keydown',esc,true)}, esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
   const ov=el('div',{class:'fview',role:'dialog','aria-label':f.name},el('div',{class:'fvbox'},
-    el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},'⬇️ הורד')),
+    el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},icoDown(),' הורד')),
     el('div',{class:'fvbody'},body),
-    el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "⬇️ הורד" שומר אותו אצלך.'),
+    el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "הורד" שומר אותו אצלך.'),
     xBtn('סגור',close)));
   ov.addEventListener('click',e=>{if(e.target===ov)close()}); document.addEventListener('keydown',esc,true); document.body.append(ov);
 }
@@ -164,7 +164,7 @@ function cardFilesBox(t){
     el('div',{class:'lbody'},...fs.map(f=>el('div',{class:'lrow'},
         el('a',{class:'lnk',href:'/_blob/'+f.id,target:'_blank',rel:'noopener',title:isPdf(f)?'הורדת הקובץ':'פתיחת הקובץ',onclick:e=>{e.preventDefault();fileView(f)}},fileIco(f.type)+' ',el('bdi',{},f.name),' ',el('span',{class:'fsz'},'· '+fileSz(f.size))),
         /* IMP-245 (TSK-54): הורדת הקובץ */
-        el('button',{class:'lx fdown',type:'button','aria-label':'הורד את הקובץ '+f.name,title:'הורד את הקובץ',onclick:()=>fileDown(f)},'⬇️'),
+        el('button',{class:'lx fdown',type:'button','aria-label':'הורד את הקובץ '+f.name,title:'הורד את הקובץ',onclick:()=>fileDown(f)},icoDown()),
         /* ח5: תמונה שגדולה מדי לגיבוי (big) – עותק מוקטן לדרייב */
         (fbRec[f.id]&&fbRec[f.id].st==='big'&&/^image\//.test(f.type||'')&&window.shrinkToDrive)?el('button',{class:'lx fshrink',type:'button','aria-label':'הקטן את '+f.name+' ושלח לדרייב',title:'הקובץ גדול מדי לגיבוי. לחיצה מקטינה עותק ושולחת אותו לדרייב',onclick:e=>{const b=e.currentTarget; b.disabled=true; const back=()=>{if(b.isConnected) b.disabled=false}; Promise.resolve(window.shrinkToDrive(f,cur().num)).then(ok=>{if(!ok) back()},back)}},'🗜 לא בגיבוי – הקטן ושלח'):null, /* בדיקת השימושיות (#14 7960290542): מילים ולא רק סמל, כי בטלפון אין ריחוף; אחרי כישלון הכפתור חוזר */
         /* TSK-49: הוצאת קובץ מהמשימה – סמל פח בלבד; "בטל" מחזיר. הקובץ עצמו נשאר באחסון (אולי הוא מצורף גם למשימה אחרת) */
