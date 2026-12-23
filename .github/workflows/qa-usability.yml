@@ -32,7 +32,7 @@ jobs:
       - name: מעבר משתמש
         run: |
           set -e; A=""; while read -r n sha; do [ -n "$n" ] && A="$A $n=/tmp/v/$n.html"; done < tests/qa-usability/versions.txt
-          STUBREF=$(head -2 tests/qa-usability/versions.txt | tail -1 | cut -d' ' -f2)
+          STUBREF=$(grep '^stub ' tests/qa-usability/stub.txt 2>/dev/null | cut -d' ' -f2); [ -n "$STUBREF" ] || STUBREF=$(head -2 tests/qa-usability/versions.txt | tail -1 | cut -d' ' -f2)
           git show "$STUBREF:tests/stub.js" > /tmp/stub.js
           mkdir -p /tmp/qa && cp /tmp/v/built.txt /tmp/qa/
           python -I tests/qa-usability/walk.py /tmp/stub.js /tmp/qa $A | tee /tmp/qa/console.txt
