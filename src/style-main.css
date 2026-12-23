@@ -741,7 +741,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* IMP-270 (BOX-45, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא, כדי שהכותרת לא תישבר לשלוש שורות. הוצע בידי Lovable (LOV-001, Issue #17); בחירת היזם 02/12: "כרטיסים + עוד סבב" */
 @media (max-width:680px){.bcards{grid-template-columns:1fr}}
 /* IMP-272 (TAB-12, Issue #4): שורת הלשוניות במסך צר (עד 1100) – דהייה הדרגתית בקצה השמאלי, שמראה שיש עוד לשוניות; ריפוד בקצה, כדי שבגלילה עד הסוף הלשונית האחרונה תהיה מחוץ לדהייה. במחשב רחב – בלי שינוי. הוצע בידי Lovable (LOV-002, Issue #17), בלי תוספת הקוד שהציע; היזם 02/12: "מקבל המלצה" */
-@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:14px;height:14px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
+@media (max-width:600px){.tab{font-size:14px;padding:6px 4px;gap:3px}.tab .tico{width:18px;height:18px;border-radius:5px}.tab .tico svg{width:12px;height:12px}.tab .count{padding:0 6px;min-width:18px}} /* 292ב: בטלפון האייקון קטן והריווח צר, כדי שהלשוניות יישארו בשתי שורות (בלי זה – שלוש שורות, והשלישית מתחת להודעה הקופצת) */ /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */
