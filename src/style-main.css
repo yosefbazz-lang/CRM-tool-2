@@ -852,15 +852,17 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 
 /* IMP-310 (HDR-65): ריבועי סיכום בראש המסך הראשון – כמו ב-Lovable */
 #brief .btiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:4px 0 18px}
-#brief .btile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-#brief .btile:hover{border-color:#9ca3af}
-#brief .btile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#brief .btile{all:unset;box-sizing:border-box;cursor:pointer;background:var(--tc,var(--surface));border:1px solid var(--tc,var(--line));color:#fff;border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+#brief .btile:hover{border-color:var(--tc,#9ca3af);filter:brightness(1.08)}
+#brief .btile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #brief .btile .ti{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
-#brief .btile .tn{font-size:28px;font-weight:800;line-height:1;color:var(--ink)}
-#brief .btile .tl{font-size:14px;color:#4b5563}
-#brief .btile.red .ti{background:#f6e3c4}#brief .btile.org .ti{background:#e3efe6}#brief .btile.gry .ti{background:#eef0f3}
-#brief .btile.zero{opacity:.55}
-@media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:22px}#brief .btile .tl{font-size:12px}}
+#brief .btile .tn{font-size:32px;font-weight:800;line-height:1;color:#fff}
+#brief .btile .tl{font-size:14px;color:#fff;font-weight:600}
+/* 292ב (עיצוב "כיוון ב" שהיזם בחר): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון, סגול לבלי תאריך; טקסט לבן, אייקון בעיגול לבן */
+#brief .btile.red{--tc:#C62828}#brief .btile.org{--tc:#B4500A}#brief .btile.gry{--tc:#6B46C1}
+#brief .btile.red .ti,#brief .btile.org .ti,#brief .btile.gry .ti{background:#fff}
+#brief .btile.zero{opacity:1} /* 292ב: גם ריבוע בלי משימות צבוע */
+@media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:24px}#brief .btile .tl{font-size:12px}}
 
 /* IMP-311 (HDR-66): קו הזהב – המשתנה --tabline (ב-:root); צבעי הריבועים – בכללים של IMP-310 (אוחד ב-IMP-313) */
 
@@ -1059,14 +1061,3 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
 }
 
-/* 292ב (עיצוב "כיוון ב" שהיזם בחר): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון, סגול לבלי תאריך.
-   טקסט לבן (ניגוד 4.5 לפחות על שלושת הצבעים), מספר גדול, אייקון בעיגול לבן. אותו דבר בבהיר ובכהה; ריבוע בלי משימות לא שקוף */
-#brief .btile.red{--tc:#C62828}#brief .btile.org{--tc:#B4500A}#brief .btile.gry{--tc:#6B46C1}
-#brief .btile{background:var(--tc,var(--surface));border-color:var(--tc,var(--line));color:#fff}
-#brief .btile .tn{color:#fff;font-size:32px}
-#brief .btile .tl{color:#fff;font-weight:600}
-#brief .btile.red .ti,#brief .btile.org .ti,#brief .btile.gry .ti{background:#fff}
-#brief .btile.zero{opacity:1}
-#brief .btile:hover{border-color:var(--tc,#9ca3af);filter:brightness(1.08)}
-#brief .btile:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-@media(max-width:600px){#brief .btile .tn{font-size:24px}}
