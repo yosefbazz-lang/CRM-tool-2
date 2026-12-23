@@ -861,7 +861,10 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 /* 292ב (עיצוב "כיוון ב" שהיזם בחר): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון, סגול לבלי תאריך; טקסט לבן, אייקון בעיגול לבן */
 #brief .btile.red{--tc:#C62828}#brief .btile.org{--tc:#B4500A}#brief .btile.gry{--tc:#6B46C1}
 #brief .btile.red .ti,#brief .btile.org .ti,#brief .btile.gry .ti{background:#fff}
-#brief .btile.zero{opacity:1} /* 292ב: גם ריבוע בלי משימות צבוע */
+/* 292ב, הכרעת המעצב (מרכז ההודעות 7992877994): ריבוע עם 0 – אפור ניטרלי, בלי צבע מלא; הצבע רק כשהמספר גדול מ-0 */
+#brief .btile.zero{opacity:1;background:var(--surface);border-color:var(--line);color:var(--ink)}
+#brief .btile.zero .tn,#brief .btile.zero .tl{color:var(--ink)}
+#brief .btile.zero .ti{background:var(--bg)}
 @media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:24px}#brief .btile .tl{font-size:12px}}
 
 /* IMP-311 (HDR-66): קו הזהב – המשתנה --tabline (ב-:root); צבעי הריבועים – בכללים של IMP-310 (אוחד ב-IMP-313) */
