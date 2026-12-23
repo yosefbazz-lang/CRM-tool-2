@@ -8,6 +8,11 @@ const TABS=[
   {id:'done',label:'הסתיימו'},
   {id:'contacts',label:'אנשי קשר'}
 ];
+/* 292ב (עיצוב "כיוון ב" שהיזם בחר): בלשוניות של חלון המשימה ובחלון העריכה – אייקון לבן בריבוע מעוגל בצבע הלשונית, במקום הסמל. הצורות והצבעים מהעיצוב */
+const KICO={'📌':['M5 21V4h11l-2 4 2 4H5','#1F7A55'],'⚡':['M13 2L4 14h7l-1 8 9-12h-7z','#B4500A'],'👤':['M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z','#1D4ED8'],
+  '🔗':['M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1','#6B46C1'],'↔':['M7 7h13l-4-4M17 17H4l4 4','#0F766E'],'📎':['M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8','#1D4ED8']};
+const symIco=sym=>{const k=KICO[sym]; if(!k) return el('i',{class:'ti','aria-hidden':'true'},sym);
+  const s=el('i',{class:'ti tico','aria-hidden':'true',style:'--tic:'+k[1]}); s.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="'+k[0]+'"/></svg>'; return s};
 /* S-180: כשהכלי שם את הסמן בשדה שיש בו טקסט – הסמן בסוף הטקסט (בעברית: משמאל), ולא בתחילתו */
 for(const P of [HTMLInputElement.prototype,HTMLTextAreaElement.prototype]){const _f=P.focus;P.focus=function(o){_f.call(this,o);try{if(this.value&&this.selectionStart===0&&this.selectionEnd===0&&(this.tagName==='TEXTAREA'||/^(text|search|url|email|tel)$/.test(this.type))){const n=this.value.length;this.setSelectionRange(n,n)}}catch(_){}}}
 let cEditForm={}; /* S-174 */ const cActsOpen=new Set(), cTasksOpen=new Set(); /* S-178 */ let tasks=[], contacts=[]; let db=null; let tab='home'; let openId=null; let personOpen=null; let editContact=null;
