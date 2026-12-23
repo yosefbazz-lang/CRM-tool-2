@@ -99,7 +99,7 @@ function cardify(li,t){
   const fp=fc.querySelector(':scope>.foldpanel:not(.cpanel)'); if(fp){panel.append(...fp.childNodes); fp.remove();
     const ob=fold&&fold.querySelector(':scope>.foldbtn[aria-expanded="true"]');
     if(ob&&!cbox){const K={fa:'accard',fc:'ctcard',fl:'lkcard',fr:'rlcard',ff:'ficard'}, k=Object.keys(K).find(c=>ob.classList.contains(c)); cbox=el('div',{class:'cbox '+(K[k]||'')}); ob.after(cbox); cbox.append(panel)}}
-  const op=el('button',{class:'bopen',type:'button','aria-label':'פתיחת משימה #'+(t.num||'')+' '+t.text,onclick:()=>keepRow(t.id,()=>{peekId=null;openId=t.id;render()})},'פתיחה ←');
+  const op=el('button',{class:'bopen',type:'button','aria-label':'פתיחת משימה #'+(t.num||'')+' '+t.text,onclick:()=>keepY(()=>keepRow(t.id,()=>{peekId=null;openId=t.id;render()}))},'פתיחה ←');
   /* IMP-286 (BOX-56): "✓ בוצע" / "✓ השלב בוצע" ליד "פתיחה ←" */
   fc.append(el('div',{class:'cfoot'},el('span',{class:'blastl',title:I.ls},I.ls),fold||'',el('span',{class:'bends'},t.status==='done'?null:doneBtn(t),op)));
   if(panel.childNodes.length){ /* IMP-240 (TSK-51): X אדום בריבוע שנפתח בכרטיס; IMP-244: ה-X בכותרת הריבוע, כמו באיש קשר */
@@ -134,19 +134,24 @@ function cardify(li,t){
    עם הכרטיס המלא (הלשוניות, הפעולות), והאריח עצמו לא גדל. "פתיחה ←" – ישר לעריכה.
    היזם, 13/12/2026: "הכרטיס עצמו צריך להיות יותר צר צורת ריבוע, לחיצה עליו פותחת חלון ולא מגדילה את הכרטיס עצמו"; בחירה: "את 1 עבור משימות" */
 let peekId=null;
+/* 291: מהאריח לחלון המשימה, ומשם ב"פתיחה ←" לעריכה – הרשימה שמאחור לא זזה. במעבר מהחלון לעריכה הרשימה נבנית מחדש,
+   והדפדפן יכול להחזיר את הדף לראשו (T32, T33 ב-1400); כאן מחזירים את הדף לאותו מקום */
+function keepY(fn){const y=scrollY; fn(); if(Math.abs(scrollY-y)>1) scrollTo(scrollX,y)}
 function tileify(li,t,fc,th,I){
   li.classList.add('tile');
   for(const e of [...fc.children]) if(e!==th&&!e.classList.contains('ccat')&&!e.classList.contains('cfoot')) e.remove();
   const tg=th.querySelector(':scope>.btag'); if(tg) tg.remove();
-  const go=()=>keepRow(t.id,()=>{peekId=t.id;render()});
+  const go=()=>keepY(()=>keepRow(t.id,()=>{peekId=t.id;render()}));
   const tx=th.querySelector('.txt'); if(tx){const n=tx.cloneNode(true); n.setAttribute('aria-expanded','false'); n.setAttribute('aria-haspopup','dialog'); n.addEventListener('click',go); tx.replaceWith(n)}
   /* ה2 (בקשת היזם 44, 21/12): באריח הנושא לבד, ו"מול מי" / "עבור מי" בשורה נפרדת עם 🏢 – כדי שהמחלקה של "מול מי" לא תיראה כמו המשך הנושא.
      בכרטיס המלא (בחלון) הכותרת נשארת "נושא · מול · עבור" (בחירת היזם 02/12) */
   {const bd=th.querySelector('.txt>bdi'); if(bd) bd.textContent=String(t.text||'').trim()}
   const who=whoOf(t);
   th.after(...(who?[el('div',{class:'tvs'},'🏢 '+who)]:[]),el('div',{class:'tdue'},tg||el('span',{class:'btag'},I.tag[1])),
-    el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'),
-    I.ls?el('div',{class:'blastl',title:I.ls},I.ls):'');
+    el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'));
+  /* 291 (עיצוב "כיוון ב" שהיזם אישר, ו-ה7): לחיצה על האריח עצמו פותחת את חלון המשימה, ולכן באריח אין "פתיחה ←".
+     באריח רק הצעד הבא, בלי שורת העדכון האחרון החתוכה – היא בחלון. העריכה ב"פתיחה ←" שבתוך החלון */
+  fc.querySelectorAll(':scope>.cfoot .bopen, :scope>.cfoot>.blastl').forEach(e=>e.remove());
   li.addEventListener('click',e=>{if(e.target.closest('button,a,input,label,select,textarea,summary'))return; go()});
 }
 /* IMP-266 (TSK-57, BOX-49): רוחב הכרטיס לפי הלשוניות – כל הלשוניות (סמל + שם) בשורה אחת; כשיש מקום שני כרטיסים בשורה, כשאין – אחד.
