@@ -36,6 +36,7 @@ async def run(b, name, path, w, dark, script, extra=''):
         u = q.request.url
         if u.startswith('https://t.test/app'): await q.fulfill(body=H, content_type='text/html')
         elif '/_blob/' in u: await q.fulfill(body=BIG, content_type='image/png')
+        elif u.startswith('https://fonts.googleapis.com/') or u.startswith('https://fonts.gstatic.com/'): await q.continue_()
         else: await q.abort()
     await pg.route('**/*', rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(2500)
     log = []
@@ -249,6 +250,32 @@ async def dlicon(pg, do, shot):
     await info('more')
 
 
+LOOKJS = """()=>{const lum=c=>{const m=c.match(/[\\d.]+/g);if(!m)return null;const [r,g,b]=m.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*r+.7152*g+.0722*b};
+ const bgOf=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor;if(c&&!/rgba\\(.*, 0\\)$/.test(c)&&c!=='transparent')return c}return 'rgb(255,255,255)'};
+ const cr=(a,b)=>{const x=lum(a),y=lum(b);if(x==null||y==null)return null;return Math.round(((Math.max(x,y)+.05)/(Math.min(x,y)+.05))*100)/100};
+ const T=[...document.querySelectorAll('#brief .btile')].map(t=>({cls:t.className,txt:t.textContent.trim().replace(/\\s+/g,' ').slice(0,30),
+   tn:(()=>{const e=t.querySelector('.tn');return e?cr(getComputedStyle(e).color,bgOf(e)):null})(),tl:(()=>{const e=t.querySelector('.tl');return e?cr(getComputedStyle(e).color,bgOf(e)):null})(),bg:bgOf(t)}));
+ const tabs=[...document.querySelectorAll('#tabs button')].map(b=>({t:b.textContent.trim().replace(/\\s+/g,' ').slice(0,24),cr:cr(getComputedStyle(b).color,bgOf(b)),h:Math.round(b.getBoundingClientRect().height)}));
+ return {font:getComputedStyle(document.body).fontFamily.slice(0,60), rubik:document.fonts?document.fonts.check('16px Rubik'):null, tiles:T, tabs}}"""
+
+
+async def look(pg, do, shot):
+    # 292/292ב: מראה – ריבועי הסיכום, הלשוניות למעלה, צבע לפי סוג, הגופן, אייקונים בחלון
+    await pg.wait_for_timeout(1500)
+    print('look', pg.viewport_size['width'], json.dumps(await pg.evaluate(LOOKJS), ensure_ascii=False))
+    await shot('בית', True)
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'))
+    await do('כרטיס-משימה', lambda: pg.locator('#view section.group li.item.cardrow.tile .ccat').first.click(timeout=4000))
+    tabs = pg.locator('.twin .tstrip .ttab:visible')
+    for i in range(min(await tabs.count(), 6)):
+        await do('חלון-לשונית-' + str(i + 1), lambda i=i: tabs.nth(i).click(timeout=3000))
+    await do('עריכה', lambda: pg.locator('.twin .bopen:visible').first.click(timeout=3000))
+    await closeall(pg)
+    await do('להיום', lambda: tabn(pg, 'להיום'))
+    await do('אנשי-קשר', lambda: tabn(pg, 'אנשי קשר'))
+    await do('איש-קשר', lambda: pg.click('#crow-c2', timeout=4000))
+
+
 async def main():
     res = {}
     async with async_playwright() as p:
@@ -257,17 +284,13 @@ async def main():
             for w in (390, 1280):
                 tag, log = await run(b, name, path, w, False, journey)
                 res[tag] = log
-                tag, log = await run(b, name + '-big', path, w, False, bigimg, MCP + 'window.__imgFile=true;')
+            for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
+                tag, log = await run(b, name + '-look', path, w, dk, look)
                 res[tag] = log
-            tag, log = await run(b, name + '-big', path, 390, True, bigimg, MCP + 'window.__imgFile=true;')
-            res[tag] = log
-            tag, log = await run(b, name + '-big', path, 1280, True, bigimg, MCP + 'window.__imgFile=true;')
-            res[tag] = log
-            for w, dk in ((390, False), (1280, False), (390, True)):
-                tag, log = await run(b, name + '-tiles', path, w, dk, tiles)
-                res[tag] = log
-                tag, log = await run(b, name + '-drag', path, w, dk, drag)
-                res[tag] = log
+            if os.environ.get('QA_DL'):
+                for w, dk in ((390, False), (1280, False), (390, True)):
+                    tag, log = await run(b, name + '-dl', path, w, dk, dlicon, MCP + 'window.__imgFile=true;window.__dlOn=true;')
+                    res[tag] = log
         await b.close()
     json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     with open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8') as f:
