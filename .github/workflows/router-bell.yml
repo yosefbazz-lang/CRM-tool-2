@@ -1,0 +1,57 @@
+name: פעמון למנתב ההודעות
+# תגובה ב-Issue לא מעירה שיחה של Claude, ותגובה ב-PR כן מעירה (#14 7909759062).
+# לכן, על כל תגובה חדשה במרכז ההודעות (#14), התהליך הזה כותב שורה קצרה עם קישור
+# ב-PR טיוטה קבוע (INBOX_PR), שמנתב ההודעות, Claude (router), מנוי לאירועים שלו.
+# בחינם: מאגר ציבורי, ריצה של שניות, בלי שירות חיצוני. בלי @, בלי תוויות, בלי שינוי קבצים.
+# בתוך PR: עבודת selftest כותבת שורת ניסיון אחת בתיבה, כדי לבדוק שהשורה של הבוט מעירה את המנתב,
+# לפני המיזוג. issue_comment רץ רק מהענף הראשי, ולכן הפעמון עצמו פועל רק אחרי המיזוג.
+on:
+  issue_comment:
+    types: [created]
+  pull_request:
+    paths:
+      - '.github/workflows/router-bell.yml'
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+concurrency:
+  group: router-bell
+  cancel-in-progress: false
+env:
+  INBOX_PR: '93'
+  BOARD: '14'
+jobs:
+  bell:
+    # רק תגובה חדשה ב-#14, ולא תגובה של המנתב עצמו (כדי שלא יעיר את עצמו).
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.number == 14 &&
+      !startsWith(github.event.comment.body, 'מאת: Claude (router)')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: שורה בתיבת הפעמון
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          URL: ${{ github.event.comment.html_url }}
+          BODY: ${{ github.event.comment.body }}
+        run: |
+          first=$(printf '%s\n' "$BODY" | head -n 1 | tr -d '@' | cut -c1-120)
+          printf '🔔 הודעה חדשה ב-#%s: %s\n%s\n' "$BOARD" "$URL" "$first" > bell.md
+          gh api "repos/$REPO/issues/$INBOX_PR/comments" -F body=@bell.md --jq '.html_url'
+  selftest:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: שורת ניסיון אחת בתיבה (בדיקה שהבוט מעיר את המנתב)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '🔔 שורת ניסיון מתוך PR #%s, head %s: האם שורה של הבוט מעירה את המנתב?\n' "$PR" "$SHA" > bell.md
+          gh api "repos/$REPO/issues/$INBOX_PR/comments" -F body=@bell.md --jq '.html_url'
