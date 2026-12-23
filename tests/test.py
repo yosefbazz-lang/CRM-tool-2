@@ -3978,11 +3978,11 @@ async def main(path):
                     z=await pg.evaluate("""()=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
                       const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
                       const t=document.querySelector('#brief .btile.org'); if(!t) return null; const s=getComputedStyle(t),n=t.querySelector('.tn'),l=t.querySelector('.tl');
-                      const m=(s.backgroundColor.match(/[\\d.]+/g)||[]).slice(0,3).map(Number);
-                      return {n:n.textContent.trim(),zero:t.classList.contains('zero'),bg:s.backgroundColor,gray:m.length===3&&Math.max(...m)-Math.min(...m)<=14,cn:cr(getComputedStyle(n).color,s.backgroundColor),cl:cr(getComputedStyle(l).color,s.backgroundColor)}}""")
+                      const ref=document.createElement('div'); ref.style.background='var(--surface)'; document.body.append(ref); const sf=getComputedStyle(ref).backgroundColor; ref.remove();
+                      return {n:n.textContent.trim(),zero:t.classList.contains('zero'),bg:s.backgroundColor,sf,gray:s.backgroundColor===sf,cn:cr(getComputedStyle(n).color,s.backgroundColor),cl:cr(getComputedStyle(l).color,s.backgroundColor)}}""")
                     r[f'{tag} 0: יש ריבוע "ממתין למיון" עם 0 ({(z or {}).get("n")})']=bool(z) and z['n']=='0' and z['zero']
                     if z and z['n']=='0':
-                        r[f'{tag} 0: אפור ניטרלי ולא כתום ({z["bg"]})']=z['gray'] and z['bg']!=EXP['org']
+                        r[f'{tag} 0: ניטרלי – צבע הרקע הרגיל של כרטיס, ולא כתום ({z["bg"]}, הרקע הרגיל {z["sf"]})']=z['gray'] and z['bg']!=EXP['org']
                         r[f'{tag} 0: המספר והשם קריאים ({z["cn"]:.1f}, {z["cl"]:.1f})']=z['cn']>=4.5 and z['cl']>=4.5
                     r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
