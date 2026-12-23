@@ -134,9 +134,9 @@ const nextNum=()=>{const n=Math.max(lastNum,0,...tasks.map(t=>t.num||0))+1; last
 
 /* IMP-275 (HDR-57): גיבוי נתונים (I-040A.6, RMG-67.3ב) – קורא בלבד, לא כותב לנתונים. קובץ אחד: כל המשימות, כל אנשי הקשר, והמספר הגבוה של המשימות. הקבצים המצורפים – רק הרשימה, בלי התוכן */
 function backupData(){
-  const t=new Date(), p=x=>String(x).padStart(2,'0');
-  const data={kind:'CRM backup',schema_version:1 /* IMP-284: מבנה הנתונים – src/schema.md */,version:APP_VERSION,made:t.toISOString(),counts:{tasks:tasks.length,contacts:contacts.length},meta:{last_num:lastNum},tasks:JSON.parse(JSON.stringify(tasks)),contacts:JSON.parse(JSON.stringify(contacts))};
-  return {filename:'CRM גיבוי נתונים ('+p(t.getDate())+'-'+p(t.getMonth()+1)+'-'+t.getFullYear()+').json',data:JSON.stringify(data,null,1),n:data.counts};
+  const t=new Date(), p=x=>String(x).padStart(2,'0'), T=tasks.filter(x=>x.status!=='done');
+  const data={kind:'CRM backup',schema_version:1 /* IMP-284: מבנה הנתונים – src/schema.md */,version:APP_VERSION,made:t.toISOString(),counts:{tasks:T.length,contacts:contacts.length},meta:{last_num:lastNum},tasks:JSON.parse(JSON.stringify(T)),contacts:JSON.parse(JSON.stringify(contacts))};
+  return {filename:'CRM גיבוי נתונים ('+p(t.getDate())+'-'+p(t.getMonth()+1)+'-'+t.getFullYear()+').json',data:JSON.stringify(data),n:data.counts};
 }
 /* IMP-298 (HDR-60; מוגן א.+ב., "מאשר" 08/12): שחזור מגיבוי. לא מוחק כלום (Lovable, Issue #19).
    restorePlan בודק את הקובץ ומחזיר מה יתווסף; restoreRun מוסיף את החסרים עם המזהה המקורי שלהם (כך הקישורים למשימות חוזרים מעצמם),
