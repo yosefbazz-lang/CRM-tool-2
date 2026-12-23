@@ -240,6 +240,8 @@ async def main():
             for w, dk in ((390, False), (1280, False), (390, True)):
                 tag, log = await run(b, name + '-tiles', path, w, dk, tiles)
                 res[tag] = log
+                tag, log = await run(b, name + '-drag', path, w, dk, drag)
+                res[tag] = log
         await b.close()
     json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     with open(os.path.join(OUT, 'report.md'), 'w', encoding='utf-8') as f:
