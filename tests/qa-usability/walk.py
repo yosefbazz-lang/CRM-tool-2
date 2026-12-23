@@ -283,11 +283,28 @@ async def moremenu(pg, do, shot):
     await pg.screenshot(path=os.path.join(OUT, 'more-%d%s.png' % (pg.viewport_size['width'], '-dark' if await pg.evaluate("()=>matchMedia('(prefers-color-scheme: dark)').matches") else '')), clip={'x': 0, 'y': 0, 'width': min(pg.viewport_size['width'], 520), 'height': 330})
 
 
+async def brief(pg, do, shot):
+    # "מה מחכה לך": ריבועי הסיכום
+    await pg.wait_for_timeout(1200)
+    print('brief', pg.viewport_size['width'], json.dumps(await pg.evaluate(LOOKJS), ensure_ascii=False))
+    await shot('בית', True)
+    async def clickfirst():
+        await pg.locator('#brief .btile').first.click(timeout=3000)
+    await do('לחיצה-על-ריבוע', clickfirst)
+
+
 async def main():
     res = {}
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, path in VERS:
+            if os.environ.get('QA_MODE') == 'brief':
+                for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
+                    tag, log = await run(b, name + '-brief', path, w, dk, brief)
+                    res[tag] = log
+                    tag, log = await run(b, name + '-brief0', path, w, dk, brief, 'window.__emptyDB=1;')
+                    res[tag] = log
+                continue
             if os.environ.get('QA_MODE') == 'more':
                 for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
                     tag, log = await run(b, name + '-more', path, w, dk, moremenu)
