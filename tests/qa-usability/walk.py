@@ -174,7 +174,11 @@ async def drag(pg, do, shot):
     await closeall(pg)
     async def edit():
         await tabn(pg, 'כל הפתוחות'); await pg.wait_for_timeout(300)
-        await pg.evaluate("()=>document.getElementById('task-t3').querySelector('.bopen').click()")
+        b = pg.locator('#task-t3 .bopen:visible')
+        if await b.count(): await b.first.click(timeout=3000)
+        else:
+            await pg.evaluate("()=>document.getElementById('task-t3').querySelector('.ccat').click()"); await pg.wait_for_timeout(500)
+            await pg.locator('.twin .bopen:visible').first.click(timeout=3000)
     await do('עריכת-משימה-4', edit)
     await do('עריכה-קבצים', lambda: pg.locator('.twin .efold .foldbtn.ff:visible').first.click(timeout=3000))
     await do('עריכה-גרירה-מעל', lambda: pg.evaluate(DRAGJS, ['.twin .fibox', ['תמונה מהעריכה.png'], 'over']))
