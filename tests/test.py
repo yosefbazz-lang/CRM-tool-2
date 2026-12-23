@@ -3760,13 +3760,14 @@ async def main(path):
             PNG=_png(40,30)
             for w in (1400,390):
                 pg=await b.new_page(viewport={'width':w,'height':950}); eq=[]; pg.on('pageerror',lambda e:eq.append(str(e)))
-                await pg.add_init_script("window.__imgFile=true;")
                 async def rt(q):
                     u=q.request.url
                     if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
                     elif '/_blob/' in u: await q.fulfill(body=PNG,content_type='image/png')
                     else: await q.abort()
                 await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(800)
+                # קובץ תמונה במשימה t3 (בנתוני הבדיקה יש שם PDF, ו-PDF יורד בלי חלון)
+                await pg.evaluate("()=>window.__remote('tasks','t3',{files:[{id:'asfile000000000000000000000001',name:'תמונה.png',type:'image/png',size:1200}]})"); await pg.wait_for_timeout(300)
                 dl=await pg.evaluate("()=>{const e=document.getElementById('dl-code');return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
                 r[f'{w}: "הורד קוד" – חץ אל קו, בלי ⬇️']=bool(dl) and dl['svg'] and not dl['emo']
                 await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
