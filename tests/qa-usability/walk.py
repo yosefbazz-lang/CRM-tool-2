@@ -227,6 +227,28 @@ async def tiles(pg, do, shot):
     await info('home-after-click')
 
 
+ICO = """()=>[...document.querySelectorAll('.twin .fibox .fdown, .fview .fvhead button, #dl-code')].filter(e=>e.getBoundingClientRect().width>1).map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('svg');const sr=s?s.getBoundingClientRect():null;
+ return {cls:e.className||e.id,id:e.id,txt:e.textContent.trim().slice(0,20),w:Math.round(r.width),h:Math.round(r.height),svg:sr?[Math.round(sr.width),Math.round(sr.height)]:null,stroke:s?getComputedStyle(s).stroke:null,color:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor}})"""
+
+
+async def dlicon(pg, do, shot):
+    # 292: סמל ההורדה – שורת הקובץ, חלון הצגת הקובץ, "הורד קוד" בתפריט "עוד"
+    async def info(label): print('ico', pg.viewport_size['width'], label, json.dumps(await pg.evaluate(ICO), ensure_ascii=False))
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'))
+    await do('כרטיס-משימה-4', lambda: pg.evaluate("()=>document.getElementById('task-t3').querySelector('.ccat').click()"))
+    await do('לשונית-קבצים', lambda: pg.locator('.twin .tstrip .ttab.ff:visible').first.click(timeout=3000))
+    await info('row')
+    await do('הצגת-הקובץ', lambda: pg.locator('.twin .fibox .lrow .lnk:visible').first.click(timeout=3000))
+    await pg.wait_for_timeout(800); await shot('חלון-הצגה'); await info('view')
+    await do('הורד-בחלון', lambda: pg.locator('.fview .fvhead button:visible').first.click(timeout=3000))
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+    await do('הורד-בשורה', lambda: pg.locator('.twin .fibox .lrow .fdown:visible').first.click(timeout=3000))
+    print('downloads', pg.viewport_size['width'], await pg.evaluate('()=>(window.__dl||[]).length'))
+    await closeall(pg)
+    await do('תפריט-עוד', lambda: pg.click('#more-btn', timeout=3000))
+    await info('more')
+
+
 async def main():
     res = {}
     async with async_playwright() as p:
@@ -241,10 +263,8 @@ async def main():
             res[tag] = log
             tag, log = await run(b, name + '-big', path, 1280, True, bigimg, MCP + 'window.__imgFile=true;')
             res[tag] = log
-            for w, dk in ((390, False), (1280, False), (390, True)):
-                tag, log = await run(b, name + '-tiles', path, w, dk, tiles)
-                res[tag] = log
-                tag, log = await run(b, name + '-drag', path, w, dk, drag)
+            for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
+                tag, log = await run(b, name + '-dl', path, w, dk, dlicon, MCP + 'window.__imgFile=true;window.__dlOn=true;')
                 res[tag] = log
         await b.close()
     json.dump(res, open(os.path.join(OUT, 'log.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
