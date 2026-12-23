@@ -50,7 +50,7 @@ def peek_tab(i):
     return f
 
 
-async def edit(pg): await all_(pg); await js_click(pg, TILE + ' .bopen', 0, 600)
+async def edit(pg): await all_(pg); await js_click(pg, TILE + ' .ccat', 0, 400); await js_click(pg, WIN + ' .bopen', 0, 600)  # 291: האריח פותח חלון, ושם "פתיחה ←"
 
 
 def efold(c):
@@ -63,7 +63,7 @@ async def versions(pg):
     await edit(pg)
     await pg.evaluate("()=>{const e=document.querySelector('#edit-details');if(e){e.value='שינוי לבדיקת הגרסאות';e.dispatchEvent(new Event('input',{bubbles:true}))}}")
     await js_click(pg, '.twin .ebar .btn.primary', 0, 600)
-    await js_click(pg, TILE + ' .bopen', 0, 600)
+    await js_click(pg, TILE + ' .ccat', 0, 400); await js_click(pg, WIN + ' .bopen', 0, 600)  # 291: האריח פותח חלון, ושם "פתיחה ←"
     await js_click(pg, '.twin .ebar .verbtn', 0, 700)
     await pg.evaluate("()=>{const r=document.querySelector('#verwin .verrow');if(r)r.click()}")
     await pg.wait_for_timeout(400)
