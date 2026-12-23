@@ -22,6 +22,22 @@ NAMES = {
 }
 
 
+def split_top(head):
+    """מפצל רשימת בוררים לפי פסיק ברמה העליונה בלבד – לא פסיק בתוך סוגריים, כמו :is(a,b) או :not(a,b) (ביקורת GPT, #14 8002562597)"""
+    out, depth, cur = [], 0, ''
+    for ch in head:
+        if ch in '([':
+            depth += 1
+        elif ch in ')]' and depth:
+            depth -= 1
+        if ch == ',' and depth == 0:
+            out.append(cur); cur = ''
+        else:
+            cur += ch
+    out.append(cur)
+    return out
+
+
 def css_rules(text):
     """מחזיר רשימה של (הקשר, בורר) לכל בורר בכל כלל. הקשר: '' ברמה העליונה, או תנאי ה-@media / @supports."""
     text = re.sub(r'/\*.*?\*/', '', text, flags=re.S)
@@ -38,7 +54,7 @@ def css_rules(text):
             else:
                 ctx = ' | '.join(h for k, h in stack if k == 'at')
                 if not any(k == 'keyframes' for k, _ in stack):
-                    for sel in head.split(','):
+                    for sel in split_top(head):
                         s = re.sub(r'\s+', ' ', sel.strip())
                         if s:
                             out.append((ctx, s))
