@@ -3794,6 +3794,29 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T165 (גרסה 292ב, עיצוב "כיוון ב" שהיזם בחר, והחלטת המתאם): גופן הטקסט Rubik במקום Assistant. Rubik חינמי (רישיון OFL של Google Fonts).
+    # הבדיקה: הקובץ מבקש את Rubik ולא את Assistant; גוף הדף והכותרות מתחילים ב-Rubik; ובלי רשת (הבדיקות חוסמות בקשות חיצוניות)
+    # נשארים אותם גופנים חלופיים כמו קודם ("Segoe UI", Arial), והכלי נטען ועובד
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            import re; src=H
+            r['הקובץ מבקש את Rubik מ-Google Fonts']=bool(re.search(r'fonts\.googleapis\.com/css2\?[^"]*family=Rubik',src))
+            r['בלי Assistant']='Assistant' not in src
+            pg,eq=await page(b,H,w=1280)
+            v=await pg.evaluate("()=>({b:getComputedStyle(document.body).fontFamily,h:getComputedStyle(document.querySelector('h1')||document.body).fontFamily,t:getComputedStyle(document.querySelector('.tab')).fontFamily})")
+            r[f'גוף הדף מתחיל ב-Rubik ({v["b"][:40]})']=v['b'].replace('"','').startswith('Rubik')
+            r[f'גופנים חלופיים כמו קודם ({v["b"][:60]})']='Segoe UI' in v['b'] and 'Arial' in v['b']
+            r[f'הכותרת: Secular One ואחריו Rubik ({v["h"][:50]})']=v['h'].replace('"','').startswith('Secular One, Rubik')
+            r[f'הלשוניות באותו גופן ({v["t"][:30]})']=v['t']==v['b']
+            r['בלי רשת הכלי נטען (יש לשוניות)']=await pg.evaluate("()=>document.querySelectorAll('#tabs .tab').length===6")
+            r['בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T165 נכשל:',bad[:12])
+            res['T165 גופן הטקסט Rubik (חינמי, מ-Google Fonts), ובלי רשת אותם גופנים חלופיים כמו קודם (גרסה 292ב)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T165 קרס:',str(e)[:400]); res['T165 גופן הטקסט Rubik (חינמי, מ-Google Fonts), ובלי רשת אותם גופנים חלופיים כמו קודם (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
