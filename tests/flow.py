@@ -61,6 +61,9 @@ async def main(path, rep_path):
             pg = await page(b, H, w, h, dark)
             errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+            async def _shot(n, _pg=pg, _w=w, _d=dark):
+                await _pg.screenshot(path='tests/flow_%d_%s_%s.png' % (_w, 'd' if _d else 'l', n))
+            await pg.expose_function('__shot', _shot)
             await pg.add_script_tag(content=FLOW)  # evaluate על מחרוזת שמחזירה פונקציה מריץ אותה מיד – המעבר רץ פעמיים, פעם בלי רוחב
             res = await pg.evaluate('([w,d])=>window.__flow(w,d)', [w, dark])
             res += ['✗ שגיאה בדף: ' + e for e in errs]
