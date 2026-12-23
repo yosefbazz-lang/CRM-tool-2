@@ -3945,12 +3945,13 @@ async def main(path):
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
     # T164 (גרסה 292ב, עיצוב "כיוון ב" שהיזם בחר: "צבע לכל סוג משימה"): באריחים ברשימה ובכרטיסים במסך הראשון, שם הסוג בתגית
-    # מעוגלת בצבע שלו, עם טקסט לבן וקריא (ניגוד 4.5 לפחות): משימה #1F7A55, מעקב #B4500A, תזכורת חוזרת #6B46C1. השורה עצמה לא משתנה
+    # מעוגלת בצבע שלו. הכרעת המעצב (מרכז ההודעות 7992877994): אדום, כתום וירוק שמורים לדחיפות, ולכן התגית ברקע בהיר עם אות כהה וקריאה
+    # (ניגוד 4.5 לפחות): משימה כחול #DBEAFE, מעקב סגול #EDE9FE, תזכורת חוזרת טורקיז #CCFBF1. השורה עצמה לא משתנה
     # (הסוג, הרשימה והמספר, באותו סדר). בהיר וכהה, 1280 ו-390
     try:
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
-            EXP={'task':('משימה','rgb(31, 122, 85)'),'follow':('מעקב','rgb(180, 80, 10)'),'rem':('תזכורת חוזרת','rgb(107, 70, 193)')}
+            EXP={'task':('משימה','rgb(219, 234, 254)'),'follow':('מעקב','rgb(237, 233, 254)'),'rem':('תזכורת חוזרת','rgb(204, 251, 241)')}
             Q="""(sel)=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
               const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
               return [...document.querySelectorAll(sel)].map(c=>{const k=c.querySelector('.kpill'),s=k?getComputedStyle(k):null;
@@ -3982,10 +3983,10 @@ async def main(path):
                     r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T164 נכשל:',bad[:12])
-            res['T164 סוג המשימה בתגית צבעונית: משימה ירוק, מעקב כתום, תזכורת חוזרת סגול (גרסה 292ב)']= not bad
+            res['T164 סוג המשימה בתגית צבעונית בהירה: משימה כחול, מעקב סגול, תזכורת חוזרת טורקיז (גרסה 292ב)']= not bad
             await b.close()
     except Exception as e:
-        print('T164 קרס:',str(e)[:400]); res['T164 סוג המשימה בתגית צבעונית: משימה ירוק, מעקב כתום, תזכורת חוזרת סגול (גרסה 292ב)']=False
+        print('T164 קרס:',str(e)[:400]); res['T164 סוג המשימה בתגית צבעונית בהירה: משימה כחול, מעקב סגול, תזכורת חוזרת טורקיז (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
