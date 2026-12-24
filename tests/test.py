@@ -3984,6 +3984,53 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T161 (גרסה 292ב, עיצוב "כיוון ב" שהיזם בחר): ריבועי הסיכום במסך הראשון צבועים – אדום לדורש טיפול (#C62828), כתום לממתין למיון (#B4500A),
+    # סגול לבלי תאריך (#6B46C1). המספר גדול, הטקסט לבן וקריא (ניגוד 4.5 לפחות), והאייקון בעיגול לבן. בהיר וכהה, 1280 ו-390
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            EXP={'red':'rgb(198, 40, 40)','org':'rgb(180, 80, 10)','gry':'rgb(107, 70, 193)'}
+            for w in (1280,390):
+                for th in ('light','dark'):
+                    pg,eq=await page(b,H,w=w)
+                    await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th); await pg.wait_for_timeout(200)
+                    v=await pg.evaluate("""()=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                      const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                      return [...document.querySelectorAll('#brief .btile')].map(t=>{const s=getComputedStyle(t),n=t.querySelector('.tn'),l=t.querySelector('.tl'),i=t.querySelector('.ti');
+                        const bg=s.backgroundColor;return {cls:['red','org','gry'].find(c=>t.classList.contains(c)),bg,
+                          cn:cr(getComputedStyle(n).color,bg),cl:cr(getComputedStyle(l).color,bg),ib:getComputedStyle(i).backgroundColor,fs:parseFloat(getComputedStyle(n).fontSize),
+                          op:parseFloat(s.opacity),over:t.scrollWidth>t.clientWidth+1}})}""")
+                    tag=f'{w} {th}'
+                    r[f'{tag}: שלושה ריבועים']=len(v)==3
+                    for x in v:
+                        c=x['cls']
+                        r[f'{tag} {c}: צבע הרקע ({x["bg"]})']=x['bg']==EXP.get(c)
+                        r[f'{tag} {c}: המספר קריא ({x["cn"]:.1f})']=x['cn']>=4.5
+                        r[f'{tag} {c}: השם קריא ({x["cl"]:.1f})']=x['cl']>=4.5
+                        r[f'{tag} {c}: האייקון בעיגול לבן ({x["ib"]})']=x['ib'] in ('rgb(255, 255, 255)','rgba(255, 255, 255, 1)')
+                        r[f'{tag} {c}: מספר גדול ({x["fs"]})']=x['fs']>=(28 if w>=600 else 22)
+                        r[f'{tag} {c}: בלי חיתוך']=not x['over']
+                        r[f'{tag} {c}: לא שקוף']=x['op']>=0.99
+                    r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                    # הכרעת המעצב (#14 7992877994): ריבוע עם 0 – אפור ניטרלי, בלי צבע מלא; הצבע רק כשהמספר גדול מ-0.
+                    # כאן כל המשימות שממתינות למיון עוברות לפתוחות, ולכן "ממתין למיון" מראה 0
+                    await pg.evaluate("()=>{for(const t of window.__all('tasks').filter(t=>t.status==='inbox')) window.__remote('tasks',t.id,{status:'open'})}"); await pg.wait_for_timeout(400)
+                    z=await pg.evaluate("""()=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                      const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                      const t=document.querySelector('#brief .btile.org'); if(!t) return null; const s=getComputedStyle(t),n=t.querySelector('.tn'),l=t.querySelector('.tl');
+                      const ref=document.createElement('div'); ref.style.background='var(--surface)'; document.body.append(ref); const sf=getComputedStyle(ref).backgroundColor; ref.remove();
+                      return {n:n.textContent.trim(),zero:t.classList.contains('zero'),bg:s.backgroundColor,sf,gray:s.backgroundColor===sf,cn:cr(getComputedStyle(n).color,s.backgroundColor),cl:cr(getComputedStyle(l).color,s.backgroundColor)}}""")
+                    r[f'{tag} 0: יש ריבוע "ממתין למיון" עם 0 ({(z or {}).get("n")})']=bool(z) and z['n']=='0' and z['zero']
+                    if z and z['n']=='0':
+                        r[f'{tag} 0: ניטרלי – צבע הרקע הרגיל של כרטיס, ולא כתום ({z["bg"]}, הרקע הרגיל {z["sf"]})']=z['gray'] and z['bg']!=EXP['org']
+                        r[f'{tag} 0: המספר והשם קריאים ({z["cn"]:.1f}, {z["cl"]:.1f})']=z['cn']>=4.5 and z['cl']>=4.5
+                    r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T161 נכשל:',bad[:12])
+            res['T161 ריבועי הסיכום צבועים: אדום, כתום וסגול, מספר גדול ואייקון בעיגול לבן; ריבוע עם 0 אפור (גרסה 292ב)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T161 קרס:',str(e)[:400]); res['T161 ריבועי הסיכום צבועים: אדום, כתום וסגול, מספר גדול ואייקון בעיגול לבן; ריבוע עם 0 אפור (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
