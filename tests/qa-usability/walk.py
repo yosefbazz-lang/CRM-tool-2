@@ -38,6 +38,9 @@ async def run(b, name, path, w, dark, script, extra=''):
         elif '/_blob/' in u: await q.fulfill(body=BIG, content_type='image/png')
         elif u.startswith('https://fonts.googleapis.com/') or u.startswith('https://fonts.gstatic.com/'): await q.continue_()
         else: await q.abort()
+    pg._freq = []
+    pg.on('response', lambda r: pg._freq.append([r.url[:70], r.status]) if 'fonts.g' in r.url else None)
+    pg.on('requestfailed', lambda r: pg._freq.append([r.url[:70], 'failed:' + str(r.failure)]) if 'fonts.g' in r.url else None)
     await pg.route('**/*', rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(2500)
     log = []
     tag = f'{name}-{w}{"-dark" if dark else ""}'
@@ -293,11 +296,33 @@ async def brief(pg, do, shot):
     await do('לחיצה-על-ריבוע', clickfirst)
 
 
+FONTJS = """async()=>{await document.fonts.ready; const fam=[...document.fonts].map(f=>f.family.replace(/["']/g,'')+':'+f.status);
+ const m=f=>{const c=document.createElement('canvas').getContext('2d');c.font='32px '+f;return Math.round(c.measureText('המשימות שלי — בדיקת גופן 0123').width)};
+ const used=getComputedStyle(document.body).fontFamily; const h1=getComputedStyle(document.querySelector('h1')).fontFamily;
+ return {body:used.slice(0,50), h1:h1.slice(0,50), faces:[...new Set(fam)].slice(0,12), rubikLoaded:[...document.fonts].some(f=>/Rubik/.test(f.family)&&f.status==='loaded'),
+  assistantLoaded:[...document.fonts].some(f=>/Assistant/.test(f.family)&&f.status==='loaded'), wRubik:m('Rubik, monospace'), wAssistant:m('Assistant, monospace'), wMono:m('monospace')}}"""
+
+
+async def fontcheck(pg, do, shot):
+    await pg.wait_for_timeout(2500)
+    print('font', pg.viewport_size['width'], json.dumps(await pg.evaluate(FONTJS), ensure_ascii=False))
+    print('fontreq', pg.viewport_size['width'], json.dumps(getattr(pg, '_freq', []), ensure_ascii=False)[:600])
+    await shot('בית')
+    await do('כל-הפתוחות', lambda: tabn(pg, 'כל הפתוחות'))
+    await do('כרטיס-משימה', lambda: pg.locator('#view section.group li.item.cardrow.tile .ccat').first.click(timeout=4000))
+    await do('עריכה', lambda: pg.locator('.twin .bopen:visible').first.click(timeout=3000))
+
+
 async def main():
     res = {}
     async with async_playwright() as p:
         b = await p.chromium.launch()
         for name, path in VERS:
+            if os.environ.get('QA_MODE') == 'font':
+                for w, dk in ((1280, False), (390, False), (1280, True), (390, True)):
+                    tag, log = await run(b, name + '-font', path, w, dk, fontcheck)
+                    res[tag] = log
+                continue
             if os.environ.get('QA_MODE') == 'brief':
                 for w, dk in ((390, False), (1280, False), (390, True), (1280, True)):
                     tag, log = await run(b, name + '-brief', path, w, dk, brief)
