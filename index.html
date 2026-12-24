@@ -225,6 +225,9 @@ body.fixmode a:not([href]){cursor:copy}
 #toast.near .btn{padding:2px 10px}
 #view .sgroup .ccard.cgo{cursor:pointer} /* ג4: כרטיס איש קשר בתוצאות החיפוש נפתח בלחיצה */
 #view li.item.cardrow.tile .tvs{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px} /* ה2: "מול מי" באריח, בשורה נפרדת */
+
+/* 292 (בקשה 19): סמל ההורדה, חץ אל קו – בצבע הטקסט של הכפתור, בגודל האות */
+svg.i-down{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fibox.fdrop{outline:2px dashed var(--accent,#1f6f4a);outline-offset:2px;border-radius:8px} /* 26: גרירת קובץ – סימן שאפשר לשחרר כאן */
 </style></head><body>
 <title>המשימות שלי</title>
@@ -1296,7 +1299,7 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
 <div class="wrap" dir="rtl" lang="he">
   <header>
     <h1>המשימות שלי</h1>
-    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר">⬇️ הורד קוד</button><span class="small-hint more-ver" id="more-ver"></span></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
+    <span class="hdr-r"><span class="moremenu"><button class="btn small ghost" type="button" id="more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="more-pop">⚙️ עוד <span class="fcaret" aria-hidden="true">▾</span></button><span class="morepop" id="more-pop" hidden><button class="btn small ghost" type="button" id="copy-code">📋 העתק קוד</button><button class="btn small ghost" type="button" id="backup-btn" title="שומר אצלך קובץ עם כל המשימות ואנשי הקשר. לא משנה כלום בנתונים">💾 גיבוי נתונים</button><button class="btn small ghost" type="button" id="restore-btn" title="מחזיר משימות ואנשי קשר שחסרים עכשיו מתוך קובץ גיבוי. רק מוסיף, לא מוחק ולא משנה">♻️ שחזור מגיבוי</button><button class="btn small ghost" type="button" id="dl-code" hidden title="שומר את קוד הכלי כקובץ, בלי המשימות ובלי שמות אנשי הקשר"><svg class="i-down" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> הורד קוד</button><span class="small-hint more-ver" id="more-ver"></span></span></span><span class="date" id="today-label"></span><button class="btn small" type="button" id="mail-sync" hidden title="בודק עכשיו את התשובות שלך למייל ומעדכן את המשימות">🔄 עדכן מהמייל עכשיו</button></span>
   </header>
   <p class="small-hint" id="mail-sync-msg" hidden></p>
   <div class="fixbanner" id="fix-banner" hidden role="status">מצב תיקון: העבר את העכבר על רכיב כדי לראות את המזהה שלו, ולחץ כדי להעתיק אותו (הלחיצה לא מפעילה את הרכיב). אחר כך הדבק בשיחה וכתוב מה לתקן.</div>
@@ -1542,6 +1545,9 @@ function growField(attrs,v,{nospace}={}){const t=el('textarea',{rows:1,...attrs,
 const safeHref=u=>{u=String(u||'').trim(); if(!u) return null; const m=/^([a-z][a-z0-9+.-]*):/i.exec(u.replace(/[\u0000-\u0020]/g,''));
   if(!m||m[1].includes('.')) return /^\/\//.test(u)?'https:'+u:'https://'+u; return /^(https?|mailto|tel)$/i.test(m[1])?u:null};
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}return e};
+/* 292 (עיצוב "כיוון ב", בקשה 19): סמל ההורדה – תמיד אותו חץ אל קו, בצבע הטקסט של הכפתור. במקום ⬇️, שנראה אחרת בכל מכשיר */
+const icoDown=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','i-down'); s.setAttribute('aria-hidden','true'); s.setAttribute('focusable','false');
+  s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
 
 /* ---------- text matching ---------- */
 const norm=s=>(s||'').toLowerCase().replace(/["'״׳`]/g,'').replace(/\s+/g,' ').trim();
@@ -2707,14 +2713,14 @@ const isPdf=f=>(f.type||'')==='application/pdf'||/\.pdf$/i.test(f.name||'');
 async function fileView(f){
   /* IMP-247 (TSK-12): PDF לא מוצג בחלון אצל היזם – לחיצה עליו מורידה אותו (היזם 25/11: "כן, רק הורדה") */
   if(isPdf(f)){fileDown(f);return}
-  let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "⬇️ הורד"');return}
+  let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "הורד"');return}
   const u=URL.createObjectURL(b), ty=b.type||f.type||'';
   const body=/^image\//.test(ty)?el('img',{src:u,alt:f.name}):/^video\//.test(ty)?el('video',{src:u,controls:true}):ty==='application/pdf'?el('iframe',{src:u,title:f.name}):el('pre',{},await b.text());
   const close=()=>{ov.remove();URL.revokeObjectURL(u);document.removeEventListener('keydown',esc,true)}, esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
   const ov=el('div',{class:'fview',role:'dialog','aria-label':f.name},el('div',{class:'fvbox'},
-    el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},'⬇️ הורד')),
+    el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},icoDown(),' הורד')),
     el('div',{class:'fvbody'},body),
-    el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "⬇️ הורד" שומר אותו אצלך.'),
+    el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "הורד" שומר אותו אצלך.'),
     xBtn('סגור',close)));
   ov.addEventListener('click',e=>{if(e.target===ov)close()}); document.addEventListener('keydown',esc,true); document.body.append(ov);
 }
@@ -2759,7 +2765,7 @@ function cardFilesBox(t){
     el('div',{class:'lbody'},...fs.map(f=>el('div',{class:'lrow'},
         el('a',{class:'lnk',href:'/_blob/'+f.id,target:'_blank',rel:'noopener',title:isPdf(f)?'הורדת הקובץ':'פתיחת הקובץ',onclick:e=>{e.preventDefault();fileView(f)}},fileIco(f.type)+' ',el('bdi',{},f.name),' ',el('span',{class:'fsz'},'· '+fileSz(f.size))),
         /* IMP-245 (TSK-54): הורדת הקובץ */
-        el('button',{class:'lx fdown',type:'button','aria-label':'הורד את הקובץ '+f.name,title:'הורד את הקובץ',onclick:()=>fileDown(f)},'⬇️'),
+        el('button',{class:'lx fdown',type:'button','aria-label':'הורד את הקובץ '+f.name,title:'הורד את הקובץ',onclick:()=>fileDown(f)},icoDown()),
         /* ח5: תמונה שגדולה מדי לגיבוי (big) – עותק מוקטן לדרייב */
         (fbRec[f.id]&&fbRec[f.id].st==='big'&&/^image\//.test(f.type||'')&&window.shrinkToDrive)?el('button',{class:'lx fshrink',type:'button','aria-label':'הקטן את '+f.name+' ושלח לדרייב',title:'הקובץ גדול מדי לגיבוי. לחיצה מקטינה עותק ושולחת אותו לדרייב',onclick:e=>{const b=e.currentTarget; b.disabled=true; const back=()=>{if(b.isConnected) b.disabled=false}; Promise.resolve(window.shrinkToDrive(f,cur().num)).then(ok=>{if(!ok) back()},back)}},'🗜 לא בגיבוי – הקטן ושלח'):null, /* בדיקת השימושיות (#14 7960290542): מילים ולא רק סמל, כי בטלפון אין ריחוף; אחרי כישלון הכפתור חוזר */
         /* TSK-49: הוצאת קובץ מהמשימה – סמל פח בלבד; "בטל" מחזיר. הקובץ עצמו נשאר באחסון (אולי הוא מצורף גם למשימה אחרת) */
