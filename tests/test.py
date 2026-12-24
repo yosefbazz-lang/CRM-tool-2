@@ -3984,6 +3984,29 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T166 (D-047, היזם 23/12: מספור MAJOR.MINOR.PATCH; המספר הישן נשאר כשם נוסף): בתפריט "⚙️ עוד" כתוב "גרסה X.Y.Z (N)",
+    # כש-X.Y.Z הוא APP_SEMVER ו-N הוא APP_VERSION שבקוד. כך רואים את המספר החדש, והמספר הישן עוד מוצג ליד
+    try:
+        import re
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            mv=re.search(r"const APP_VERSION=(\d+);",H); ms=re.search(r"const APP_SEMVER='(\d+\.\d+\.\d+)';",H)
+            r['יש APP_VERSION בקוד']=bool(mv)
+            r['יש APP_SEMVER בקוד, בצורה X.Y.Z']=bool(ms)
+            for w in (1280,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.click('#more-btn'); await pg.wait_for_timeout(250)
+                v=await pg.evaluate("()=>{const e=document.getElementById('more-ver');return e?{t:e.textContent.trim(),vis:!!(e.offsetWidth||e.offsetHeight)}:null}")
+                exp=f'גרסה {ms.group(1)} ({mv.group(1)})' if (mv and ms) else '?'
+                r[f'{w}: בתפריט "{(v or {}).get("t")}" (צפוי "{exp}")']=bool(v) and v['t']==exp
+                r[f'{w}: המספר גלוי בתפריט']=bool(v) and v['vis']
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T166 נכשל:',bad[:12])
+            res['T166 מספר הגרסה בתפריט "עוד" בשיטה החדשה: "גרסה X.Y.Z (N)" (D-047)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T166 קרס:',str(e)[:400]); res['T166 מספר הגרסה בתפריט "עוד" בשיטה החדשה: "גרסה X.Y.Z (N)" (D-047)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
