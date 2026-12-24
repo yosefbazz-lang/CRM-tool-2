@@ -1,0 +1,178 @@
+{
+ "main-font-1280": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "main-font-390": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "main-font-1280-dark": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "main-font-390-dark": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "pr100-font-1280": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "pr100-font-390": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "pr100-font-1280-dark": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ],
+ "pr100-font-390-dark": [
+  {
+   "step": "01-בית.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "02-כל-הפתוחות.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "03-כרטיס-משימה.png",
+   "errors": [],
+   "layout": []
+  },
+  {
+   "step": "04-עריכה.png",
+   "errors": [],
+   "layout": []
+  }
+ ]
+}
