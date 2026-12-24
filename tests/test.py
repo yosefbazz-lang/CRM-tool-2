@@ -3984,6 +3984,44 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T162 (גרסה 292ב, עיצוב "כיוון ב" שהיזם בחר: "אייקון לבן בתוך ריבוע מעוגל, בצבע של הלשונית"): בכל לשונית למעלה ריבוע מעוגל בצבע שלה,
+    # ובו אייקון לבן. הצבעים מתפריט הניווט בעיצוב (בית ירוק, למיון סגול, כל הפתוחות כחול, הסתיימו אפור, אנשי קשר טורקיז). "להיום" בצהוב #F5B700, ועליו האייקון כהה #1B2B3A (החלטת המתאם: לבן על הצהוב לא קריא). בלי 🏠 בשם, כי האייקון מחליף אותו.
+    # בהיר וכהה, 1280 ו-390, בלי גלילה הצידה ובלי לשונית שחורגת מהמסך
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            EXP={'home':('rgb(31, 122, 85)','rgb(255, 255, 255)'),'today':('rgb(245, 183, 0)','rgb(27, 43, 58)'),'inbox':('rgb(107, 70, 193)','rgb(255, 255, 255)'),
+                 'all':('rgb(29, 78, 216)','rgb(255, 255, 255)'),'done':('rgb(75, 85, 99)','rgb(255, 255, 255)'),'contacts':('rgb(15, 118, 110)','rgb(255, 255, 255)')}
+            for w in (1280,390):
+                for th in ('light','dark'):
+                    pg,eq=await page(b,H,w=w)
+                    await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th); await pg.wait_for_timeout(200)
+                    v=await pg.evaluate("""()=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                      const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+                      const W=document.documentElement.clientWidth;
+                      return [...document.querySelectorAll('#tabs .tab')].map(t=>{const i=t.querySelector('.tico'),g=i&&i.querySelector('svg path'),rc=t.getBoundingClientRect();
+                        const bg=i?getComputedStyle(i).backgroundColor:'',st=g?getComputedStyle(g).stroke:'',ir=i?i.getBoundingClientRect():{width:0,height:0};
+                        return {id:t.id.replace('tab-',''),bg,st,c:(bg&&st)?cr(st,bg):0,w:ir.width,h:ir.height,rad:i?parseFloat(getComputedStyle(i).borderTopLeftRadius):0,
+                          emoji:/🏠/.test(t.textContent),out:rc.left<-1||rc.right>W+1,name:t.textContent.replace(/\\d+\\s*$/,'').trim()}})}""")
+                    tag=f'{w} {th}'
+                    r[f'{tag}: שש לשוניות']=len(v)==6
+                    for x in v:
+                        e=EXP.get(x['id'],('',''))
+                        r[f'{tag} {x["id"]}: צבע הריבוע ({x["bg"]})']=x['bg']==e[0]
+                        r[f'{tag} {x["id"]}: צבע האייקון ({x["st"]})']=x['st']==e[1]
+                        r[f'{tag} {x["id"]}: האייקון נראה על הריבוע ({x["c"]:.1f})']=x['c']>=3
+                        r[f'{tag} {x["id"]}: ריבוע מעוגל בגודל סביר ({x["w"]:.0f}x{x["h"]:.0f}, {x["rad"]})']=18<=x['w']<=32 and abs(x['w']-x['h'])<1 and x['rad']>=4
+                        r[f'{tag} {x["id"]}: שם הלשונית נשאר ({x["name"]})']=len(x['name'])>=3
+                        r[f'{tag} {x["id"]}: בלי 🏠 בשם']=not x['emoji']
+                        r[f'{tag} {x["id"]}: בתוך המסך']=not x['out']
+                    r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                    r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T162 נכשל:',bad[:12])
+            res['T162 הלשוניות למעלה: אייקון לבן בריבוע מעוגל בצבע הלשונית, וכהה על הצהוב של "להיום" (גרסה 292ב)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T162 קרס:',str(e)[:400]); res['T162 הלשוניות למעלה: אייקון לבן בריבוע מעוגל בצבע הלשונית, וכהה על הצהוב של "להיום" (גרסה 292ב)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

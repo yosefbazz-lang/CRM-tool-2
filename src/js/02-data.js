@@ -103,7 +103,9 @@ document.addEventListener('click',ev=>{const e=ev.target&&ev.target.closest?ev.t
 document.addEventListener('change',()=>{if(lastAct)lastAct.t=Date.now()},true);
 /* IMP-356: ההודעה לא מכסה כפתורי שמירה וביטול של חלון או טופס, ולא את השדה שמקלידים בו – גם ליד הכפתור וגם בתחתית המסך
    (בטלפון פס "שמור" של חלון העריכה נצמד לתחתית). נבדק שוב אחרי שחלון שנפתח מצטייר */
-const toastCtl=T=>[...document.querySelectorAll('.ebar button,.btn.primary,.btn.ghost,.logwin button,.cform button,input:focus,textarea:focus,select:focus')].filter(e=>!T.contains(e)&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
+/* 292ב: ההודעה לא מכסה גם את הלשוניות למעלה (למשל "הגיבוי נשמר" מתחת לכפתור "עוד"), כדי שאפשר יהיה לעבור לשונית מיד. רק לשונית שרואים אותה – לא כשחלון פתוח מעליה */
+const tabSeen=(e,T)=>{const r=e.getBoundingClientRect(); if(!r.width||!r.height) return false; const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return !!t&&(e.contains(t)||T.contains(t))};
+const toastCtl=T=>[...document.querySelectorAll('.ebar button,.btn.primary,.btn.ghost,.logwin button,.cform button,input:focus,textarea:focus,select:focus')].filter(e=>!T.contains(e)&&e.offsetParent!==null).concat([...document.querySelectorAll('#tabs .tab')].filter(e=>tabSeen(e,T))).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
 const toastCovers=T=>{const b=T.firstElementChild&&T.firstElementChild.getBoundingClientRect();return !!b&&toastCtl(T).some(q=>q.left<b.right&&q.right>b.left&&q.top<b.bottom&&q.bottom>b.top)}; /* חלון שנפתח אחרי ההודעה – ההודעה זזה */
 function placeToast(){const T=document.getElementById('toast');T.classList.remove('near','up');T.style.cssText='';
   if(placeNear(T)) return;

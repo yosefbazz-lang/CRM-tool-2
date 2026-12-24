@@ -90,6 +90,10 @@ nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);marg
 .tab{font:inherit;font-size:16px;font-weight:600;background:none;padding:8px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s,color .12s}
 .tab:not([aria-selected="true"]):hover{color:var(--ink);border-bottom-color:color-mix(in srgb,var(--accent) 35%,transparent)}
 .tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+/* 292ב (עיצוב "כיוון ב" שהיזם בחר): בכל לשונית אייקון לבן בריבוע מעוגל בצבע שלה. "להיום" בצהוב של היזם, ועליו אייקון כהה (החלטת המתאם: לבן על הצהוב לא קריא) */
+.tab .tico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:24px;height:24px;border-radius:7px;background:var(--tic,#4B5563);color:#fff}
+.tab .tico svg{display:block;width:16px;height:16px}
+.tico.t-home{--tic:#1F7A55}.tico.t-today{--tic:#F5B700;color:#1B2B3A}.tico.t-inbox{--tic:#6B46C1}.tico.t-all{--tic:#1D4ED8}.tico.t-done{--tic:#4B5563}.tico.t-contacts{--tic:#0F766E}
 .count{font-size:13px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--ink);border-radius:20px;padding:0 8px;min-width:22px;text-align:center}
 .count.hot{background:var(--mark);color:var(--mark-ink)}
 
@@ -737,7 +741,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* IMP-270 (BOX-45, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא, כדי שהכותרת לא תישבר לשלוש שורות. הוצע בידי Lovable (LOV-001, Issue #17); בחירת היזם 02/12: "כרטיסים + עוד סבב" */
 @media (max-width:680px){.bcards{grid-template-columns:1fr}}
 /* IMP-272 (TAB-12, Issue #4): שורת הלשוניות במסך צר (עד 1100) – דהייה הדרגתית בקצה השמאלי, שמראה שיש עוד לשוניות; ריפוד בקצה, כדי שבגלילה עד הסוף הלשונית האחרונה תהיה מחוץ לדהייה. במחשב רחב – בלי שינוי. הוצע בידי Lovable (LOV-002, Issue #17), בלי תוספת הקוד שהציע; היזם 02/12: "מקבל המלצה" */
-@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
+@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:14px;height:14px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */

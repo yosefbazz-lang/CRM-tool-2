@@ -1,13 +1,15 @@
 
 (function(){
 const TABS=[
-  {id:'home',label:'🏠 מה מחכה לך'}, /* IMP-231 (TAB-11): המסך הראשון כלשונית ראשונה (בחירת היזם 24/11: "א – לשונית נפרדת") */
-  {id:'today',label:'להיום'},
-  {id:'inbox',label:'למיון'},
-  {id:'all',label:'כל הפתוחות'},
-  {id:'done',label:'הסתיימו'},
-  {id:'contacts',label:'אנשי קשר'}
+  {id:'home',label:'מה מחכה לך',ic:'M3 11l9-7 9 7M5 10v10h14V10'}, /* IMP-231 (TAB-11): המסך הראשון כלשונית ראשונה (בחירת היזם 24/11: "א – לשונית נפרדת"); 292ב: האייקון בריבוע במקום 🏠 */
+  {id:'today',label:'להיום',ic:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'},
+  {id:'inbox',label:'למיון',ic:'M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z'},
+  {id:'all',label:'כל הפתוחות',ic:'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01'},
+  {id:'done',label:'הסתיימו',ic:'M9 12l2 2 4-4M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'},
+  {id:'contacts',label:'אנשי קשר',ic:'M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'}
 ];
+/* 292ב (עיצוב "כיוון ב" שהיזם בחר): אייקון לבן בריבוע מעוגל בצבע הלשונית. הצבעים ב-CSS (.tico.t-<id>); הצורות מהעיצוב */
+const tabIco=t=>{const s=el('span',{class:'tico t-'+t.id,'aria-hidden':'true'}); s.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="'+t.ic+'"/></svg>'; return s};
 /* S-180: כשהכלי שם את הסמן בשדה שיש בו טקסט – הסמן בסוף הטקסט (בעברית: משמאל), ולא בתחילתו */
 for(const P of [HTMLInputElement.prototype,HTMLTextAreaElement.prototype]){const _f=P.focus;P.focus=function(o){_f.call(this,o);try{if(this.value&&this.selectionStart===0&&this.selectionEnd===0&&(this.tagName==='TEXTAREA'||/^(text|search|url|email|tel)$/.test(this.type))){const n=this.value.length;this.setSelectionRange(n,n)}}catch(_){}}}
 let cEditForm={}; /* S-174 */ const cActsOpen=new Set(), cTasksOpen=new Set(); /* S-178 */ let tasks=[], contacts=[]; let db=null; let tab='home'; let openId=null; let personOpen=null; let editContact=null;
