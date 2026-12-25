@@ -119,15 +119,31 @@ function placeNear(T){
   const w=T.offsetWidth,h=T.offsetHeight;let x=r[2]-w;x=Math.max(8,Math.min(x,innerWidth-8-w));
   /* מתחת לכפתור, אחרת מעליו; אם שניהם מכסים – בתחתית המסך */
   const ar=a.el.isConnected?a.el.getBoundingClientRect():null,ctl=toastCtl(T).filter(q=>!ar||q.left!==ar.left||q.top!==ar.top);
-  const hits=y=>ctl.some(q=>q.left<x+w&&q.right>x&&q.top<y+h&&q.bottom>y);
-  const below=r[3]+10,above=r[1]-10-h,fitB=below+h<=innerHeight-8,fitA=above>=8;
-  let y=null,up=false;
-  /* 292ב חלק 2 (#97): לחיצה על לשונית – ההודעה יורדת מתחת לשורת הלשוניות ולא מכסה אותן */
-  if(a.el.isConnected&&a.el.closest&&a.el.closest('#tabs')){
-    const n=document.getElementById('tabs'),q=n&&n.getBoundingClientRect();
-    if(q&&q.height){const u=q.bottom+10;if(u+h<=innerHeight-8&&!hits(u))y=u}}
-  if(y==null&&fitB&&!hits(below))y=below;else if(y==null&&fitA&&!hits(above)){y=above;up=true}
-  if(y==null)return false;
+  /* 292ב חלק 2 (#97): ההודעה לא מכסה את הלשוניות למעלה ולא את כפתור "בטל" שבתוכה.
+     מיקום פנוי: קודם מתחת לכפתור, אחר כך מעליו, ואם אין – המקום הפנוי הקרוב לתחתית המסך.
+     בין שווים, הסדר נשמר (מתחת לפני מעל). אין שום מקום פנוי – כמו קודם */
+  /* הלשוניות נחשבות מכשול רק כשהן גלויות: חלון משימה, יומן או חלון קוד מכסים אותן, ואז אין מה להגן עליהן */
+  const nb=document.getElementById('tabs'),tq=nb&&nb.getBoundingClientRect();
+  const cov=document.documentElement.classList.contains('twin-on')||[...document.querySelectorAll('.logwin,.fview')].some(e=>e.offsetParent!==null);
+  const tb=cov?null:(tq&&tq.height?tq:null);
+  const ctlAll=[...document.querySelectorAll('button,input,textarea,select,a[href]')].filter(e=>!T.contains(e)&&e.offsetParent!==null&&!e.disabled).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
+  const inter=(q,y)=>q.left<x+w&&q.right>x&&q.top<y+h&&q.bottom>y;
+  const overlap=y=>ctlAll.filter(q=>inter(q,y)).length+(tb&&inter(tb,y)?999:0);
+  const hits=y=>ctl.some(q=>inter(q,y));
+  const below=r[3]+10,above=r[1]-10-h;
+  const fits=v=>v>=8&&v+h<=innerHeight-8;
+  const overTabs=v=>!!tb&&inter(tb,v);
+  const fitB=fits(below),fitA=fits(above);
+  let best=null;
+  if(fitB&&!hits(below)&&!overTabs(below))best=below;                            /* כמו קודם: מתחת לכפתור */
+  else if(fitA&&!hits(above)&&!overTabs(above))best=above;                       /* כמו קודם: מעליו */
+  if(best==null){                                                                /* אין מקום ליד הכפתור בלי לכסות לשוניות – מקום פנוי אחר */
+    let bn=Infinity;for(let v=innerHeight-8-h;v>=8;v-=8){if(!fits(v)||overTabs(v))continue;const n=overlap(v);if(n<bn){bn=n;best=v;if(!n)break}}
+    if(bn===Infinity)best=null}
+  if(best==null&&fitB&&!hits(below))best=below;                                   /* כמו קודם, אם אין שום מקום פנוי */
+  else if(best==null&&fitA&&!hits(above))best=above;
+  if(best==null)return false;
+  const y=best,up=y<r[1];
   if(up)T.classList.add('up');
   const oy=a.fixed?0:scrollY;T.style.left=x+'px';T.style.top=(y+oy)+'px';T.style.setProperty('--ax',Math.round(Math.min(w-20,Math.max(8,(r[0]+r[2])/2-x-6)))+'px');return true}
 document.getElementById('toast-undo').addEventListener('click',undo);

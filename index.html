@@ -973,7 +973,10 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* IMP-270 (BOX-45, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא, כדי שהכותרת לא תישבר לשלוש שורות. הוצע בידי Lovable (LOV-001, Issue #17); בחירת היזם 02/12: "כרטיסים + עוד סבב" */
 @media (max-width:680px){.bcards{grid-template-columns:1fr}}
 /* IMP-272 (TAB-12, Issue #4): שורת הלשוניות במסך צר (עד 1100) – דהייה הדרגתית בקצה השמאלי, שמראה שיש עוד לשוניות; ריפוד בקצה, כדי שבגלילה עד הסוף הלשונית האחרונה תהיה מחוץ לדהייה. במחשב רחב – בלי שינוי. הוצע בידי Lovable (LOV-002, Issue #17), בלי תוספת הקוד שהציע; היזם 02/12: "מקבל המלצה" */
-@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
+/* 292ב חלק 2 (#97): אייקון לבן בריבוע מעוגל בצבע הלשונית, לפני השם */
+.tab .tico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tab .tico svg{width:16px;height:16px;display:block}
+@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:13px;height:13px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */
@@ -1812,15 +1815,31 @@ function placeNear(T){
   const w=T.offsetWidth,h=T.offsetHeight;let x=r[2]-w;x=Math.max(8,Math.min(x,innerWidth-8-w));
   /* מתחת לכפתור, אחרת מעליו; אם שניהם מכסים – בתחתית המסך */
   const ar=a.el.isConnected?a.el.getBoundingClientRect():null,ctl=toastCtl(T).filter(q=>!ar||q.left!==ar.left||q.top!==ar.top);
-  const hits=y=>ctl.some(q=>q.left<x+w&&q.right>x&&q.top<y+h&&q.bottom>y);
-  const below=r[3]+10,above=r[1]-10-h,fitB=below+h<=innerHeight-8,fitA=above>=8;
-  let y=null,up=false;
-  /* 292ב חלק 2 (#97): לחיצה על לשונית – ההודעה יורדת מתחת לשורת הלשוניות ולא מכסה אותן */
-  if(a.el.isConnected&&a.el.closest&&a.el.closest('#tabs')){
-    const n=document.getElementById('tabs'),q=n&&n.getBoundingClientRect();
-    if(q&&q.height){const u=q.bottom+10;if(u+h<=innerHeight-8&&!hits(u))y=u}}
-  if(y==null&&fitB&&!hits(below))y=below;else if(y==null&&fitA&&!hits(above)){y=above;up=true}
-  if(y==null)return false;
+  /* 292ב חלק 2 (#97): ההודעה לא מכסה את הלשוניות למעלה ולא את כפתור "בטל" שבתוכה.
+     מיקום פנוי: קודם מתחת לכפתור, אחר כך מעליו, ואם אין – המקום הפנוי הקרוב לתחתית המסך.
+     בין שווים, הסדר נשמר (מתחת לפני מעל). אין שום מקום פנוי – כמו קודם */
+  /* הלשוניות נחשבות מכשול רק כשהן גלויות: חלון משימה, יומן או חלון קוד מכסים אותן, ואז אין מה להגן עליהן */
+  const nb=document.getElementById('tabs'),tq=nb&&nb.getBoundingClientRect();
+  const cov=document.documentElement.classList.contains('twin-on')||[...document.querySelectorAll('.logwin,.fview')].some(e=>e.offsetParent!==null);
+  const tb=cov?null:(tq&&tq.height?tq:null);
+  const ctlAll=[...document.querySelectorAll('button,input,textarea,select,a[href]')].filter(e=>!T.contains(e)&&e.offsetParent!==null&&!e.disabled).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
+  const inter=(q,y)=>q.left<x+w&&q.right>x&&q.top<y+h&&q.bottom>y;
+  const overlap=y=>ctlAll.filter(q=>inter(q,y)).length+(tb&&inter(tb,y)?999:0);
+  const hits=y=>ctl.some(q=>inter(q,y));
+  const below=r[3]+10,above=r[1]-10-h;
+  const fits=v=>v>=8&&v+h<=innerHeight-8;
+  const overTabs=v=>!!tb&&inter(tb,v);
+  const fitB=fits(below),fitA=fits(above);
+  let best=null;
+  if(fitB&&!hits(below)&&!overTabs(below))best=below;                            /* כמו קודם: מתחת לכפתור */
+  else if(fitA&&!hits(above)&&!overTabs(above))best=above;                       /* כמו קודם: מעליו */
+  if(best==null){                                                                /* אין מקום ליד הכפתור בלי לכסות לשוניות – מקום פנוי אחר */
+    let bn=Infinity;for(let v=innerHeight-8-h;v>=8;v-=8){if(!fits(v)||overTabs(v))continue;const n=overlap(v);if(n<bn){bn=n;best=v;if(!n)break}}
+    if(bn===Infinity)best=null}
+  if(best==null&&fitB&&!hits(below))best=below;                                   /* כמו קודם, אם אין שום מקום פנוי */
+  else if(best==null&&fitA&&!hits(above))best=above;
+  if(best==null)return false;
+  const y=best,up=y<r[1];
   if(up)T.classList.add('up');
   const oy=a.fixed?0:scrollY;T.style.left=x+'px';T.style.top=(y+oy)+'px';T.style.setProperty('--ax',Math.round(Math.min(w-20,Math.max(8,(r[0]+r[2])/2-x-6)))+'px');return true}
 document.getElementById('toast-undo').addEventListener('click',undo);
