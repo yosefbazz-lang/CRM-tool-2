@@ -102,8 +102,9 @@ document.addEventListener('click',ev=>{const e=ev.target&&ev.target.closest?ev.t
   lastAct={el:e,r:[r.left,r.top+oy,r.right,r.bottom+oy],fixed:fx,t:Date.now()}},true);
 document.addEventListener('change',()=>{if(lastAct)lastAct.t=Date.now()},true);
 /* IMP-356: ההודעה לא מכסה כפתורי שמירה וביטול של חלון או טופס, ולא את השדה שמקלידים בו – גם ליד הכפתור וגם בתחתית המסך
-   (בטלפון פס "שמור" של חלון העריכה נצמד לתחתית). נבדק שוב אחרי שחלון שנפתח מצטייר */
-const toastCtl=T=>[...document.querySelectorAll('.ebar button,.btn.primary,.btn.ghost,.logwin button,.cform button,input:focus,textarea:focus,select:focus')].filter(e=>!T.contains(e)&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
+   (בטלפון פס "שמור" של חלון העריכה נצמד לתחתית). נבדק שוב אחרי שחלון שנפתח מצטייר
+   292ב חלק 2 (#97): גם הלשוניות למעלה ברשימה – ההודעה לא מכסה אותן. אין מקום לידה בלי לכסות לשונית – היא יורדת לתחתית */
+const toastCtl=T=>[...document.querySelectorAll('#tabs button,.ebar button,.btn.primary,.btn.ghost,.logwin button,.cform button,input:focus,textarea:focus,select:focus')].filter(e=>!T.contains(e)&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
 const toastCovers=T=>{const b=T.firstElementChild&&T.firstElementChild.getBoundingClientRect();return !!b&&toastCtl(T).some(q=>q.left<b.right&&q.right>b.left&&q.top<b.bottom&&q.bottom>b.top)}; /* חלון שנפתח אחרי ההודעה – ההודעה זזה */
 function placeToast(){const T=document.getElementById('toast');T.classList.remove('near','up');T.style.cssText='';
   if(placeNear(T)) return;
