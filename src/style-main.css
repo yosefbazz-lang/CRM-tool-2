@@ -862,8 +862,20 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 #brief .btile .tn{font-size:28px;font-weight:800;line-height:1;color:var(--ink)}
 #brief .btile .tl{font-size:14px;color:#4b5563}
 #brief .btile.red .ti{background:#f6e3c4}#brief .btile.org .ti{background:#e3efe6}#brief .btile.gry .ti{background:#eef0f3}
-#brief .btile.zero{opacity:.55}
-@media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:22px}#brief .btile .tl{font-size:12px}}
+/* 292ב חלק 1 (#96, "כיוון ב" שהתקבל 7960083689): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון,
+   סגול לבלי תאריך. טקסט לבן (ניגוד 4.5 לפחות על שלושת הצבעים), המספר גדול, והאייקון בעיגול לבן. */
+#brief .btile.red{background:#C62828;border-color:#C62828}
+#brief .btile.org{background:#B4500A;border-color:#B4500A}
+#brief .btile.gry{background:#6B46C1;border-color:#6B46C1}
+#brief .btile.red .tn,#brief .btile.org .tn,#brief .btile.gry .tn{font-size:32px;color:#fff}
+#brief .btile.red .tl,#brief .btile.org .tl,#brief .btile.gry .tl{color:#fff}
+#brief .btile.red .ti,#brief .btile.org .ti,#brief .btile.gry .ti{background:#fff}
+/* ריבוע שהמספר בו 0 חוזר לרקע הרגיל של כרטיס, בלי צבע (הכרעת המעצב 7992877994) */
+#brief .btile.zero{background:var(--surface);border-color:var(--line);opacity:1}
+#brief .btile.zero .tn{font-size:32px;color:var(--ink)}
+#brief .btile.zero .tl{color:#4b5563}
+#brief .btile.zero.red .ti{background:#f6e3c4}#brief .btile.zero.org .ti{background:#e3efe6}#brief .btile.zero.gry .ti{background:#eef0f3}
+@media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:24px}#brief .btile.red .tn,#brief .btile.org .tn,#brief .btile.gry .tn,#brief .btile.zero .tn{font-size:24px}#brief .btile .tl{font-size:12px}}
 
 /* IMP-311 (HDR-66): קו הזהב – המשתנה --tabline (ב-:root); צבעי הריבועים – בכללים של IMP-310 (אוחד ב-IMP-313) */
 
