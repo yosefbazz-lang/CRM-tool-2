@@ -41,6 +41,16 @@ def decide(root, base, head):
     return 0, 'index.html השתנה בלי שינוי במקור והוא פלט מדויק של הבנייה ✓'
 
 
+def fast_path_guard(root):
+    """המסלול המהיר (tests/fast_path.py) לא רשאי להתיר שינוי מקור או את הקובץ הבנוי.
+    אם הרשימה תורחב שם, השער הזה היה מדולג – ולכן הבדיקה העצמית נכשלת מיד."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('fast_path', os.path.join(root, 'tests', 'fast_path.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return [x for x in ('src/js/12-fixmode.js', 'tools/build.py', 'index.html') if m.allowed(x)]
+
+
 def _git(root, *a):
     subprocess.run(['git', *a], cwd=root, check=True, capture_output=True)
 
@@ -109,6 +119,13 @@ def selftest():
         ok = old_code == 0 and new_code == 1
         cases.append(ok)
         print(('✓' if ok else '✗'), '6. מקרה #102: הלוגיקה הישנה מתירה (%d), החדשה חוסמת (%d)' % (old_code, new_code), '|', why)
+
+        # הכרעה 3 (25/12): המסלול המהיר לא מתיר src/, tools/build.py או index.html. אם יורחב – כאן אדום.
+        loose = fast_path_guard(ROOT)
+        ok = not loose
+        cases.append(ok)
+        print(('✓' if ok else '✗'), '7. המסלול המהיר לא מתיר שינוי מקור או את הקובץ הבנוי'
+              + ('' if ok else ' – מתיר: ' + ', '.join(loose)))
 
         print('הבדיקה העצמית:', 'עברה' if all(cases) else 'נכשלה')
         return 0 if all(cases) else 1
