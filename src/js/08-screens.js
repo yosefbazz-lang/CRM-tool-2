@@ -210,7 +210,7 @@ function renderMain(){
   const counts={home:open().filter(t=>t.status!=='inbox'&&((t.deadline&&t.deadline<=addDays(7))||(t.due&&t.due<=today()))).length,today:todayItems().length,inbox:inbox().length,all:open().length,done:tasks.filter(t=>t.status==='done').length,contacts:contacts.length};
   for(const t of TABS){
     tabsEl.append(el('button',{class:'tab',role:'tab',id:'tab-'+t.id,'aria-selected':String(!query&&tab===t.id),onclick:()=>{tab=t.id;personFilter=null;searchFilter=null;openId=null;peekId=null;editContact=null;cDrawer=false;query='';document.getElementById('search').value='';try{localStorage.setItem('tab',tab)}catch(e){}render()}},
-      t.label,el('span',{class:'count'+((t.id==='inbox'&&counts.inbox)||(t.id==='today'&&counts.today)?' hot':'')},String(counts[t.id]))));
+      tabIco(t),t.label,el('span',{class:'count'+((t.id==='inbox'&&counts.inbox)||(t.id==='today'&&counts.today)?' hot':'')},String(counts[t.id]))));
   }
   const v=document.getElementById('view'); v.replaceChildren();
   v.hidden=loaded&&tab==='home'&&!query.trim(); if(v.hidden) return; /* IMP-231 */

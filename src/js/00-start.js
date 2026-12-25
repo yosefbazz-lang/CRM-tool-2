@@ -1,13 +1,27 @@
 
 (function(){
 const TABS=[
-  {id:'home',label:'🏠 מה מחכה לך'}, /* IMP-231 (TAB-11): המסך הראשון כלשונית ראשונה (בחירת היזם 24/11: "א – לשונית נפרדת") */
-  {id:'today',label:'להיום'},
-  {id:'inbox',label:'למיון'},
-  {id:'all',label:'כל הפתוחות'},
-  {id:'done',label:'הסתיימו'},
-  {id:'contacts',label:'אנשי קשר'}
+  {id:'home',label:'מה מחכה לך',ic:'home',c:'#1F7A55'}, /* IMP-231 (TAB-11): המסך הראשון כלשונית ראשונה (בחירת היזם 24/11: "א – לשונית נפרדת") */
+  {id:'today',label:'להיום',ic:'today',c:'#F5B700',ink:'#1B2B3A'},
+  {id:'inbox',label:'למיון',ic:'inbox',c:'#6B46C1'},
+  {id:'all',label:'כל הפתוחות',ic:'all',c:'#1D4ED8'},
+  {id:'done',label:'הסתיימו',ic:'done',c:'#4B5563'},
+  {id:'contacts',label:'אנשי קשר',ic:'people',c:'#0F766E'}
 ];
+/* 292ב חלק 2 (#97, "כיוון ב" 7960083689): אייקון לבן בריבוע מעוגל בצבע הלשונית, לפני השם. הסמל 🏠 ירד. */
+const TICO={home:'M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  today:'M7 2v3M17 2v3M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+  inbox:'M4 13h4l1.5 2.5h5L16 13h4M4 13 6.5 5h11L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
+  all:'M4 6h16M4 12h16M4 18h16', done:'M4 12.5 9.5 18 20 6.5',
+  people:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21a7.5 7.5 0 0 1 15 0'};
+function tabIco(t){
+  const NS='http://www.w3.org/2000/svg', s=document.createElementNS(NS,'svg');
+  s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true');
+  const p=document.createElementNS(NS,'path'); p.setAttribute('d',TICO[t.ic]||'');
+  p.setAttribute('fill','none'); p.setAttribute('stroke',t.ink||'#fff'); p.setAttribute('stroke-width','2');
+  p.setAttribute('stroke-linecap','round'); p.setAttribute('stroke-linejoin','round'); s.append(p);
+  const w=el('span',{class:'tico','aria-hidden':'true'}); w.style.background=t.c; w.append(s); return w;
+}
 /* S-180: כשהכלי שם את הסמן בשדה שיש בו טקסט – הסמן בסוף הטקסט (בעברית: משמאל), ולא בתחילתו */
 for(const P of [HTMLInputElement.prototype,HTMLTextAreaElement.prototype]){const _f=P.focus;P.focus=function(o){_f.call(this,o);try{if(this.value&&this.selectionStart===0&&this.selectionEnd===0&&(this.tagName==='TEXTAREA'||/^(text|search|url|email|tel)$/.test(this.type))){const n=this.value.length;this.setSelectionRange(n,n)}}catch(_){}}}
 let cEditForm={}; /* S-174 */ const cActsOpen=new Set(), cTasksOpen=new Set(); /* S-178 */ let tasks=[], contacts=[]; let db=null; let tab='home'; let openId=null; let personOpen=null; let editContact=null;
