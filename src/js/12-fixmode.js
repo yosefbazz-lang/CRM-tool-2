@@ -26,7 +26,8 @@
  /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
  for(const ev of ['focusin','focusout']) cmd.addEventListener(ev,()=>setTimeout(setH,0));
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{if(cmd.classList.contains('floating')) measure(); chk();setH()});chk();setH()})();
-const APP_VERSION=290;
+const APP_VERSION=291;
+const APP_SEMVER='0.30.0'; /* D-047 (היזם 23/12): המספר החדש MAJOR.MINOR.PATCH. בכל שחרור משנים אותו יחד עם APP_VERSION: MINOR ביכולת חדשה, PATCH בתיקון */
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
  /* ו2 (בקשת היזם 22/12): מסך "יומן שיפורים" הוסר מהכלי. היומן נשאר בקוד (implog-src, src/implog.md) ובמאגר.
@@ -143,6 +144,44 @@ const APP_VERSION=290;
   }
   fbRec=rec; if(!busy()) render();
  }
+ /* ח5 (PR 42 במאגר הקודם; בקשת היזם 15/12 "לבנות עכשיו"): "🗜 הקטן ושלח לדרייב" – לתמונה מצורפת שהגיבוי סימן big.
+    התמונה מוקטנת בדפדפן לעותק JPEG עד FB_MAX ונשלחת לתיקיית הקבצים. הקובץ שבמשימה לא משתנה; ב-meta/filebackup נרשם ok, shrunk והגודל המקורי */
+ window.shrinkToDrive=async function(f,num){
+  const raw=f.name||'קובץ', nm='\u2068'+raw+'\u2069'; /* בדיקת השימושיות: בהודעות השם בבידוד כיוון, כדי שהסיומת והגודל לא יתחלפו במקום. בשם הקובץ בדרייב – השם בלי תווים נסתרים (סבב 2) */
+  let m=null; try{m=await window.claude?.use?.('mcp')}catch(_){} if(!m){toast('החיבור לדרייב לא זמין כאן. אפשר להעלות את "'+nm+'" לדרייב ידנית.');return false}
+  toast('מקטין את "'+nm+'"…');
+  let img=null; try{img=await createImageBitmap(await blobOf(f))}catch(_){toast('לא הצלחתי לפתוח את "'+nm+'" כתמונה. אפשר להעלות אותו לדרייב ידנית.');return false}
+  const side=Math.max(img.width,img.height)||1; let lim=Math.min(side,3000), q=0.85, out=null;
+  for(let i=0;i<10;i++){
+   const k=lim/side, c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k));
+   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
+   out=await new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+   if(out&&out.size<=FB_MAX) break;
+   if(q>0.6) q=Math.round((q-0.1)*100)/100; else lim=Math.round(lim*0.8);
+  }
+  if(img.close) img.close();
+  if(!out||out.size>FB_MAX){toast('לא הצלחתי להקטין את "'+nm+'" מתחת ל-3 מגה. אפשר להעלות אותו לדרייב ידנית.');return false}
+  const b64=await new Promise((ok,no)=>{const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=no; r.readAsDataURL(out)});
+  /* בדיקת שמירת הנתונים (#14 7959951571): אותה נעילה כמו הגיבוי האוטומטי (fileBackup), לפני השליחה לדרייב ולפני הקריאה והכתיבה של meta/filebackup.
+     כך גיבוי שרץ באותו זמן לא כותב מעל הרישום של העותק המוקטן, ולא נוצר עותק כפול בדרייב */
+  const ref=Store.doc('meta','filebackup');
+  if(typeof ref.acquire==='function'){let got=false;
+   for(let i=0;i<3&&!got;i++){try{const r=await ref.acquire({holder:FB_HOLDER,ttlMs:120000}); got=!!(r&&r.acquired)}catch(_){} if(!got) await new Promise(ok=>setTimeout(ok,2000))}
+   if(!got){toast('הגיבוי האוטומטי של הקבצים רץ עכשיו. נסה שוב בעוד שתי דקות.');return false}}
+  const title='#'+(num||'')+' – '+raw.replace(/\.[^.]+$/,'')+' (מוקטן).jpg';
+  let res; try{res=await m.callTool('Google Drive','create_file',{title,base64Content:b64,contentMimeType:'image/jpeg',disableConversionToGoogleType:true,parentId:FILES_FOLDER},{cache:false})}
+  catch(e){toast('השליחה לדרייב לא הצליחה ('+String((e&&(e.code||e.message))||e).slice(0,60)+'). נסה שוב מאוחר יותר.');return false}
+  let rec={};
+  try{const d=Store.data(await ref.get()); rec=(d&&d.files)||{}}catch(_){rec={...fbRec}}
+  rec[f.id]={...(rec[f.id]||{}),num:num||null,name:f.name||null,orig:f.size||null,size:out.size,st:'ok',shrunk:true,drive:driveIdOf(res),at:new Date().toISOString()};
+  /* ביקורת GPT (#14 7960289622): כשל בשמירת הרישום לא מדווח כהצלחה. העותק כבר בדרייב, ולכן בזיכרון הקובץ מסומן כמגובה (כדי שלא יישלח שוב עכשיו), וההודעה אומרת מה לא נשמר */
+  let saved=true; try{await Store.set('meta','filebackup',{files:rec,last:new Date().toISOString()})}catch(_){saved=false}
+  fbRec=rec; if(!busy()) render();
+  /* שורת הגיבוי במסך הראשון מתעדכנת מיד, גם כשחלון המשימה פתוח */
+  {const lb=document.getElementById('last-backup'); if(lb) lb.textContent=bkLabel()+(bkLabel()?bigNote():'');}
+  if(!saved){toast('עותק מוקטן של "'+nm+'" נשלח לדרייב, אבל הרישום שלו בכלי לא נשמר. אין צורך לשלוח שוב. אם אחרי רענון כתוב שוב "לא בגיבוי", העותק כבר בתיקיית הקבצים בדרייב.'); return true}
+  toast('עותק מוקטן ('+'\u2068'+fileSz(out.size)+'\u2069'+') של "'+nm+'" נשמר בדרייב. הקובץ במשימה לא השתנה.'); return true;
+ };
  (function bkTick(){ if(db&&loaded&&bkKnown){autoBackup(); setTimeout(bkTick,6e5)} else setTimeout(bkTick,1000) })();
  (async()=>{ let d=null; try{d=await window.claude?.use?.('db')}catch(_){} if(!d) return;
   Store.watch('meta',snap=>{const x=snap.docs.find(v=>v.id==='backup'), v=(x&&x.data())||{}; lastBackup=v.last||lastBackup||null;
@@ -227,8 +266,8 @@ const CID_ALIAS={"CNT-14": "BOX-18", "EDT-10": "BOX-19", "EDT-11": "BOX-20", "ED
 /* S-80 (RMG+I-004.6 v5): לכל רכיב שהשתנה – מסגרת מקווקוות ותג עם מזהה השיפור. מגרסה 44, CHANGED[גרסה] הוא מפה: מזהה רכיב → מזהה שיפור */
 // מזהי רכיבים בשלוש אותיות מגרסה 39 (RMG+I-004 v3, .4; S-71). הצורות הישנות נשארות שם נוסף (I-029.17); מגרסה 40 לא מוצגות בדף (S-73):
 const CID_OLD={HDR:['R','ר'],TAB:['L','ל'],TSK:['M','מ'],EDT:['E','ע'],CNT:['K','ק']};
-const CHANGED={290:{'HDR-23':'S-363','BOX-15':'S-363','BOX-27':'S-363','BOX-22':'S-363','TSK-65':'S-363','HDR-40':'S-363'}};
-const CHANGED_S={290:'S-363'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
+const CHANGED={291:{'BOX-63':'S-364','BOX-54':'S-364','TSK-63':'S-364','BOX-48':'S-364'}};
+const CHANGED_S={291:'S-364'};  // מזהה השיפור לכל גרסה (RMG+I-004.6)  // רכיבים שהשתנו בגרסה הזו – מסומנים פעם אחת
 const CIDS=[
  ['#view li.item.cardrow.tile','BOX-63','אריח משימה ברשימה (לחיצה פותחת חלון עם הכרטיס המלא)'],['#view li.item.cardrow.tile .tdue','TSK-61','המועד באריח המשימה'],['#view li.item.cardrow.tile .ccat','TSK-62','שורת הסוג והמספר באריח המשימה'],['#view li.item.cardrow.tile .bnext','TSK-63','"הצעד הבא" באריח המשימה'],['#view li.item.cardrow.tile .blastl','TSK-64','העדכון האחרון באריח המשימה'],['#view li.item.cardrow.tile .tvs','TSK-65','שורת "מול מי" באריח'],['#view .twin.tpeek .twin-box','WIN-15','חלון הכרטיס המלא של אריח (לשוניות ופעולות, בלי עריכה)'],
  ['.bdone','BOX-56','כפתור "✓ בוצע" / "✓ השלב בוצע" על הכרטיס'],
@@ -391,7 +430,7 @@ document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixT
 /* ו1 (T130; היזם 22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה, ממילא הכל נמצא במאגר"):
    סימון השינויים הוסר – התיבה "בגרסה N השתנו", "כבה סימון", המסגרות והתגיות. CHANGED ו-CHANGED_S נשארים כרישום (T67), ולא מוצגים.
    מספר הגרסה מוצג בצניעות בתפריט "⚙️ עוד" (HDR-73), כדי שאפשר יהיה לדעת איזו גרסה רצה */
-{const v=document.getElementById('more-ver'); if(v) v.textContent='גרסה '+APP_VERSION;}
+{const v=document.getElementById('more-ver'); if(v) v.textContent='גרסה '+APP_SEMVER+' ('+APP_VERSION+')';} /* D-047: המספר הישן נשאר כשם נוסף */
 tagCids();
 
 })();

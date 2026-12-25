@@ -21,6 +21,11 @@ async def peek(pg,tid=None,nth=0):
     # IMP-340: משימה ברשימה היא אריח; לחיצה עליו פותחת חלון עם הכרטיס המלא (הלשוניות). שם עובדים עם הלשוניות
     await pg.evaluate("([t,n])=>{const L=[...document.querySelectorAll('#view section.group li.item.cardrow.tile')];const li=t?document.getElementById('task-'+t):L[n];li.querySelector('.ccat').click()}",[tid,nth]); await pg.wait_for_timeout(300)
 C='#view .twin li.item.cardrow'
+async def edit(pg,sel,nth=0):
+    # 291: באריח אין "פתיחה ←". לחיצה על האריח פותחת את חלון המשימה, ושם "פתיחה ←" פותח את העריכה
+    li=pg.locator(sel).nth(nth)  # locator, כי יש בדיקות עם :has-text
+    await li.evaluate("li=>li.querySelector('.ccat').click()"); await pg.wait_for_timeout(300)
+    await pg.evaluate("()=>document.querySelector('#view .twin .bopen').click()")
 async def ftile(pg,cls):
     # IMP-340: מספר האריח שבכרטיס שלו (בחלון) הלשונית cls מציינת לפחות פריט אחד ("· 1" ומעלה); -1 אם אין
     return await pg.evaluate("""async(cls)=>{const L=()=>[...document.querySelectorAll('#view section.group li.item.cardrow.tile')];const w=ms=>new Promise(r=>setTimeout(r,ms));const n=L().length;
@@ -142,21 +147,21 @@ async def main(path):
             ok= good and n2==n1-1 and n3==n1 and n4==n1+1
         res['T20 קבצים: העלאה, Word נדחה, פח ו"בטל", קובץ ממשימה אחרת']= ok and not e7
         pg8,e8=await page(b,H); await tab(pg8,'כל הפתוחות'); r={}
-        await pg8.locator('#task-t1 .bopen').click(); await pg8.wait_for_timeout(400)
+        await edit(pg8,'#task-t1',0); await pg8.wait_for_timeout(400)
         r['x']=await pg8.locator('#view .twin .tw-x').count()==1
         r['red']=await pg8.evaluate("()=>getComputedStyle(document.querySelector('#view .twin .tw-x')).backgroundColor")=='rgb(198, 40, 40)'
         r['inside']=await pg8.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x').getBoundingClientRect(),c=document.querySelector('#view .twin-box').getBoundingClientRect();return x.left>=c.left&&x.top>=c.top&&x.right<=c.right}")
         r['noover']=await pg8.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x').getBoundingClientRect();return ![...document.querySelectorAll('#view .twin-box button:not(.xclose):not(.twin-b)')].some(b=>{const q=b.getBoundingClientRect();return q.width&&!(q.right<x.left||q.left>x.right||q.bottom<x.top||q.top>x.bottom)})}")
         await pg8.locator('#view .twin .tw-x').click(); await pg8.wait_for_timeout(300)
         r['close_clean']=await pg8.locator('#task-t1.editing').count()==0 and await pg8.locator('.xask').count()==0
-        await pg8.locator('#task-t1 .bopen').click(); await pg8.wait_for_timeout(400)
+        await edit(pg8,'#task-t1',0); await pg8.wait_for_timeout(400)
         await pg8.fill('#edit-text','שם חדש לבדיקה'); await pg8.locator('#view .twin .tw-x').click(); await pg8.wait_for_timeout(200)
         r['ask']=await pg8.locator('#task-t1 .xask').count()==1
         await pg8.locator('.xask .xa-back').click(); await pg8.wait_for_timeout(200)
         r['back']=await pg8.locator('#task-t1.editing').count()==1 and await pg8.input_value('#edit-text')=='שם חדש לבדיקה'
         await pg8.locator('#view .twin .tw-x').click(); await pg8.wait_for_timeout(200); await pg8.locator('.xask .xa-drop').click(); await pg8.wait_for_timeout(300)
         r['drop']=await pg8.locator('#task-t1.editing').count()==0 and 'להזמין תיקון מזגן' in await pg8.locator('#task-t1 .thead').first.inner_text()
-        await pg8.locator('#task-t1 .bopen').click(); await pg8.wait_for_timeout(400)
+        await edit(pg8,'#task-t1',0); await pg8.wait_for_timeout(400)
         await pg8.fill('#edit-text','שם חדש לבדיקה'); await pg8.locator('#view .twin .tw-x').click(); await pg8.wait_for_timeout(200); await pg8.locator('.xask .xa-save').click(); await pg8.wait_for_timeout(300)
         r['save']=await pg8.locator('#task-t1.editing').count()==0 and 'שם חדש לבדיקה' in await pg8.locator('#task-t1 .thead').first.inner_text()
         await peek(pg8,'t2')
@@ -237,7 +242,7 @@ async def main(path):
         r28={}
         for w in (400,1400):
             pe,ee=await page(b,H,w=w); await tab(pe,'כל הפתוחות')
-            await pe.locator('#task-t0 .bopen').click(); await pe.wait_for_timeout(600)
+            await edit(pe,'#task-t0',0); await pe.wait_for_timeout(600)
             E='#view li.item.editing'
             s=await pe.evaluate("""(E)=>{const B=[...document.querySelectorAll(E+' .efold>.foldbtn')];const L=[...document.querySelectorAll(E+' .editor label')].some(l=>l.textContent.startsWith('קישורים'));return [B.length,new Set(B.map(x=>Math.round(x.getBoundingClientRect().width)+'x'+Math.round(x.getBoundingClientRect().height))).size,B.every(x=>x.getAttribute('aria-expanded')==='false'),L,!!document.querySelector(E+' .editor .linkblock')]}""",E)
             r28[f'five_{w}']=s[0]==5 and s[1]==1 and s[2] and not s[3] and not s[4]
@@ -268,7 +273,7 @@ async def main(path):
         if bad: print('T28 נכשל:',bad)
         res['T28 משימה פתוחה: חמשת הכפתורים כמו בכרטיס, נפתחים צמוד, שומרים ב"שמור", וקובץ לא מוחק שינויים']= not bad
         pn,en=await page(b,H); await tab(pn,'כל הפתוחות')
-        await pn.locator('#task-t0 .bopen').click(); await pn.wait_for_timeout(500)
+        await edit(pn,'#task-t0',0); await pn.wait_for_timeout(500)
         await pn.locator('.editor .nt-toggle button:has-text("טקסט")').click(); await pn.wait_for_timeout(150)
         await pn.fill('#edit-notes','01.11.2026 – א\n15.11.2026 – ב\n05.11.2026 – ג')
         await pn.locator('.editor .nt-toggle button:has-text("טבלה")').click(); await pn.wait_for_timeout(150)
@@ -279,7 +284,7 @@ async def main(path):
         if not ok29: print('T29',d1,d2)
         res['T29 טבלת העדכונים ממוינת לפי התאריך, גם אחרי שינוי תאריך, בשני הכיוונים']= ok29
         pd,ed2=await page(b,H); await tab(pd,'כל הפתוחות')
-        await pd.locator('#task-t0 .bopen').click(); await pd.wait_for_timeout(500)
+        await edit(pd,'#task-t0',0); await pd.wait_for_timeout(500)
         await pd.locator('.editor .nt-toggle button:has-text("טקסט")').click(); await pd.wait_for_timeout(150)
         await pd.fill('#edit-notes','15.11.2026 – א\n05.11.2026 – ב')
         await pd.locator('.editor .nt-toggle button:has-text("טבלה")').click(); await pd.wait_for_timeout(150)
@@ -349,11 +354,12 @@ async def main(path):
             pw,ew=await page(b,H,w=w); await tab(pw,'כל הפתוחות')
             await pw.evaluate("scrollTo(0,500)"); await pw.wait_for_timeout(200)
             n0=await pw.evaluate("document.querySelectorAll('#view section.group li.item.cardrow').length")
-            op=pw.locator('#view section.group li.item.cardrow .bopen').nth(2); await op.scroll_into_view_if_needed(); await pw.wait_for_timeout(200)
+            op=pw.locator('#view section.group li.item.cardrow .ccat').nth(2); await op.scroll_into_view_if_needed(); await pw.wait_for_timeout(200)
             y0=await pw.evaluate('scrollY'); b0=await op.bounding_box()
-            await op.click(); await pw.wait_for_timeout(400)
+            await op.evaluate('e=>e.click()'); await pw.wait_for_timeout(300); await pw.evaluate("()=>document.querySelector('#view .twin .bopen').click()"); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←" (לחיצה כמו של משתמש, בלי הגלילה האוטומטית של Playwright)
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin .twin-box li.item.editing'),y:scrollY,n:document.querySelectorAll('#view section.group li.item.cardrow').length,ph:document.querySelectorAll('#view section.group li.twin-ph').length,ids:document.querySelectorAll('[id^=task-]').length===new Set([...document.querySelectorAll('[id^=task-]')].map(e=>e.id)).size})")
             r32[f'open_{w}']=g['win'] and g['y']==y0 and g['n']==n0 and g['ph']==1 and g['ids'] and await pw.evaluate(TOP,'.twin-box')
+            if not r32[f'open_{w}']: print('T32o',w,y0,g)
             b1=await op.bounding_box(); r32[f'still_{w}']=abs(b1['y']-b0['y'])<1
             x=pw.locator('.twin li.editing .nt-del').first; await x.scroll_into_view_if_needed(); await x.click(); await pw.wait_for_timeout(300)
             r32[f'toast_{w}']=await pw.evaluate(TOP,'#toast:not([hidden])') and await pw.evaluate('scrollY')==y0
@@ -361,7 +367,7 @@ async def main(path):
             if await pw.locator('.xask .xa-drop').count(): await pw.locator('.xask .xa-drop').first.click(); await pw.wait_for_timeout(300)
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin'),y:scrollY,lock:document.documentElement.classList.contains('twin-on')})")
             r32[f'esc_{w}']=(not g['win']) and (not g['lock']) and g['y']==y0
-            await op.click(); await pw.wait_for_timeout(400)
+            await op.evaluate('e=>e.click()'); await pw.wait_for_timeout(300); await pw.evaluate("()=>document.querySelector('#view .twin .bopen').click()"); await pw.wait_for_timeout(400)  # 291: האריח פותח חלון, ושם "פתיחה ←" (לחיצה כמו של משתמש, בלי הגלילה האוטומטית של Playwright)
             await pw.fill('.twin #edit-text','בדיקה T32'); await pw.locator('.twin .ebar .btn.primary').click(); await pw.wait_for_timeout(400)
             g=await pw.evaluate("()=>({win:!!document.querySelector('#view .twin'),y:scrollY,w:JSON.stringify(window.__w||[])})")
             r32[f'save_{w}']=(not g['win']) and abs(g['y']-y0)<=30 and 'בדיקה T32' in g['w']  # הכרטיס שנשמר יכול להתקצר (שם קצר יותר) – הדפדפן מיישר עד כמה נקודות
@@ -376,7 +382,7 @@ async def main(path):
         b=await p.chromium.launch(ignore_default_args=['--hide-scrollbars']); r33={}
         pw,ew=await page(b,H,w=1400); await tab(pw,'כל הפתוחות'); await pw.evaluate("scrollTo(0,500)")
         q="()=>{const e=[...document.querySelectorAll('#view section.group li.item.cardrow')][3].getBoundingClientRect();return [e.left,e.top,e.width]}"
-        a=await pw.evaluate(q); await pw.locator('#view section.group li.item.cardrow .bopen').nth(2).click(); await pw.wait_for_timeout(400); c=await pw.evaluate(q)
+        a=await pw.evaluate(q); await edit(pw,'#view section.group li.item.cardrow',2); await pw.wait_for_timeout(400); c=await pw.evaluate(q)
         r33['nojump']=a==c
         r33['bar']=await pw.evaluate("()=>['.tw-min','.tw-max','.tw-x'].every(s=>document.querySelector('#view .twin-bar '+s))&&/#\\d/.test(document.querySelector('#view .twin-ttl').textContent)")
         bb=await pw.locator('#view .twin-ttl').bounding_box(); b0=await pw.locator('#view .twin-box').bounding_box()
@@ -409,7 +415,7 @@ async def main(path):
         b=await p.chromium.launch(); r34={}
         for w in (400,1400):
             pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            await pf.locator('#view section.group li.item.cardrow .bopen').nth(0).click(); await pf.wait_for_timeout(400)
+            await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
             await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150); await pf.locator('.twin .forpick .fdd-o:has-text("בשבילי")').click(); await pf.wait_for_timeout(300)
             r34[f'closed_{w}']=await pf.evaluate("()=>{const f=document.querySelector('.twin .forpick');return !!f&&f.querySelectorAll('button').length===1&&!f.querySelector('.fchip')&&f.querySelector('.fdd-btn').textContent.includes('בשבילי')}")
             await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150)
@@ -430,7 +436,7 @@ async def main(path):
     async with async_playwright() as p:
         b=await p.chromium.launch(); r35={}
         pf,ef=await page(b,H,w=1400); await tab(pf,'כל הפתוחות')
-        await pf.locator('#view section.group li.item.cardrow .bopen').nth(0).click(); await pf.wait_for_timeout(400)
+        await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
         await pf.fill('.twin #edit-text','שם שלא נשמר T35')
         await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150)
         r35['others']=await pf.evaluate("()=>{const h=[...document.querySelectorAll('.twin .forpick .fdd-h')].map(e=>e.textContent);return h.some(x=>x.includes('שאר אנשי הקשר'))&&[...document.querySelectorAll('.twin .forpick .fdd-o')].some(e=>e.textContent.includes('משה כהן'))}")
@@ -442,7 +448,7 @@ async def main(path):
         await pf.locator('.twin .ebar .btn.primary').click(); await pf.wait_for_timeout(400)
         r35['saved']=await pf.evaluate("()=>{const w=window.__w||[];return w.some(x=>x[1]==='contacts'&&x[2]==='c2'&&x[3]&&x[3].kind==='client')&&w.some(x=>x[1]==='tasks'&&JSON.stringify(x[3]).includes('c2'))}")
         # ✕ בשדה מנקה (היזם: "לא ניתן למחוק את המידע", משימה 19)
-        await pf.locator('#view section.group li.item.cardrow .bopen').nth(0).click(); await pf.wait_for_timeout(400)
+        await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
         await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150); await pf.evaluate("()=>{if(!document.querySelector('.twin .forpick .fdd-o.on:not(:first-child)')){const o=[...document.querySelectorAll('.twin .forpick .fdd-o')].find(e=>!e.textContent.includes('בשבילי'));o&&o.click()}}"); await pf.wait_for_timeout(200); await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
         await pf.click('.twin .forpick .fdd-x'); await pf.wait_for_timeout(200)
         r35['clear']=await pf.evaluate("()=>document.querySelector('.twin .forpick .fdd-btn').textContent.includes('בשבילי')&&!document.querySelector('.twin .forpick .fdd-x')")
@@ -457,7 +463,7 @@ async def main(path):
         for w in (1400,420):
             pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
             r[f'{w} עבור בלי מול']=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),c=li&&li.querySelector('.thead .txt'),v=li&&li.querySelector('.tvs');const s=c?c.textContent+(v?' · '+v.textContent.replace('🏢 ',''):''):'';return !!c&&/ · עבור /.test(s)&&!/מול /.test(s)}")  # ה2: באריח "מול/עבור" בשורה נפרדת (.tvs)
-            await pf.locator('#view li.item.cardrow .bopen').nth(0).click(); await pf.wait_for_timeout(400)
+            await edit(pf,'#view li.item.cardrow',0); await pf.wait_for_timeout(400)
             r[f'{w} השדה אחרי הנושא']=await pf.evaluate("()=>{const v=document.querySelector('.twin .vsrow'),f=document.querySelector('.twin .forpick');return !!v&&!!f&&(v.compareDocumentPosition(f)&4)>0&&v.querySelector('.fdd-v').textContent==='לא נבחר'}")
             await pf.click('.twin .vspick .fdd-btn'); await pf.wait_for_timeout(150)
             await pf.keyboard.type('גזבר'); await pf.wait_for_timeout(150)
@@ -473,7 +479,7 @@ async def main(path):
             await tab(pf,'מה מחכה לך')
             r[f'{w} במסך הראשון']=await pf.evaluate("()=>[...document.querySelectorAll('#brief .bttl')].some(c=>c.textContent.includes(' · מול גזברות העירייה'))")
             await tab(pf,'כל הפתוחות')
-            await pf.locator('#view li.item.cardrow:has-text("מול גזברות") .bopen').click(); await pf.wait_for_timeout(400)
+            await edit(pf,'#view li.item.cardrow:has-text("מול גזברות")',0); await pf.wait_for_timeout(400)
             await pf.click('.twin .vspick .fdd-x'); await pf.wait_for_timeout(150)
             r[f'{w} ✕ מנקה']=await pf.evaluate("()=>document.querySelector('.twin .vspick .fdd-v').textContent==='לא נבחר'&&!document.querySelector('.twin .vspick .fdd-x')")
             await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
@@ -488,8 +494,8 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         for w in (1400,420):
             pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            sel='#view li.item.cardrow:has-text("רואה חשבון") .bopen'
-            await pf.locator(sel).click(); await pf.wait_for_timeout(400)
+            sel='#view li.item.cardrow:has-text("רואה חשבון")'
+            await edit(pf,sel); await pf.wait_for_timeout(400)
             r[f'{w} שדה במקום טקסט']=await pf.evaluate("()=>!!document.querySelector('.twin .bre .brfor .fdd-btn')&&!document.querySelector('.twin .bre .br-for')")
             await pf.click('.twin .bre .brfor .fdd-btn'); await pf.wait_for_timeout(150); await pf.keyboard.type('משה'); await pf.wait_for_timeout(150)
             await pf.click('.twin .bre .brfor .fdd-o:has-text("משה כהן")'); await pf.wait_for_timeout(150)
@@ -500,7 +506,7 @@ async def main(path):
             await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
             r[f'{w} נשמר שם ומזהה']=await pf.evaluate("()=>(window.__w||[]).some(x=>x[1]==='tasks'&&(x[3].branches||[]).some(b=>b.for==='משה כהן'&&b.for_id==='c2'))")
             r[f'{w} סומן עבורו אני מטפל']=await pf.evaluate("()=>(window.__w||[]).some(x=>x[1]==='contacts'&&x[2]==='c2'&&x[3].kind==='client')")
-            await pf.locator(sel).click(); await pf.wait_for_timeout(400)
+            await edit(pf,sel); await pf.wait_for_timeout(400)
             r[f'{w} נטען שוב']=await pf.evaluate("()=>document.querySelector('.twin .brfor .fdd-v').textContent==='משה כהן'")
             await pf.click('.twin .bre .brfor .fdd-x'); await pf.wait_for_timeout(150)
             r[f'{w} ✕ מנקה']=await pf.evaluate("()=>document.querySelector('.twin .brfor .fdd-v').textContent==='בשבילי'&&!document.querySelector('.twin .brfor .fdd-x')")
@@ -519,8 +525,8 @@ async def main(path):
         d3=(datetime.date.today()+datetime.timedelta(days=3)).isoformat()
         for w in (1400,420):
             pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            sel='#view li.item.cardrow:has-text("ספק אינטרנט") .bopen'
-            await pf.locator(sel).click(); await pf.wait_for_timeout(400)
+            sel='#view li.item.cardrow:has-text("ספק אינטרנט")'
+            await edit(pf,sel); await pf.wait_for_timeout(400)
             r[f'{w} שדה ריק ובלי ✕']=await pf.evaluate("()=>{const i=document.querySelector('.twin .dlbox #edit-deadline'),x=document.querySelector('.twin .dlbox .dl-x');return !!i&&i.value===''&&!!x&&x.hidden&&!!i.closest('.two')&&(document.querySelector('.twin #edit-due').compareDocumentPosition(i)&4)>0}")
             await pf.fill('.twin #edit-deadline',d3); await pf.wait_for_timeout(100)
             r[f'{w} ✕ מופיע']=await pf.evaluate("()=>!document.querySelector('.twin .dlbox .dl-x').hidden")
@@ -531,7 +537,7 @@ async def main(path):
             await tab(pf,'מה מחכה לך')
             r[f'{w} במסך הראשון']=await pf.evaluate("()=>[...document.querySelectorAll('#brief .bgrp')].some(g=>g.querySelector('.bgh').textContent.startsWith('מועד אחרון')&&g.textContent.includes('ספק אינטרנט'))")
             await tab(pf,'כל הפתוחות')
-            await pf.locator(sel).click(); await pf.wait_for_timeout(400)
+            await edit(pf,sel); await pf.wait_for_timeout(400)
             r[f'{w} נטען שוב']=await pf.evaluate("(d)=>document.querySelector('.twin #edit-deadline').value===d",d3)
             await pf.click('.twin .dlbox .dl-x'); await pf.wait_for_timeout(100)
             r[f'{w} ✕ מוחק']=await pf.evaluate("()=>document.querySelector('.twin #edit-deadline').value===''&&document.querySelector('.twin .dlbox .dl-x').hidden")
@@ -578,7 +584,7 @@ async def main(path):
                 g=await pf.evaluate("(id)=>{const t=document.querySelector('#'+id+' .tstrip>.ttab[aria-selected=true]'),a=document.querySelector('#'+id+' .tarea');if(!t||!a)return null;return [a.getBoundingClientRect().top-t.getBoundingClientRect().bottom,getComputedStyle(t).borderTopColor,getComputedStyle(a).borderTopColor]}",ids[0])
                 r[f'{w} {c} הלשונית הפתוחה מחוברת לאזור התוכן, באותו צבע']=bool(g) and -4<=g[0]<=1 and g[1]==g[2]
             await pf.locator(f'#{ids[0]} .ttab.fn').click(); await pf.wait_for_timeout(300)
-            await pf.locator(f'#{ids[0]} .bopen').click(); await pf.wait_for_timeout(400)
+            await edit(pf,f'#{ids[0]}',0); await pf.wait_for_timeout(400)
             nx="()=>{const n=document.querySelector('.twin #edit-text');return n?Math.round(n.getBoundingClientRect().top):null}"
             a=await pf.evaluate(nx)
             await pf.locator('.twin .efold .foldbtn.ff').click(); await pf.wait_for_timeout(350)
@@ -647,7 +653,7 @@ async def main(path):
         r['אין cwho בשורה הקטנה']=await pf.evaluate("()=>!document.querySelector('#view .ccat .cwho')")
         g=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),v=li.querySelector('.tvs');return li.querySelector('.thead .txt').textContent+(v?' · '+v.textContent.replace('🏢 ',''):'')}")  # ה2: באריח הנושא לבד, ו"מול/עבור" ב-.tvs; בפס החלון הכותרת המלאה
         r['כותרת עם עבור']=' · עבור ' in g
-        await pf.locator('#view li.item.cardrow .bopen').first.click(); await pf.wait_for_timeout(400)
+        await edit(pf,'#view li.item.cardrow',0); await pf.wait_for_timeout(400)
         r['פס החלון']=await pf.evaluate("(g)=>{const b=document.querySelector('.twin-bar .twin-ttl bdi');return !!b&&b.textContent===g}",g)
         await pf.keyboard.press('Escape'); await pf.wait_for_timeout(300)
         await tab(pf,'מה מחכה לך')
@@ -833,7 +839,7 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         for fail in [True,False]:
             pg,eq=await page(b,H,w=1400); await tab(pg,'כל הפתוחות')
-            await pg.locator('#task-t2 .bopen').click(); await pg.wait_for_timeout(500)
+            await edit(pg,'#task-t2',0); await pg.wait_for_timeout(500)
             await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
             ad=pg.locator('.twin .efold .cbox .addmenu-btn, .twin .efold .cbox button:has-text("הוסף")').first
             if await ad.count(): await ad.click(); await pg.wait_for_timeout(200)
@@ -1402,7 +1408,7 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         for w in (1400,390):
             pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-            await pg.locator('#task-t1 .bopen').click(); await pg.wait_for_timeout(400)
+            await edit(pg,'#task-t1',0); await pg.wait_for_timeout(400)
             vis=lambda: pg.evaluate("()=>{const x=document.querySelector('.twin .swarn');return !!x&&!x.hidden&&x.getBoundingClientRect().height>0}")
             r[f'{w}: אין אזהרה בפתיחה']=not await vis()
             await pg.fill('.twin #edit-details','סיסמה לאתר: Test9pass'); await pg.wait_for_timeout(100)
@@ -1500,7 +1506,10 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         for w in (390,1800):
             pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-            v=await pg.evaluate("()=>{const e=document.querySelector('#view li.item.cardrow .blastl');if(!e)return null;const s=getComputedStyle(e);return {ws:s.whiteSpace,lc:s.webkitLineClamp||s.getPropertyValue('-webkit-line-clamp'),sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}}")
+            # 291: באריח אין יותר שורת עדכון אחרון; הכלל נבדק בחלון המשימה, שם השורה מופיעה
+            tid=await pg.evaluate("()=>{const L=[...document.querySelectorAll('#view section.group li.item.cardrow.tile')].map(e=>e.id.slice(5));const t=window.__all('tasks').find(x=>L.includes(x.id)&&String(x.notes||'').trim());return t?t.id:null}")
+            if tid: await peek(pg,tid)
+            v=await pg.evaluate("()=>{const e=document.querySelector('#view .twin li.item.cardrow .blastl');if(!e)return null;const s=getComputedStyle(e);return {ws:s.whiteSpace,lc:s.webkitLineClamp||s.getPropertyValue('-webkit-line-clamp'),sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}}")
             if w==390:
                 r['390: עד שתי שורות']=bool(v) and v['ws']=='normal' and str(v['lc'])=='2'
                 r['390: בלי גלילה הצידה']=bool(v) and v['sw']<=v['cw']
@@ -1571,8 +1580,8 @@ async def main(path):
             r[f'{w}: "פתיחה ←" בחלון – עריכה']=await pg.locator('#view .twin li.item.editing').count()==1 and await pg.locator('#view .twin.tpeek').count()==0
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
             r[f'{w}: אחרי העריכה – חזרה לרשימה, לא לחלון הכרטיס']=await pg.locator('#view .twin').count()==0
-            await pg.locator('#view section.group li.item.cardrow .bopen').first.click(); await pg.wait_for_timeout(400)
-            r[f'{w}: "פתיחה ←" באריח – ישר לעריכה']=await pg.locator('#view .twin li.item.editing').count()==1
+            await edit(pg,'#view section.group li.item.cardrow',0); await pg.wait_for_timeout(400)
+            r[f'{w}: לחיצה על האריח ואז "פתיחה ←" בחלון – עריכה (291)']=await pg.locator('#view .twin li.item.editing').count()==1
             r[f'{w}: בלי שגיאות']=not eq; await pg.close()
         bad=[k for k,x in r.items() if not x]
         if bad: print('T106 נכשל:',bad)
@@ -1730,7 +1739,7 @@ async def main(path):
           return out}"""
         for w in (1800,390):
             pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-            await pg.locator('#view li.item.cardrow .bopen').first.click(); await pg.wait_for_timeout(600)
+            await edit(pg,'#view li.item.cardrow',0); await pg.wait_for_timeout(600)
             out=await pg.evaluate(IN)
             if out: print('T76 מחוץ לשדה ('+str(w)+'):',out)
             r[f'{w}: כל שם בתוך השדה שלו']=not out
@@ -1759,7 +1768,7 @@ async def main(path):
             r[f'{w}: הטלפון נשמר (אותן ספרות)']=u is not None and __import__('re').sub(r'\D','',u.get('phone',''))=='035555555'
             if lost or u is None: print('T77 איש קשר:',lost,u)
             await tab(pg,'כל הפתוחות')
-            await pg.locator('#task-o2 .bopen').first.click(); await pg.wait_for_timeout(500)
+            await edit(pg,'#task-o2',0); await pg.wait_for_timeout(500)
             # IMP-345: נשמרים רק שדות ששינית – לכן משנים את הנושא, ובודקים שלא נכתב ריק ולא נכתב שדה לא מוכר
             await pg.evaluate("()=>{window.__w=[]}"); await pg.fill('#edit-text','משימה ישנה (עודכנה)'); await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(400)
             t=await pg.evaluate("()=>{const x=(window.__w||[]).find(x=>x[1]==='tasks'&&x[2]==='o2');return x?x[3]:null}")
@@ -1890,7 +1899,7 @@ async def main(path):
         b=await p.chromium.launch(); r={}
         for w in (1800,390):
             pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-            await pg.locator('#view li.item.cardrow .bopen').first.click(); await pg.wait_for_timeout(600)
+            await edit(pg,'#view li.item.cardrow',0); await pg.wait_for_timeout(600)
             r[f'{w}: אין שורת הסבר גלויה']=await pg.evaluate("()=>[...document.querySelectorAll('.twin .xh')].every(h=>getComputedStyle(h).display==='none')")
             r[f'{w}: יש ⓘ']=await pg.evaluate("()=>[...document.querySelectorAll('.twin .hint-i')].filter(i=>i.offsetParent).length>=5")
             r[f'{w}: פס כותרת בהיר']=await pg.evaluate("()=>{const c=getComputedStyle(document.querySelector('.twin-bar')).backgroundColor.match(/\\d+/g).map(Number);return c[0]+c[1]+c[2]>600}")
@@ -2084,7 +2093,7 @@ async def main(path):
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
         pg,eg=await page(b,H,w=1400); await tab(pg,'כל הפתוחות')
-        await pg.locator('#view section.group li.item.cardrow .bopen').first.click(); await pg.wait_for_timeout(500)
+        await edit(pg,'#view section.group li.item.cardrow',0); await pg.wait_for_timeout(500)
         for d in ['n','s','e','w','ne','nw','se','sw']:
             r[f'{d} גלויה']=await pg.evaluate("(d)=>{const g=document.querySelector('.twin-g.g-'+d);const q=g.getBoundingClientRect();return document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)===g}",d)
         h0=await pg.evaluate("()=>document.querySelector('.twin-box').getBoundingClientRect().height")
@@ -2105,7 +2114,7 @@ async def main(path):
         for w in (1400,390):
             pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
             async def edit_details(txt):
-                await pg.locator('#view #task-t1 .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
                 await pg.evaluate("(v)=>{const e=document.querySelector('#edit-details');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",txt)
                 await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(500)
             VW="()=>(window.__w||[]).filter(x=>x[1]==='versions'&&x[2]==='t1').map(x=>x[3].list)"
@@ -2113,7 +2122,7 @@ async def main(path):
             r[f'{w}: גרסה נשמרה לפני השינוי, בלי פרט חדש ובלי קבצים']= len(v1)==1 and len(v1[0])==1 and v1[0][0]['data'].get('text')=='להזמין תיקון מזגן' and 'details' not in v1[0][0]['data'] and 'files' not in v1[0][0]['data']
             await edit_details('פרט בדיקה 2'); v2=await pg.evaluate(VW)
             r[f'{w}: שמירה שנייה בתוך 5 דקות – בלי גרסה נוספת']= len(v2)==1
-            await pg.locator('#view #task-t1 .bopen').first.click(); await pg.wait_for_timeout(500)
+            await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
             r[f'{w}: כפתור "גרסאות קודמות" גלוי בחלון העריכה']= await pg.locator('.twin .ebar .verbtn').is_visible()
             r[f'{w}: שורת השמירה לא חורגת מהחלון']= await pg.evaluate("()=>{const b=document.querySelector('.twin .ebar');const q=b.getBoundingClientRect();return [...b.children].every(c=>{const x=c.getBoundingClientRect();return x.left>=q.left-1&&x.right<=q.right+1})}")
             await pg.locator('.twin .ebar .verbtn').click(); await pg.wait_for_timeout(400)
@@ -2132,7 +2141,7 @@ async def main(path):
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
             await edit_details('הסיסמה: Abc12345x')
             async def open_top():
-                await pg.locator('#view #task-t1 .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
                 await pg.locator('.twin .ebar .verbtn').click(); await pg.wait_for_timeout(400)
                 await pg.locator('#verwin .verrow').first.click(); await pg.wait_for_timeout(200)
             await open_top(); await pg.locator('#verwin .vergo').click(); await pg.wait_for_timeout(600)
@@ -2156,7 +2165,7 @@ async def main(path):
         for w in (1400,390):
             pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
             async def open_edit():
-                await pg.locator('#view #task-t1 .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
             async def set_text(v):
                 await pg.fill('#edit-text',v)  # השדה בפוקוס, כמו כשמקלידים – ולכן עדכון מבחוץ לא מצייר את החלון מחדש
             # א. שינוי בנושא, ובינתיים עדכון ממקור אחר בפרטים הקבועים
@@ -2427,7 +2436,7 @@ async def main(path):
                     v=await pg.evaluate(TOP,sel); r[f'{w}: {nm}{(" – "+v) if v else ""}']=not v
                     if v and v!='הרשימה לא נפתחה': await failshot(pg,f'T116_{w}_{len(r)}')
                 await tab(pg,'כל הפתוחות')
-                await pg.evaluate("()=>{const b=document.querySelector('#view section.group li.item.cardrow.tile .bopen');if(b)b.click()}"); await pg.wait_for_timeout(600)
+                await edit(pg,'#view section.group li.item.cardrow.tile'); await pg.wait_for_timeout(600)
                 r[f'{w}: חלון העריכה נפתח']=await has(pg,'.twin .vsrow')
                 for nm,btn,pop in (('חלון העריכה, "מול מי"','.twin .vsrow .fdd-btn','.twin .vsrow .fdd-pop'),('חלון העריכה, "עבור מי"','.twin .forpick .fdd-btn','.twin .forpick .fdd-pop')):
                     if await has(pg,btn): await pg.click(btn); await pg.wait_for_timeout(250)
@@ -2619,7 +2628,7 @@ async def main(path):
                 await tab(pg,'אנשי קשר'); await cnew(pg); await pg.wait_for_timeout(400); await ck('איש קשר חדש')
                 await tab(pg,'כל הפתוחות'); await peek(pg); await ck('חלון כרטיס משימה')
                 await tab(pg,'כל הפתוחות')
-                await pg.evaluate("()=>{const b=document.querySelector('#view section.group li.item.cardrow.tile .bopen');if(b)b.click()}"); await pg.wait_for_timeout(600); await ck('חלון העריכה')
+                await edit(pg,'#view section.group li.item.cardrow.tile'); await pg.wait_for_timeout(600); await ck('חלון העריכה')
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T120 נכשל:',bad)
@@ -2656,7 +2665,7 @@ async def main(path):
                     await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
                 await ck('כרטיס איש קשר, פעולות')
                 await tab(pg,'כל הפתוחות')
-                await pg.evaluate("()=>{const b=document.querySelector('#view section.group li.item.cardrow.tile .bopen');if(b)b.click()}"); await pg.wait_for_timeout(600); await ck('חלון העריכה')
+                await edit(pg,'#view section.group li.item.cardrow.tile'); await pg.wait_for_timeout(600); await ck('חלון העריכה')
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T121 נכשל:',bad)
@@ -2675,7 +2684,7 @@ async def main(path):
             for w in (1400,390):
                 pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
                 async def open_edit():
-                    await pg.locator('#view #task-t1 .bopen').first.click(); await pg.wait_for_timeout(500)
+                    await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
                 # א. ביקורת: הסמן בשדה – הטקסט נשאר (כך זה היום)
                 await open_edit(); await pg.fill('#edit-text','טיוטה בפוקוס')
                 await pg.evaluate("()=>window.__remote('tasks','t1',{details:'עדכון ברקע 1'})"); await pg.wait_for_timeout(400)
@@ -2888,7 +2897,7 @@ async def main(path):
                 notCovered:!!top&&(top===e||e.contains(top))}}"""
             for w in (1400,390):
                 pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-                await pg.locator('#view #task-t1 .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
                 ok=await has(pg,'#edit-text'); r[f'{w}: חלון העריכה נפתח (תנאי הבדיקה)']=ok
                 if ok:
                     await pg.fill('#edit-text','נושא שלי'); await pg.evaluate(BLUR)
@@ -2925,7 +2934,7 @@ async def main(path):
                 r[f'{w}: בלי שגיאות']=not eq; await pg.close()
             pg,eq=await page(b,H,w=1400)
             await pg.evaluate("()=>window.__remote('tasks','t2',{vs_id:'c3'})"); await tab(pg,'כל הפתוחות')
-            await pg.locator('#task-t2 .bopen').click(); await pg.wait_for_timeout(500)
+            await edit(pg,'#task-t2',0); await pg.wait_for_timeout(500)
             await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
             ad=pg.locator('.twin .efold .cbox .addmenu-btn, .twin .efold .cbox button:has-text("הוסף")').first
             if await ad.count(): await ad.click(); await pg.wait_for_timeout(200)
@@ -2986,7 +2995,7 @@ async def main(path):
                 r[f'{w}: כרטיס המשימה – השם לא חוזר בפרטים']=v['dup']==0
                 await pg.close(); pg,eq2=await page(b,H,w=w)  # חלון העריכה נפתח בדף חדש, בכפתור "פתיחה" (.bopen), כמו ב-T139
                 await pg.evaluate("(i)=>window.__remote('tasks',i,{contact_ids:['c1']})",tid); await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
-                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,f'#task-{tid}',0); await pg.wait_for_timeout(500)
                 await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                 if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.locator('.ctside.ed .ctlinked .lnbtn').first.click(); await pg.wait_for_timeout(300)
                 eq=eq or eq2
@@ -3112,7 +3121,7 @@ async def main(path):
                 r[f'{w}: יש משימה לבדיקה']=bool(pick)
                 if pick:
                     bid,bnum=pick; await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
-                    await pg.locator('#task-t2 .bopen').first.click(); await pg.wait_for_timeout(500)
+                    await edit(pg,'#task-t2',0); await pg.wait_for_timeout(500)
                     await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
                     ad=pg.locator('.twin .efold .cbox .addmenu-btn, .twin .efold .cbox button:has-text("הוסף")').first
                     if await ad.count(): await ad.click(); await pg.wait_for_timeout(200)
@@ -3150,7 +3159,7 @@ async def main(path):
                 if v: await failshot(pg,f'T134_card_{w}')
                 await pg.close(); pg,eq2=await page(b,H,w=w); eq=eq or eq2  # חלון העריכה נפתח בדף חדש, בכפתור "פתיחה" (.bopen)
                 await pg.evaluate("(i)=>window.__remote('tasks',i,{contact_ids:['c1']})",tid); await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
-                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,f'#task-{tid}',0); await pg.wait_for_timeout(500)
                 await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                 r[f'{w}: חלון העריכה נפתח, עם שם איש הקשר']=await pg.locator('.twin #edit-text').count()==1 and await pg.locator('.ctside.ed .ctlinked .lnbtn').count()>0
                 if await pg.locator('.ctside.ed .ctlinked .lnbtn').count(): await pg.locator('.ctside.ed .ctlinked .lnbtn').first.click(timeout=5000); await pg.wait_for_timeout(300)
@@ -3259,7 +3268,7 @@ async def main(path):
                     await peek(pg,'t0'); B='#task-t0'
                     await pg.locator(B+' .foldbtn.ff').click(); await pg.wait_for_timeout(200)
                 else:
-                    await pg.locator('#task-t0 .bopen').click(); await pg.wait_for_timeout(500); B='.twin'
+                    await edit(pg,'#task-t0',0); await pg.wait_for_timeout(500); B='.twin'
                     await pg.locator(B+' .efold .foldbtn.ff').click(); await pg.wait_for_timeout(200)
                 n0=await pg.evaluate("()=>((window.__get('tasks','t0')||{}).files||[]).length")
                 await pg.evaluate("()=>{window.__w=[]; window.__redraw=0; const v=document.getElementById('view'); new MutationObserver(m=>{for(const x of m) for(const n of x.removedNodes) if(n.nodeType===1&&(n.id==='task-t0'||n.querySelector&&n.querySelector('.fibox'))) window.__redraw++}).observe(document.body,{childList:true,subtree:true})}")
@@ -3299,7 +3308,7 @@ async def main(path):
                     if where=='card':
                         await peek(pg,'t0'); await pg.wait_for_timeout(300); B='#view .twin li.item.cardrow'
                     else:
-                        await pg.locator('#task-t0 .bopen').first.click(); await pg.wait_for_timeout(500); B='.twin .efold'
+                        await edit(pg,'#task-t0',0); await pg.wait_for_timeout(500); B='.twin .efold'
                     FF=B+' .foldbtn.ff'
                     await pg.evaluate("(s)=>{const f=document.querySelector(s);if(f)f.click()}",FF); await pg.wait_for_timeout(250)
                     await pg.set_input_files('#cfi-in-t0',files=F); await pg.wait_for_timeout(1000)
@@ -3391,7 +3400,7 @@ async def main(path):
                 await pg.close(); pg,eq2=await page(b,H,w=w)
                 tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:['c2']});return t.id}")
                 await pg.wait_for_timeout(400); await tab(pg,'כל הפתוחות')
-                await pg.locator(f'#task-{tid} .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,f'#task-{tid}',0); await pg.wait_for_timeout(500)
                 await pg.evaluate("()=>{const f=document.querySelector('.twin .efold .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
                 if await pg.locator('.ctside.ed .ctlinked .led').count(): await pg.locator('.ctside.ed .ctlinked .led').first.click(); await pg.wait_for_timeout(400)
                 h=await pg.evaluate(HD); r[f'{w}: חלון העריכה – הכותרת היא שם איש הקשר (נמצא: {h})']=h=='משה כהן'
@@ -3438,7 +3447,7 @@ async def main(path):
               return {w:Math.round(a.width),ew:Math.round(c.width),out:Math.round(Math.max(c.left-a.left,a.right-c.right)),hid:f.scrollHeight-f.clientHeight,sw:f.scrollWidth-f.clientWidth}}"""
             for w in (1400,390):
                 pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-                await pg.locator('#task-t0 .bopen').first.click(); await pg.wait_for_timeout(500)
+                await edit(pg,'#task-t0',0); await pg.wait_for_timeout(500)
                 f=pg.locator('#edit-text')
                 await f.fill('קצר'); await pg.wait_for_timeout(200); s1=await pg.evaluate(M)
                 r[f'{w}: שדה הנושא נמצא']=bool(s1)
@@ -3487,6 +3496,110 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T148 קרס:',str(e)[:400]); res['T148 רוחב השדות בטופס איש קשר ובחיפוש אנשי הקשר לפי התוכן (ח1)']=False
+    # T152 (ח5, PR 42 במאגר הקודם, בקשת היזם 15/12 "לבנות עכשיו"): קובץ מצורף שהוא תמונה גדולה מ-3 מגה לא נכנס לגיבוי (big).
+    # בשורת הקובץ בכרטיס יש "🗜 הקטן ושלח לדרייב": עותק JPEG עד 3 מגה נשלח לתיקיית הקבצים, נרשם ok ב-meta/filebackup, הקובץ במשימה לא משתנה,
+    # וההערה "לא בגיבוי" נעלמת. קובץ גדול שאינו תמונה – בלי הכפתור.
+    async with async_playwright() as p:
+        b=await p.chromium.launch(); r={}
+        import zlib as _z, struct as _st, base64 as _b64
+        def _png(w,h):
+            raw=b''.join(b'\x00'+os.urandom(w*3) for _ in range(h))
+            ch=lambda t,d:_st.pack('>I',len(d))+t+d+_st.pack('>I',_z.crc32(t+d)&0xffffffff)
+            return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',_z.compress(raw,1))+ch(b'IEND',b'')
+        BIGPNG=_png(1200,1000)
+        r['תמונת הבדיקה גדולה מ-3 מגה']=len(BIGPNG)>3*1024*1024
+        async def pm(init,body,ct):
+            pg=await b.new_page(viewport={'width':1400,'height':950}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.add_init_script(init)
+            async def rt(q):
+                u=q.request.url
+                if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                elif '/_blob/' in u: await q.fulfill(body=body,content_type=ct)
+                else: await q.abort()
+            await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(3500); return pg,errs
+        MC="window.__mcp={callTool:async(s,t,a)=>{(window.__calls=window.__calls||[]).push([s,t,a]); return a&&a.base64Content?{content:[{type:'text',text:JSON.stringify({id:'drvS'})}]}:{}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
+        pg,errs=await pm(MC+"window.__imgFile=true;",BIGPNG,'image/png')
+        fb="()=>{const w=(window.__w||[]).filter(x=>x[1]==='meta'&&x[2]==='filebackup'); const f=w.length&&w[w.length-1][3].files&&w[w.length-1][3].files['asfile000000000000000000000001']; return f||null}"
+        f0=await pg.evaluate(fb)
+        r['לפני: התמונה נרשמה big']=bool(f0) and f0.get('st')=='big'
+        r['לפני: בשורת הגיבוי כתוב שהקובץ לא בגיבוי']='לא בגיבוי' in (await pg.evaluate("()=>{const e=document.getElementById('last-backup');return e?e.textContent:''}"))
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3')
+        await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        btn=pg.locator('#task-t3 .fibox .lrow .fshrink')
+        r['בשורת הקובץ יש כפתור הקטנה']=await btn.count()==1
+        if await btn.count():  # בדיקת השימושיות (#14 7960290542): מילים בכפתור, לא רק סמל; גובה 36 לפחות
+            bt=await btn.first.evaluate("e=>({t:e.textContent,h:e.getBoundingClientRect().height})")
+            r[f'בכפתור כתוב "לא בגיבוי" ({bt["t"]})']='לא בגיבוי' in bt['t'] and 'הקטן' in bt['t']
+            r[f'גובה הכפתור 36 לפחות ({bt["h"]:.0f})']=bt['h']>=35.5
+        # סבב 2 של בודק השימושיות: במצב כהה הכפתור קריא (טקסט בהיר על רקע כהה); בטלפון הכפתור בשורה משלו, והפח נשאר בשורה של הקובץ
+        for th,w in (('dark',1400),('light',390)):
+            await pg.evaluate("(t)=>document.documentElement.setAttribute('data-theme',t)",th); await pg.set_viewport_size({'width':w,'height':950}); await pg.wait_for_timeout(300)
+            if await btn.count():
+                cv=await btn.first.evaluate('''e=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
+                  let b=e, bg=getComputedStyle(b).backgroundColor; while(b&&/rgba\\(0, 0, 0, 0\\)|transparent/.test(bg)){b=b.parentElement; bg=b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)'}
+                  const a=L(getComputedStyle(e).color), c=L(bg); const ratio=(Math.max(a,c)+.05)/(Math.min(a,c)+.05);
+                  const row=e.closest('.lrow'), dl=row.querySelector('.lkdel'), lk=row.querySelector('.lnk'), r=e.getBoundingClientRect();
+                  return {ratio, own: !lk || r.top>=lk.getBoundingClientRect().bottom-1, del: !dl || Math.abs(dl.getBoundingClientRect().top-lk.getBoundingClientRect().top)<8}}''')
+                if th=='dark': r[f'מצב כהה: הכפתור קריא (ניגוד {cv["ratio"]:.1f})']=cv['ratio']>=4.5
+                else:
+                    r['טלפון: הכפתור בשורה משלו']=cv['own']
+                    r['טלפון: הפח נשאר בשורה של שם הקובץ']=cv['del']
+        await pg.evaluate("()=>document.documentElement.removeAttribute('data-theme')"); await pg.set_viewport_size({'width':1400,'height':950}); await pg.wait_for_timeout(300)
+        n0=len(await pg.evaluate("()=>window.__calls||[]"))
+        if await btn.count(): await btn.first.click(); await pg.wait_for_timeout(4000)
+        c=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file' and x[2].get('parentId')=='1XUxcdVAuQi2jxStgcZ6Mx231ArOkVKKC']
+        r['נשלח עותק אחד לתיקיית הקבצים']=len(c)==1
+        a=c[0][2] if c else {}
+        data=_b64.b64decode(a.get('base64Content') or '') if a else b''
+        r['העותק הוא JPEG עד 3 מגה']=a.get('contentMimeType')=='image/jpeg' and data[:2]==b'\xff\xd8' and 0<len(data)<=3*1024*1024
+        r['שם העותק: #4 – צילום (מוקטן).jpg']=a.get('title')=='#4 – צילום (מוקטן).jpg'
+        r['בשם העותק אין תווים נסתרים']=not any(ch in (a.get('title') or '') for ch in '\u2066\u2067\u2068\u2069\u200e\u200f')
+        f1=await pg.evaluate(fb)
+        r['נרשם ok עם מזהה העותק, מוקטן']=bool(f1) and f1.get('st')=='ok' and f1.get('drive')=='drvS' and f1.get('shrunk') is True and f1.get('orig')==3400000
+        t3=[x for x in await pg.evaluate("()=>window.__all('tasks')") if x['id']=='t3'][0]
+        r['הקובץ במשימה לא השתנה']=t3.get('files')==[{'id':'asfile000000000000000000000001','name':'צילום.png','type':'image/png','size':3400000}]
+        r['ההערה "לא בגיבוי" נעלמה']='לא בגיבוי' not in (await pg.evaluate("()=>{const e=document.getElementById('last-backup');return e?e.textContent:''}"))
+        r['הכפתור ירד מהשורה']=await pg.locator('#task-t3 .fibox .lrow .fshrink').count()==0
+        tt=await pg.evaluate("()=>document.getElementById('toast').textContent")
+        r['הודעה שהעותק המוקטן נשמר בדרייב']='מוקטן' in tt
+        r['בהודעה שם הקובץ בבידוד כיוון, כדי שהסיומת לא תתחלף']='\u2068צילום.png\u2069' in tt
+        r['בלי שגיאות בדף']=not errs
+        await pg.close()
+        # ביקורת GPT (#14 7960289622): נעילה תפוסה – לא שולחים לדרייב ולא כותבים רישום; כשל בשמירת הרישום – לא מדווחים הצלחה
+        for case in ('busy','setfail'):
+            pg,errs=await pm(MC+"window.__imgFile=true;",BIGPNG,'image/png')
+            await pg.evaluate("""(c)=>{if(c==='busy') window.__acquire=async()=>({acquired:false});
+                if(c==='setfail') window.__failSet=(n,id,d)=>n==='meta'&&id==='filebackup'&&!!d&&!!d.files&&Object.values(d.files).some(x=>x&&x.shrunk)}""",case)
+            await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+            n0=len(await pg.evaluate("()=>window.__calls||[]"))
+            bx=pg.locator('#task-t3 .fibox .lrow .fshrink')
+            if await bx.count(): await bx.first.click(); await pg.wait_for_timeout(8000)
+            calls=[x for x in (await pg.evaluate("()=>window.__calls||[]"))[n0:] if x[0]=='Google Drive' and x[1]=='create_file']
+            tt=await pg.evaluate("()=>document.getElementById('toast').textContent")
+            if case=='busy':
+                r['נעילה תפוסה: לא נשלח לדרייב']=len(calls)==0
+                r['נעילה תפוסה: הודעה לנסות שוב']='נסה שוב' in tt
+                r['נעילה תפוסה: הכפתור שוב לחיץ']=await bx.count()==1 and not await bx.first.is_disabled()
+            else:
+                r['כשל ברישום: נשלח עותק אחד']=len(calls)==1
+                r['כשל ברישום: ההודעה אומרת שהרישום לא נשמר']='לא נשמר' in tt and 'נשמר בדרייב' not in tt
+            await pg.close()
+        # אחרי כישלון השליחה לדרייב הכפתור חוזר ללחיץ, כדי שאפשר לנסות שוב מיד
+        MF="window.__mcp={callTool:async(s,t,a)=>{if(a&&a.base64Content) throw {code:'boom'}; return {}}};window.__bk=new Date(Date.now()-3*864e5).toISOString();"
+        pg,errs=await pm(MF+"window.__imgFile=true;",BIGPNG,'image/png')
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        bf=pg.locator('#task-t3 .fibox .lrow .fshrink')
+        if await bf.count(): await bf.first.click(); await pg.wait_for_timeout(4000)
+        r['אחרי כישלון: הכפתור שוב לחיץ']=await bf.count()==1 and not await bf.first.is_disabled()
+        r['אחרי כישלון: הודעה שהשליחה לא הצליחה']='לא הצליחה' in (await pg.evaluate("()=>document.getElementById('toast').textContent"))
+        await pg.close()
+        pg,errs=await pm(MC,b'%PDF-'+b'0'*(3*1024*1024+10),'application/pdf')
+        await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+        r['קובץ PDF גדול – בלי כפתור הקטנה']=await pg.locator('#task-t3 .fibox .lrow .fshrink').count()==0 and (await pg.evaluate(fb) or {}).get('st')=='big'
+        await pg.close()
+        bad=[k for k,v in r.items() if not v]
+        if bad: print('T152 נכשל:',bad)
+        res['T152 תמונה גדולה מ-3 מגה: "🗜 הקטן ושלח לדרייב" שולח עותק מוקטן לגיבוי (ח5)']= not bad
     # T151 (סעיף 3 בביקורת 284, שורה 6; תור הכלי ב7): מחיקת איש קשר מנתקת אותו מכמה משימות, שמירה אחרי שמירה. כשהשמירה של אחת
     # המשימות נכשלת באמצע: איש הקשר נמחק, המשימות האחרות נותקו, מופיעה הודעה שהשינוי לא נשמר, ובמשימה שנכשלה לא מופיע "undefined"
     # ולא שגיאה בדף. (בדיקה בלבד: הרכיב "ד. removeContact" מוגן.)
@@ -3557,7 +3670,7 @@ async def main(path):
                     await pg.close(); pg,eq2=await page(b,H,w=w); eq=eq or eq2
                     big=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.num&&t.id!=='t2');
                       const t=T.find(a=>T.some(x=>x!==a&&String(x.num).startsWith(String(a.num))));return t?t.num:null}""")
-                    await tab(pg,'כל הפתוחות'); await pg.locator('#task-t2 .bopen').first.click(); await pg.wait_for_timeout(500)
+                    await tab(pg,'כל הפתוחות'); await edit(pg,'#task-t2',0); await pg.wait_for_timeout(500)
                     await pg.locator('.twin .efold .foldbtn.fr').click(); await pg.wait_for_timeout(300)
                     cnt=lambda: pg.evaluate("()=>{const f=[...document.querySelectorAll('.twin .efold')].map(e=>{const c=e.cloneNode(true);c.querySelectorAll('.addpop').forEach(x=>x.remove());return c.innerText}).join(' ');return (f.match(/#\\d+/g)||[]).length}")
                     async def addexist():
@@ -3653,7 +3766,7 @@ async def main(path):
                 else: r[f'{w}: לשונית הקישורים בכרטיס']=False
                 await pg.close()
                 pg,e3=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-                await pg.locator('#view section.group li.item.cardrow .bopen').nth(0).click(); await pg.wait_for_timeout(400)
+                await edit(pg,'#view section.group li.item.cardrow',0); await pg.wait_for_timeout(400)
                 if await pg.locator('.twin .forpick .fdd-btn').count():
                     await pg.click('.twin .forpick .fdd-btn'); await pg.wait_for_timeout(200)
                     r[f'{w}: הרשימה "עבור מי" פתוחה']=await pg.locator('.fdd.open').count()>0
@@ -3747,6 +3860,83 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T157 קרס:',str(e)[:400]); res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']=False
+    # T160 (גרסה 292, עיצוב "כיוון ב" ובקשה 19: "ההורדה היא תמיד אותו חץ אל קו"): כל כפתור הורדה בכלי מראה את אותו סמל, חץ אל קו (svg.i-down),
+    # ולא את ⬇️: בשורת הקובץ, בחלון הצגת הקובץ, וב"הורד קוד" שבתפריט "עוד". השמות לקוראי מסך נשארים
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            import zlib as _z, struct as _st
+            def _png(w,h):
+                raw=b''.join(b'\x00'+b'\x80'*(w*3) for _ in range(h))
+                ch=lambda t,d:_st.pack('>I',len(d))+t+d+_st.pack('>I',_z.crc32(t+d)&0xffffffff)
+                return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',_z.compress(raw,1))+ch(b'IEND',b'')
+            PNG=_png(40,30)
+            for w in (1400,390):
+                pg=await b.new_page(viewport={'width':w,'height':950}); eq=[]; pg.on('pageerror',lambda e:eq.append(str(e)))
+                async def rt(q):
+                    u=q.request.url
+                    if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                    elif '/_blob/' in u: await q.fulfill(body=PNG,content_type='image/png')
+                    else: await q.abort()
+                await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(800)
+                # קובץ תמונה במשימה t3 (בנתוני הבדיקה יש שם PDF, ו-PDF יורד בלי חלון)
+                await pg.evaluate("()=>window.__remote('tasks','t3',{files:[{id:'asfile000000000000000000000001',name:'תמונה.png',type:'image/png',size:1200}]})"); await pg.wait_for_timeout(300)
+                dl=await pg.evaluate("()=>{const e=document.getElementById('dl-code');return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
+                r[f'{w}: "הורד קוד" – חץ אל קו, בלי ⬇️']=bool(dl) and dl['svg'] and not dl['emo']
+                await tab(pg,'כל הפתוחות'); await peek(pg,'t3'); await pg.locator('#task-t3 .foldbtn.ff').click(); await pg.wait_for_timeout(250)
+                fd=await pg.evaluate("()=>{const e=document.querySelector('#task-t3 .fibox .lrow .fdown');return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇'),al:e.getAttribute('aria-label')||''}:null}")
+                r[f'{w}: בשורת הקובץ – חץ אל קו, בלי ⬇️']=bool(fd) and fd['svg'] and not fd['emo']
+                r[f'{w}: בשורת הקובץ – השם לקורא מסך נשאר']=bool(fd) and 'הורד' in fd['al']
+                await pg.evaluate("()=>{const a=document.querySelector('#view .twin #task-t3 .fibox .lrow .lnk');if(a)a.click()}"); await pg.wait_for_timeout(1500)
+                fv=await pg.evaluate("()=>{const e=[...document.querySelectorAll('.fvhead button')].find(x=>/הורד/.test(x.textContent));return e?{svg:!!e.querySelector('svg.i-down'),emo:e.textContent.includes('⬇')}:null}")
+                r[f'{w}: בחלון הצגת הקובץ – "הורד" עם חץ אל קו, בלי ⬇️']=bool(fv) and fv['svg'] and not fv['emo']
+                if not (fv and fv['svg']): print('T160v',w,fv,(await pg.evaluate("()=>{const v=document.querySelector('.fview');return v?v.outerHTML.slice(0,400):'אין חלון'}")),await pg.evaluate("()=>document.getElementById('toast').textContent"))
+                sz=await pg.evaluate("()=>[...document.querySelectorAll('svg.i-down')].filter(s=>s.getBoundingClientRect().width).map(s=>Math.round(s.getBoundingClientRect().width))")
+                r[f'{w}: הסמל בגודל סביר ({sz})']=bool(sz) and all(10<=x<=28 for x in sz)
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T160 נכשל:',bad)
+            res['T160 כל כפתור הורדה מראה אותו סמל, חץ אל קו (גרסה 292, בקשה 19)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T160 קרס:',str(e)[:400]); res['T160 כל כפתור הורדה מראה אותו סמל, חץ אל קו (גרסה 292, בקשה 19)']=False
+    # T159 (גרסה 291, כיוון ב שהיזם אישר, ו-ה7 "באריח צריך לחיצה נוספת על 'פתיחה ←'"): לחיצה אחת על האריח פותחת את חלון המשימה,
+    # ולכן באריח אין "פתיחה ←". באריח רק הצעד הבא, בלי שורת העדכון האחרון החתוכה. בחלון: הלשוניות, העדכון האחרון ו"פתיחה ←" לעריכה
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.evaluate("()=>window.__remote('tasks','t1',{notes:'20.12.2026 – עדכון אחרון לבדיקה T159'})"); await pg.wait_for_timeout(300)
+                await tab(pg,'כל הפתוחות')
+                v=await pg.evaluate("""()=>{const li=document.querySelector('#view section.group #task-t1'); if(!li) return null;
+                  return {tile:li.classList.contains('tile'),open:li.querySelectorAll('.bopen').length,txt:li.textContent.includes('פתיחה ←'),ls:li.querySelectorAll('.blastl').length,nx:!!li.querySelector('.bnext'),
+                    done:!!li.querySelector('.cfoot .bends button')}}""")
+                if not v: r[f'{w}: האריח של משימה t1']=False; await pg.close(); continue
+                r[f'{w}: באריח אין "פתיחה ←" ({v["open"]})']=v['tile'] and v['open']==0 and not v['txt']
+                r[f'{w}: באריח אין שורת עדכון אחרון ({v["ls"]})']=v['ls']==0
+                r[f'{w}: באריח יש "הצעד הבא"']=v['nx']
+                r[f'{w}: באריח נשאר כפתור הסיום']=v['done']
+                # בודק השימושיות (7964967192): overflow חותך בגבול הריפוד, ולכן ריפוד תחתון בתיבה חתוכה מראה פס של שורה שלישית
+                cut=await pg.evaluate("()=>[...document.querySelectorAll('#view section.group li.item.cardrow.tile .bnext')].filter(e=>e.scrollHeight>e.clientHeight+1&&parseFloat(getComputedStyle(e).paddingBottom)>0).map(e=>e.closest('li').id)")
+                r[f'{w}: "הצעד הבא" ארוך באריח – בלי פס של שורה שלישית ({cut[:3]})']=not cut
+                await pg.locator('#view section.group #task-t1 .txt').click(); await pg.wait_for_timeout(400)
+                g=await pg.evaluate("""()=>{const c=document.querySelector('#view .twin #task-t1'); return {win:!!c,tabs:c?c.querySelectorAll('.tstrip>.ttab').length:0,
+                  ls:c?c.textContent.includes('עדכון אחרון לבדיקה T159'):false,edit:!!(c&&c.querySelector('.bopen'))}}""")
+                r[f'{w}: לחיצה אחת על האריח פותחת את חלון המשימה עם הלשוניות ({g["tabs"]})']=g['win'] and g['tabs']>=6
+                r[f'{w}: בחלון רואים את העדכון האחרון']=g['ls']
+                r[f'{w}: בחלון יש "פתיחה ←" לעריכה']=g['edit']
+                if g['edit']:
+                    await pg.locator('#view .twin #task-t1 .bopen').first.click(); await pg.wait_for_timeout(400)
+                    r[f'{w}: "פתיחה ←" בחלון פותח עריכה']=await pg.evaluate("()=>!!document.querySelector('#view .twin li.item.editing')")
+                r[f'{w}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T159 נכשל:',bad)
+            res['T159 לחיצה אחת על האריח פותחת את המשימה; באריח אין "פתיחה ←" ואין עדכון אחרון חתוך (גרסה 291)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T159 קרס:',str(e)[:400]); res['T159 לחיצה אחת על האריח פותחת את המשימה; באריח אין "פתיחה ←" ואין עדכון אחרון חתוך (גרסה 291)']=False
     # T158 (בקשת היזם 26, 20/12; שלב ז, D-042): הוספת קובץ בגרירה לחלק הקבצים – בכרטיס ובחלון העריכה.
     # גרירה של שני קבצים על חלק הקבצים מוסיפה את שניהם, ברישום אחד, כמו בחירה מהמחשב. בזמן הגרירה יש סימן שאפשר לשחרר.
     try:
@@ -3758,7 +3948,7 @@ async def main(path):
                     await peek(pg,'t0'); B='#task-t0'
                     await pg.locator(B+' .foldbtn.ff').click(); await pg.wait_for_timeout(200)
                 else:
-                    await pg.locator('#task-t0 .bopen').click(); await pg.wait_for_timeout(500); B='.twin'
+                    await edit(pg,'#task-t0'); await pg.wait_for_timeout(500); B='.twin'  # 291: דרך החלון
                     await pg.locator(B+' .efold .foldbtn.ff').click(); await pg.wait_for_timeout(200)
                 n0=await pg.evaluate("()=>((window.__get('tasks','t0')||{}).files||[]).length")
                 await pg.evaluate("()=>{window.__w=[]}")
@@ -3794,6 +3984,29 @@ async def main(path):
         res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']= not bad
     except Exception as e:
         print('T158 קרס:',e); res['T158 הוספת קובץ בגרירה לחלק הקבצים, בכרטיס ובחלון העריכה (בקשה 26)']=False
+    # T166 (D-047, היזם 23/12: מספור MAJOR.MINOR.PATCH; המספר הישן נשאר כשם נוסף): בתפריט "⚙️ עוד" כתוב "גרסה X.Y.Z (N)",
+    # כש-X.Y.Z הוא APP_SEMVER ו-N הוא APP_VERSION שבקוד. כך רואים את המספר החדש, והמספר הישן עוד מוצג ליד
+    try:
+        import re
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            mv=re.search(r"const APP_VERSION=(\d+);",H); ms=re.search(r"const APP_SEMVER='(\d+\.\d+\.\d+)';",H)
+            r['יש APP_VERSION בקוד']=bool(mv)
+            r['יש APP_SEMVER בקוד, בצורה X.Y.Z']=bool(ms)
+            for w in (1280,390):
+                pg,eq=await page(b,H,w=w)
+                await pg.click('#more-btn'); await pg.wait_for_timeout(250)
+                v=await pg.evaluate("()=>{const e=document.getElementById('more-ver');return e?{t:e.textContent.trim(),vis:!!(e.offsetWidth||e.offsetHeight)}:null}")
+                exp=f'גרסה {ms.group(1)} ({mv.group(1)})' if (mv and ms) else '?'
+                r[f'{w}: בתפריט "{(v or {}).get("t")}" (צפוי "{exp}")']=bool(v) and v['t']==exp
+                r[f'{w}: המספר גלוי בתפריט']=bool(v) and v['vis']
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T166 נכשל:',bad[:12])
+            res['T166 מספר הגרסה בתפריט "עוד" בשיטה החדשה: "גרסה X.Y.Z (N)" (D-047)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T166 קרס:',str(e)[:400]); res['T166 מספר הגרסה בתפריט "עוד" בשיטה החדשה: "גרסה X.Y.Z (N)" (D-047)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

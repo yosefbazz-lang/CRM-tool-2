@@ -123,7 +123,13 @@ body.fixmode a:not([href]){cursor:copy}
 .cpanel .fibox .lrow{justify-content:space-between}
 /* ה5 (T144, היזם 20/12: "TSK-54 ו-TSK-49 לא מיושרים, והמרחק ביניהם משתנה"): שם הקובץ תופס את כל המקום הפנוי, ו-⬇️ ו-🗑️ צמודים בסוף השורה, באותו מקום ובאותו מרחק בכל שורה */
 .lbox.fibox .lrow>.lnk{flex:1 1 auto;min-width:0}
-.lbox.fibox .lrow>.fdown,.lbox.fibox .lrow>.lkdel{flex:none}
+.lbox.fibox .lrow>.fdown,.lbox.fibox .lrow>.fshrink,.lbox.fibox .lrow>.lkdel{flex:none}
+/* בדיקת השימושיות (#14 7960290542): "לא בגיבוי – הקטן ושלח" כתוב במילים, נראה ככפתור, 36 נקודות לפחות; בטלפון יורד לשורה משלו */
+.lbox.fibox .lrow:has(>.fshrink){flex-wrap:wrap}
+.lbox.fibox .lrow>.fshrink{min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;opacity:1}
+/* סבב 2: בטלפון הכפתור בשורה שנייה משלו, מתחת לשם הקובץ, ⬇️ ו-🗑️ */
+@media (max-width:560px){.lbox.fibox .lrow>.fshrink{order:9;flex:1 1 100%}}
+.lbox.fibox .lrow>.fshrink:disabled{opacity:.55;cursor:default}
 .cpanel .fibox .lkdel{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
 .cpanel .fibox .lkdel:hover{background:color-mix(in srgb,#c62828 12%,transparent)}
 .cpanel .fibox .fsz{color:var(--muted);font-weight:400;font-size:12px}
@@ -147,6 +153,7 @@ body.fixmode a:not([href]){cursor:copy}
 .fview .fvbody pre{align-self:stretch;margin:0;padding:12px;white-space:pre-wrap;overflow:auto;width:100%}
 .fview .small-hint{margin:0}
 .cpanel .fibox .fdown{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px}
+.cpanel .fibox .fshrink{background:none;border:0;cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px} /* ח5 */
 
 /* IMP-248 (BOX-50): במשימה פתוחה – חמשת הכפתורים כמו בכרטיס (עותק של כללי הכרטיס, IMP-235, IMP-244, IMP-246)  · חדש-1: אוחדו כללים כפולים, והוסרו הצהרות ש-IMP-263 דורס */
 #view li.item.editing .row .efold{float:none;width:auto;max-width:none;margin:10px 0 8px;clear:both;flex:1 1 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:stretch;flex-direction:row;gap:3px;padding:0 4px} /* IMP-352: לשוניות בשורה אחת כמו בחלון הכרטיס (במקום רשת כפתורים) */
@@ -189,4 +196,7 @@ body.fixmode a:not([href]){cursor:copy}
 #toast.near .btn{padding:2px 10px}
 #view .sgroup .ccard.cgo{cursor:pointer} /* ג4: כרטיס איש קשר בתוצאות החיפוש נפתח בלחיצה */
 #view li.item.cardrow.tile .tvs{font-size:13px;color:var(--muted);overflow-wrap:anywhere;margin-top:2px} /* ה2: "מול מי" באריח, בשורה נפרדת */
+
+/* 292 (בקשה 19): סמל ההורדה, חץ אל קו – בצבע הטקסט של הכפתור, בגודל האות */
+svg.i-down{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .fibox.fdrop{outline:2px dashed var(--accent,#1f6f4a);outline-offset:2px;border-radius:8px} /* 26: גרירת קובץ – סימן שאפשר לשחרר כאן */
