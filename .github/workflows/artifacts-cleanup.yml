@@ -1,7 +1,9 @@
 name: ניקוי אחסון – קבצי הרצה ישנים
 # חיסכון באחסון של GitHub Actions (#14, 21/12/2026).
 # כל יום, ובהפעלה ידנית: מוחק קבצי הרצה (artifacts) שגילם יותר מ-3 ימים, וכותב בעמוד ההרצה רשימה של כל מה שנמחק (שם, הרצה, גודל, תאריך).
-# בסוף בודק כמה אחסון נשאר. מעל 400MB ההרצה אדומה, וזו ההתראה.
+# בסוף בודק כמה אחסון נשאר, ומפרט לפי סוג. מעל 30,000MB ההרצה אדומה, וזו ההתראה.
+# למה 30,000 ולא 400 (22/12/2026, #14): כל דחיפה שומרת כ-60MB, וביום עבודה עמוס נוצרים כ-13,000MB.
+# עם שמירה של יום אחד, זה הנפח הרגיל. 400MB היה אדום כל יום, ואדום קבוע מלמד להתעלם. אדום מעל 30,000 אומר שהשמירה הקצרה הפסיקה לעבוד.
 # שום קובץ לא נמחק בלי רישום, ושום דבר אחר לא נמחק: לא קוד, לא ענפים ולא צילומי בסיס.
 on:
   schedule:
@@ -21,7 +23,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       KEEP_DAYS: '3'
-      LIMIT_MB: '400'
+      LIMIT_MB: '30000'
     steps:
       - name: מחיקת קבצי הרצה ישנים, עם רישום
         run: |
@@ -47,6 +49,13 @@ jobs:
         run: |
           left=$(gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired|not) | .size_in_bytes] | add // 0' | awk '{s+=$1} END {print int(s/1048576)}')
           echo "**נשארו ${left} MB בקבצי הרצה. הסף: ${LIMIT_MB} MB.**" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo
+            echo "| סוג | קבצים | MB |"
+            echo "|---|---|---|"
+            gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.expired|not) | [.name, .size_in_bytes] | @tsv' \
+              | awk -F'\t' '{n[$1]++; s[$1]+=$2} END {for (k in n) printf "| %s | %d | %d |\n", k, n[k], s[k]/1048576}'
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$left" -gt "$LIMIT_MB" ]; then
             echo "::error::אחסון קבצי ההרצה ${left} MB, מעל הסף ${LIMIT_MB} MB. לבדוק מה ממלא אותו ולדווח ב-#14."
             exit 1

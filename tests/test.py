@@ -1877,6 +1877,43 @@ async def main(path):
         _bad=[_o.path.basename(f) for f in _g.glob(_o.path.join(_src,'*.js')) if not f.endswith('01-store.js') and '.collection(' in open(f,encoding='utf-8').read()]
         if _bad: print('T95 פנייה ישירה למאגר ב:',_bad)
         res['T95 שמירה: רק 01-store.js פונה למאגר (IMP-326)']= not _bad and 'const Store={' in H
+    # T162 (292ב חלק שני, "כיוון ב" 7960083689): לפני כל שם לשונית למעלה ריבוע מעוגל ובו אייקון לבן, בצבע הלשונית:
+    # מה מחכה לך ירוק (#1F7A55), להיום צהוב (#F5B700) עם אייקון כהה (#1B2B3A), למיון סגול (#6B46C1),
+    # כל הפתוחות כחול (#1D4ED8), הסתיימו אפור (#4B5563), אנשי קשר טורקיז (#0F766E). הסמל 🏠 ירד.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            exp={'home':'rgb(31, 122, 85)','today':'rgb(245, 183, 0)','inbox':'rgb(107, 70, 193)','all':'rgb(29, 78, 216)','done':'rgb(75, 85, 99)','contacts':'rgb(15, 118, 110)'}
+            for w in (1400,390):
+                pg=await b.new_page(viewport={'width':w,'height':950}); eq=[]; pg.on('pageerror',lambda e:eq.append(str(e)))
+                async def rt(q):
+                    u=q.request.url
+                    if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                    else: await q.abort()
+                await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(1200)
+                g=await pg.evaluate("""()=>{const o={n:document.querySelectorAll('#tabs .tab').length};
+                  ['home','today','inbox','all','done','contacts'].forEach(function(id){const t=document.getElementById('tab-'+id);
+                    if(!t){o[id]=null;return}
+                    const box=t.querySelector('.tico'), sv=box&&box.querySelector('svg'), pa=sv&&sv.querySelector('path');
+                    o[id]={bg:box?getComputedStyle(box).backgroundColor:'',wd:box?Math.round(box.getBoundingClientRect().width):0,stroke:pa?pa.getAttribute('stroke'):'',txt:t.textContent,emo:t.textContent.indexOf('🏠')>=0}});
+                  return o}""")
+                for k,v in exp.items():
+                    r[f'{w}: {k} – ריבוע בצבע {v}']=bool(g.get(k)) and g[k]['bg']==v
+                    r[f'{w}: {k} – אייקון (svg) קיים']=bool(g.get(k)) and g[k]['stroke'] in ('#fff','#1B2B3A')
+                    want=24 if w>=1400 else 20
+                    r[f'{w}: {k} – גודל ריבוע {want}']=bool(g.get(k)) and g[k]['wd']==want
+                    r[f'{w}: {k} – שם הלשונית נשאר']=bool(g.get(k)) and len(g[k]['txt'].strip())>0
+                r[f'{w}: הסמל 🏠 ירד']=all((g.get(k) or {}).get('emo') is False for k in exp)
+                r[f'{w}: להיום – אייקון כהה על צהוב']=bool(g.get('today')) and g['today']['stroke']=='#1B2B3A'
+                r[f'{w}: שישה ריבועים']=g.get('n')==6
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T162 נכשל:',bad)
+            res['T162 ריבוע צבעוני עם אייקון לבן לפני כל לשונית למעלה, בלי 🏠 (292ב חלק 2)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T162 קרס:',str(e)[:400]); res['T162 ריבוע צבעוני עם אייקון לבן לפני כל לשונית למעלה, בלי 🏠 (292ב חלק 2)']=False
+
     # T81 (IMP-308): שדה "הערה" הוסר – אין שדה בטופס, ההערה לא מוצגת בכרטיס, ו"שמור" לא כותב note (ולא מוחק הערה ישנה); 1800 ו-390
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
@@ -3860,6 +3897,48 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T157 קרס:',str(e)[:400]); res['T157 באריח: הנושא לבד, ו"מול מי" בשורה נפרדת עם 🏢 (ה2)']=False
+    # T161 (292ב חלק ראשון, "כיוון ב" שהתקבל 7960083689): ריבועי הסיכום במסך הראשון צבועים – אדום לדורש טיפול (#C62828),
+    # כתום לממתין למיון (#B4500A), סגול לבלי תאריך (#6B46C1), טקסט לבן בניגוד 4.5 לפחות, מספר 32 (24 בטלפון),
+    # והאייקון בעיגול לבן. ריבוע שהמספר בו 0 חוזר לרקע הרגיל של כרטיס, בלי צבע.
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            exp={'red':'rgb(198, 40, 40)','org':'rgb(180, 80, 10)','gry':'rgb(107, 70, 193)'}
+            for w in (1400,390):
+                pg=await b.new_page(viewport={'width':w,'height':950}); eq=[]; pg.on('pageerror',lambda e:eq.append(str(e)))
+                async def rt(q):
+                    u=q.request.url
+                    if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                    else: await q.abort()
+                await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(800)
+                g=await pg.evaluate("""()=>{
+                  const L=c=>{const m=c&&c.match(/[0-9.]+/g);if(!m)return null;const v=m.slice(0,3).map(Number).map(x=>{x/=255;return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4)});return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2]};
+                  const cr=(a,b)=>{const x=L(a),y=L(b);if(x==null||y==null)return 0;return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)};
+                  const one=(sel)=>{const t=document.querySelector('#brief '+sel);if(!t)return null;const n=t.querySelector('.tn'),i=t.querySelector('.ti');
+                    return {n:n?n.textContent:'',bg:getComputedStyle(t).backgroundColor,fg:n?getComputedStyle(n).color:'',size:n?parseFloat(getComputedStyle(n).fontSize):0,ti:i?getComputedStyle(i).backgroundColor:'',cls:t.className}};
+                  const o={red:one('.btile.red'),org:one('.btile.org'),gry:one('.btile.gry')};o.ratio={};
+                  for(const k of ['red','org','gry'])if(o[k])o.ratio[k]=cr(o[k].bg,o[k].fg);
+                  return o}""")
+                for k,v in exp.items():
+                    r[f'{w}: {k} – רקע {v}']=bool(g.get(k)) and g[k]['bg']==v
+                    r[f'{w}: {k} – טקסט לבן']=bool(g.get(k)) and g[k]['fg']=='rgb(255, 255, 255)'
+                    r[f'{w}: {k} – ניגוד 4.5 לפחות']=g.get('ratio',{}).get(k,0)>=4.5
+                    r[f'{w}: {k} – האייקון בעיגול לבן']=bool(g.get(k)) and g[k]['ti']=='rgb(255, 255, 255)'
+                    want=32 if w>=1400 else 24
+                    r[f'{w}: {k} – מספר {want}']=bool(g.get(k)) and abs(g[k]['size']-want)<0.6
+                await pg.evaluate("()=>{for(const t of window.__all('tasks')) if(t.status==='inbox') window.__remote('tasks',t.id,{status:'open'})}")
+                await pg.wait_for_timeout(400)
+                z=await pg.evaluate("()=>{const t=document.querySelector('#brief .btile.org');if(!t)return null;const n=t.querySelector('.tn');return {n:n?n.textContent:'',bg:getComputedStyle(t).backgroundColor,fg:n?getComputedStyle(n).color:'',cls:t.className}}")
+                r[f'{w}: ריבוע עם 0 – המספר 0 ומסומן zero']=bool(z) and z['n']=='0' and 'zero' in z['cls']
+                r[f'{w}: ריבוע עם 0 – בלי צבע, רקע כרטיס']=bool(z) and z['bg'] not in exp.values()
+                r[f'{w}: ריבוע עם 0 – הטקסט אינו לבן']=bool(z) and z['fg']!='rgb(255, 255, 255)'
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T161 נכשל:',bad)
+            res['T161 ריבועי הסיכום במסך הראשון צבועים, טקסט לבן, מספר גדול ואייקון בעיגול לבן; ריבוע עם 0 בלי צבע (292ב חלק 1)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T161 קרס:',str(e)[:400]); res['T161 ריבועי הסיכום במסך הראשון צבועים, טקסט לבן, מספר גדול ואייקון בעיגול לבן; ריבוע עם 0 בלי צבע (292ב חלק 1)']=False
     # T160 (גרסה 292, עיצוב "כיוון ב" ובקשה 19: "ההורדה היא תמיד אותו חץ אל קו"): כל כפתור הורדה בכלי מראה את אותו סמל, חץ אל קו (svg.i-down),
     # ולא את ⬇️: בשורת הקובץ, בחלון הצגת הקובץ, וב"הורד קוד" שבתפריט "עוד". השמות לקוראי מסך נשארים
     try:

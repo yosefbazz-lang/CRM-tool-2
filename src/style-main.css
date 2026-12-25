@@ -737,7 +737,10 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* IMP-270 (BOX-45, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא, כדי שהכותרת לא תישבר לשלוש שורות. הוצע בידי Lovable (LOV-001, Issue #17); בחירת היזם 02/12: "כרטיסים + עוד סבב" */
 @media (max-width:680px){.bcards{grid-template-columns:1fr}}
 /* IMP-272 (TAB-12, Issue #4): שורת הלשוניות במסך צר (עד 1100) – דהייה הדרגתית בקצה השמאלי, שמראה שיש עוד לשוניות; ריפוד בקצה, כדי שבגלילה עד הסוף הלשונית האחרונה תהיה מחוץ לדהייה. במחשב רחב – בלי שינוי. הוצע בידי Lovable (LOV-002, Issue #17), בלי תוספת הקוד שהציע; היזם 02/12: "מקבל המלצה" */
-@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
+/* 292ב חלק 2 (#97): אייקון לבן בריבוע מעוגל בצבע הלשונית, לפני השם */
+.tab .tico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tab .tico svg{width:16px;height:16px;display:block}
+@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:13px;height:13px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */
@@ -859,8 +862,20 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 #brief .btile .tn{font-size:28px;font-weight:800;line-height:1;color:var(--ink)}
 #brief .btile .tl{font-size:14px;color:#4b5563}
 #brief .btile.red .ti{background:#f6e3c4}#brief .btile.org .ti{background:#e3efe6}#brief .btile.gry .ti{background:#eef0f3}
-#brief .btile.zero{opacity:.55}
-@media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:22px}#brief .btile .tl{font-size:12px}}
+/* 292ב חלק 1 (#96, "כיוון ב" שהתקבל 7960083689): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון,
+   סגול לבלי תאריך. טקסט לבן (ניגוד 4.5 לפחות על שלושת הצבעים), המספר גדול, והאייקון בעיגול לבן. */
+#brief .btile.red{background:#C62828;border-color:#C62828}
+#brief .btile.org{background:#B4500A;border-color:#B4500A}
+#brief .btile.gry{background:#6B46C1;border-color:#6B46C1}
+#brief .btile.red .tn,#brief .btile.org .tn,#brief .btile.gry .tn{font-size:32px;color:#fff}
+#brief .btile.red .tl,#brief .btile.org .tl,#brief .btile.gry .tl{color:#fff}
+#brief .btile.red .ti,#brief .btile.org .ti,#brief .btile.gry .ti{background:#fff}
+/* ריבוע שהמספר בו 0 חוזר לרקע הרגיל של כרטיס, בלי צבע (הכרעת המעצב 7992877994) */
+#brief .btile.zero{background:var(--surface);border-color:var(--line);opacity:1}
+#brief .btile.zero .tn{font-size:32px;color:var(--ink)}
+#brief .btile.zero .tl{color:#4b5563}
+#brief .btile.zero.red .ti{background:#f6e3c4}#brief .btile.zero.org .ti{background:#e3efe6}#brief .btile.zero.gry .ti{background:#eef0f3}
+@media(max-width:600px){#brief .btiles{gap:8px}#brief .btile{padding:10px;align-items:center;text-align:center}#brief .btile .ti{width:30px;height:30px;font-size:15px}#brief .btile .tn{font-size:24px}#brief .btile.red .tn,#brief .btile.org .tn,#brief .btile.gry .tn,#brief .btile.zero .tn{font-size:24px}#brief .btile .tl{font-size:12px}}
 
 /* IMP-311 (HDR-66): קו הזהב – המשתנה --tabline (ב-:root); צבעי הריבועים – בכללים של IMP-310 (אוחד ב-IMP-313) */
 
