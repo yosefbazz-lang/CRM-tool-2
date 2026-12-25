@@ -639,8 +639,8 @@ li.item.flash{box-shadow:0 0 0 3px var(--accent)}
 .results-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:15px}
 .banner{background:var(--late-bg);color:var(--late);border-radius:8px;padding:10px 14px;font-size:15px}
 .toast{position:fixed;display:flex;justify-content:center;pointer-events:none;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.toast div{pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-size:15px}
-.toast .btn{background:transparent;color:var(--bg);border-color:var(--muted)}
+.toast div{pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-size:15px}
+.toast .btn{pointer-events:auto;background:transparent;color:var(--bg);border-color:var(--muted)}
 
 /* S-93: כרטיס משימה לפי האיור של GPT (הדמיה 7) */
 li.item{border-radius:16px;padding:16px 18px;gap:12px;box-shadow:0 2px 10px rgba(20,35,60,.06)}
@@ -1798,9 +1798,8 @@ document.addEventListener('click',ev=>{const e=ev.target&&ev.target.closest?ev.t
   lastAct={el:e,r:[r.left,r.top+oy,r.right,r.bottom+oy],fixed:fx,t:Date.now()}},true);
 document.addEventListener('change',()=>{if(lastAct)lastAct.t=Date.now()},true);
 /* IMP-356: ההודעה לא מכסה כפתורי שמירה וביטול של חלון או טופס, ולא את השדה שמקלידים בו – גם ליד הכפתור וגם בתחתית המסך
-   (בטלפון פס "שמור" של חלון העריכה נצמד לתחתית). נבדק שוב אחרי שחלון שנפתח מצטייר
-   292ב חלק 2 (#97): גם הלשוניות למעלה ברשימה – ההודעה לא מכסה אותן. אין מקום לידה בלי לכסות לשונית – היא יורדת לתחתית */
-const toastCtl=T=>[...document.querySelectorAll('#tabs button,.ebar button,.btn.primary,.btn.ghost,.logwin button,.cform button,input:focus,textarea:focus,select:focus')].filter(e=>!T.contains(e)&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
+   (בטלפון פס "שמור" של חלון העריכה נצמד לתחתית). נבדק שוב אחרי שחלון שנפתח מצטייר */
+const toastCtl=T=>[...document.querySelectorAll('.ebar button,.btn.primary,.btn.ghost,.logwin button,.cform button,input:focus,textarea:focus,select:focus')].filter(e=>!T.contains(e)&&e.offsetParent!==null).map(e=>e.getBoundingClientRect()).filter(q=>q.width&&q.height);
 const toastCovers=T=>{const b=T.firstElementChild&&T.firstElementChild.getBoundingClientRect();return !!b&&toastCtl(T).some(q=>q.left<b.right&&q.right>b.left&&q.top<b.bottom&&q.bottom>b.top)}; /* חלון שנפתח אחרי ההודעה – ההודעה זזה */
 function placeToast(){const T=document.getElementById('toast');T.classList.remove('near','up');T.style.cssText='';
   if(placeNear(T)) return;
