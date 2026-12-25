@@ -75,16 +75,19 @@ jobs:
               echo "::warning::commit $h חתום בשם '$n' – לא בתבנית 'מודל (שיחה)'. ראו AGENTS.md, שמות קבועים ברישום."
             fi
           done
-      - name: index.html תואם ל-src/ (ב-PR שכבר כולל אותו – ההכנה של Claude למיזוג)
-        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
+      - name: שער בנייה – שינוי במקור מחייב index.html מעודכן באותו PR (tools/build_sync.py, #14 8052801569)
+        # במקום הדילוג הישן ("ה-PR לא כולל index.html – הבדיקה בונה אותו בעצמה"), שהתיר ל-#102 להיכנס ירוק
+        # והפיל את main. עכשיו: שינוי ב-src/ או ב-tools/build.py בלי index.html ב-diff = אדום.
+        # רץ בכל PR, גם במסלול המהיר (הכרעה 3, 25/12): היום המסלול המהיר לא יכול להכיל src/ או tools/build.py,
+        # אבל אם מישהו ירחיב את רשימת הקבצים המותרים ב-tests/fast_path.py, תנאי "fast" היה מדלג על השער בדיוק כשיש מה לבדוק.
+        if: github.event_name == 'pull_request'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          if git diff --quiet "$BASE" HEAD -- index.html; then
-            echo "ה-PR לא כולל index.html – הבדיקה בונה אותו בעצמה"
-          else
-            python tools/build.py --check
-          fi
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python -I tools/build_sync.py
+      - name: הבדיקה העצמית של שער הבנייה – חמישה מצבים ומקרה #102 (tools/build_sync.py --selftest)
+        # רצה בכל מסלול, גם במהיר: בלי דפדפן, פחות משנייה, ולא תלויה בשינוי של ה-PR.
+        run: python -I tools/build_sync.py --selftest
       - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
         if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
         run: python tools/build.py
