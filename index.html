@@ -4204,6 +4204,7 @@ async function versionsWin(t,dirty){
  for(const ev of ['focusin','focusout']) cmd.addEventListener(ev,()=>setTimeout(setH,0));
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{if(cmd.classList.contains('floating')) measure(); chk();setH()});chk();setH()})();
 const APP_VERSION=291;
+const APP_SEMVER='0.30.0'; /* D-047 (היזם 23/12): המספר החדש MAJOR.MINOR.PATCH. בכל שחרור משנים אותו יחד עם APP_VERSION: MINOR ביכולת חדשה, PATCH בתיקון */
 /* S-172: יומן השיפורים מתוך הקוד, מהחדש לישן; "העתק קוד" (I-040D.6, I-040A.9) */
 (function(){
  /* ו2 (בקשת היזם 22/12): מסך "יומן שיפורים" הוסר מהכלי. היומן נשאר בקוד (implog-src, src/implog.md) ובמאגר.
@@ -4606,7 +4607,7 @@ document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixT
 /* ו1 (T130; היזם 22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה, ממילא הכל נמצא במאגר"):
    סימון השינויים הוסר – התיבה "בגרסה N השתנו", "כבה סימון", המסגרות והתגיות. CHANGED ו-CHANGED_S נשארים כרישום (T67), ולא מוצגים.
    מספר הגרסה מוצג בצניעות בתפריט "⚙️ עוד" (HDR-73), כדי שאפשר יהיה לדעת איזו גרסה רצה */
-{const v=document.getElementById('more-ver'); if(v) v.textContent='גרסה '+APP_VERSION;}
+{const v=document.getElementById('more-ver'); if(v) v.textContent='גרסה '+APP_SEMVER+' ('+APP_VERSION+')';} /* D-047: המספר הישן נשאר כשם נוסף */
 tagCids();
 
 })();
