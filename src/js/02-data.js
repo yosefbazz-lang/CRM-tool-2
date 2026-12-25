@@ -121,7 +121,12 @@ function placeNear(T){
   const ar=a.el.isConnected?a.el.getBoundingClientRect():null,ctl=toastCtl(T).filter(q=>!ar||q.left!==ar.left||q.top!==ar.top);
   const hits=y=>ctl.some(q=>q.left<x+w&&q.right>x&&q.top<y+h&&q.bottom>y);
   const below=r[3]+10,above=r[1]-10-h,fitB=below+h<=innerHeight-8,fitA=above>=8;
-  let y=null,up=false;if(fitB&&!hits(below))y=below;else if(fitA&&!hits(above)){y=above;up=true}
+  let y=null,up=false;
+  /* 292ב חלק 2 (#97): לחיצה על לשונית – ההודעה יורדת מתחת לשורת הלשוניות ולא מכסה אותן */
+  if(a.el.isConnected&&a.el.closest&&a.el.closest('#tabs')){
+    const n=document.getElementById('tabs'),q=n&&n.getBoundingClientRect();
+    if(q&&q.height){const u=q.bottom+10;if(u+h<=innerHeight-8&&!hits(u))y=u}}
+  if(y==null&&fitB&&!hits(below))y=below;else if(y==null&&fitA&&!hits(above)){y=above;up=true}
   if(y==null)return false;
   if(up)T.classList.add('up');
   const oy=a.fixed?0:scrollY;T.style.left=x+'px';T.style.top=(y+oy)+'px';T.style.setProperty('--ax',Math.round(Math.min(w-20,Math.max(8,(r[0]+r[2])/2-x-6)))+'px');return true}
