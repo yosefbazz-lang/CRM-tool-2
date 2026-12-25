@@ -71,7 +71,9 @@ jobs:
         run: test -f /tmp/audit/after/report.md && cat /tmp/audit/after/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always() && steps.route.outputs.fast != 'true'
-        with: {name: layout-shots, path: /tmp/audit, retention-days: 3}  # חיסכון באחסון (#14): צילומים נשמרים 3 ימים, לא 90
+        # 25/12/2026 (#14 שלב 4): המדידה הראתה 246 עותקים ו-10.9GB ב-3 ימי שמירה, 44MB לריצה –
+        # הכי גדול במאגר. יום אחד מספיק כדי לבדוק PR שנריץ היום; הכשל עצמו נשאר בלוג ובסיכום הריצה.
+        with: {name: layout-shots, path: /tmp/audit, retention-days: 1}
       - name: הצילומים לענף נפרד (לקריאה בלי הורדה, רק בענפי בדיקה)
         if: (always() && github.event_name == 'push') && steps.route.outputs.fast != 'true'
         env:
