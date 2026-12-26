@@ -4086,6 +4086,34 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T166 קרס:',str(e)[:400]); res['T166 מספר הגרסה בתפריט "עוד" בשיטה החדשה: "גרסה X.Y.Z (N)" (D-047)']=False
+    # T165 (292ב חלק חמישי, "כיוון ב"): גופן הטקסט Rubik (400, 500, 600, 700). הכותרות נשארות Secular One, ואחריו Rubik.
+    # בלי רשת הכלי נטען ועובד עם הגופנים החלופיים (הבדיקות חוסמות בקשות חיצוניות, ולכן זה המצב שנבדק כאן).
+    try:
+        async with async_playwright() as p:
+            b=await p.chromium.launch(); r={}
+            for w in (1400,390):
+                pg=await b.new_page(viewport={'width':w,'height':950}); eq=[]; pg.on('pageerror',lambda e:eq.append(str(e)))
+                async def rt(q):
+                    u=q.request.url
+                    if u.startswith('https://t.test/app'): await q.fulfill(body=H,content_type='text/html')
+                    else: await q.abort()
+                await pg.route('**/*',rt); await pg.goto('https://t.test/app'); await pg.wait_for_timeout(1200)
+                g=await pg.evaluate("""()=>{const bf=getComputedStyle(document.body).fontFamily;
+                  const h=document.querySelector('h1'); const hf=h?getComputedStyle(h).fontFamily:'';
+                  const lk=[...document.querySelectorAll('link[rel=stylesheet]')].map(l=>l.getAttribute('href')||'').join(' ');
+                  return {bf,hf,lk,items:document.querySelectorAll('#brief .btile').length}}""")
+                r[f'{w}: גוף הטקסט Rubik']= 'rubik' in g['bf'].lower()
+                r[f'{w}: גופן חלופי לגוף (עובד בלי רשת)']= ('segoe ui' in g['bf'].lower()) or ('arial' in g['bf'].lower())
+                r[f'{w}: הכותרות Secular One, ואחריו Rubik']= g['hf'].lower().replace('"','').startswith('secular one') and 'rubik' in g['hf'].lower()
+                r[f'{w}: הקישור לגופנים מבקש Rubik']= 'rubik' in g['lk'].lower()
+                r[f'{w}: בלי רשת הכלי נטען (שלושת ריבועי הסיכום קיימים)']= g['items']==3
+                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
+            bad=[k for k,v in r.items() if not v]
+            if bad: print('T165 נכשל:',bad)
+            res['T165 גופן הטקסט Rubik, כותרות Secular One ואחריו Rubik, ועבודה בלי רשת (292ב חלק 5)']= not bad
+            await b.close()
+    except Exception as e:
+        print('T165 קרס:',str(e)[:400]); res['T165 גופן הטקסט Rubik, כותרות Secular One ואחריו Rubik, ועבודה בלי רשת (292ב חלק 5)']=False
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
