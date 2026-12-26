@@ -267,7 +267,7 @@ function renderMain(){
       v.append(el('div',{class:'cbar'},el('button',{class:'btn primary',type:'button',onclick:()=>{editContact='new';render();requestAnimationFrame(()=>{const f=document.querySelector('#view .cform'),h=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0;if(f&&f.getBoundingClientRect().top<h+10)f.scrollIntoView({block:'start'})})}},'+ איש קשר חדש') /* IMP-350: ראש הטופס וה-X גלויים, לא מתחת לשורת החיפוש הצפה (קודם reveal – גלל רק כשהטופס מעל המסך) */,
         el('div',{class:'csearch'},el('span',{class:'csico','aria-hidden':'true'},'🔍'),inp,csq?el('button',{class:'csclr',type:'button','aria-label':'נקה את החיפוש',title:'נקה את החיפוש',onclick:clr},'✕'):null)));
     }
-    const cHit=c=>!csq||norm([c.name,c.company,c.department,c.role,c.note,...allEmails(c).map(x=>x.v)].join(' ')).includes(csq)||(csd.length>=3&&allPhones(c).some(x=>digits(x.v).includes(csd)));
+    const cHit=c=>!csq||norm([c.name,c.company,c.department,c.role,...allEmails(c).map(x=>x.v)].join(' ')).includes(csq)||(csd.length>=3&&allPhones(c).some(x=>digits(x.v).includes(csd)));
     const cs=[...contacts].filter(c=>c.id===editContact||cHit(c)).sort((a,b)=>(a.name||'').localeCompare(b.name||'','he'));
     if(csq&&!cs.length) v.append(empty('לא נמצא איש קשר','נסה מילה אחרת, או חלק ממספר הטלפון.'));
     else if(csq) v.append(el('div',{class:'small-hint csres',role:'status'},cs.length===1?'נמצא איש קשר אחד':'נמצאו '+cs.length+' אנשי קשר'));
