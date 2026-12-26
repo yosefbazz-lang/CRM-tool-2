@@ -1807,8 +1807,10 @@ async def main(path):
         r['איש קשר נשלח למודל רק בשם, תפקיד וחברה']=bool(ac) and 'c.name' in ac.group(1) and 'c.role' in ac.group(1) and 'c.company' in ac.group(1) and not LEG.search(ac.group(1))
         cm=re.search(r'const contactMatch=\(c,q\)=>(.*?);\n',src)
         r['contactMatch בלי keys ובלי note']=bool(cm) and not LEG.search(cm.group(1))
-        for w in (1280,390):
-            pg,eq=await page(b,H2,w=w)
+        async with async_playwright() as _p:
+          b2=await _p.chromium.launch()
+          for w in (1280,390):
+            pg,eq=await page(b2,H2,w=w)
             await tab(pg,'אנשי קשר')
             await pg.fill('#c-search',KW); await pg.wait_for_timeout(350)
             r[f'{w}: חיפוש לפי מילת זיהוי ישנה לא מוצא את איש הקשר']=await pg.evaluate("()=>!document.getElementById('crow-o9')")
@@ -1851,6 +1853,7 @@ async def main(path):
             r[f'{w}: בלי שגיאות בזמן הפתיחה']=not eq
             if eq: print('T167 שגיאות:',eq[:2])
             await pg.close()
+          await b2.close()
         bad=[k for k,v in r.items() if not v]
         if bad: print('T167 נכשל:',bad)
         res['T167 שדות ישנים (מילת זיהוי, הערה) מוסתרים מהממשק ומהמודל, והנתונים נשמרים בנתונים ובגיבוי']= not bad
