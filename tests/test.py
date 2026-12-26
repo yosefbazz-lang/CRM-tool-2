@@ -4093,11 +4093,19 @@ async def main(path):
         async with async_playwright() as p:
             b=await p.chromium.launch(); r={}
             EXP={'task':('משימה','rgb(219, 234, 254)'),'follow':('מעקב','rgb(237, 233, 254)'),'rem':('תזכורת חוזרת','rgb(204, 251, 241)')}
+            # כל כרטיס נבדק בנפרד, לפי המזהה שלו: בלי זה כרטיס מאוחר מאותו סוג דרס תוצאה של קודם (CodeRabbit r5059087638).
+            # והשורה כולה מושווית למלל המצופה מהנתונים – הסוג, הרשימה והמספר, באותו סדר (CodeRabbit r5059087641)
             Q="""(sel)=>{const L=c=>{const m=(c.match(/[\\d.]+/g)||[0,0,0]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*m[0]+.7152*m[1]+.0722*m[2]};
               const cr=(a,b)=>{const x=L(a),y=L(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-              return [...document.querySelectorAll(sel)].map(c=>{const k=c.querySelector('.kpill'),s=k?getComputedStyle(k):null;
-                return {has:!!k,one:c.querySelectorAll('.kpill').length,k:k?['task','follow','rem'].find(x=>k.classList.contains('k-'+x)):'',txt:k?k.textContent:'',bg:s?s.backgroundColor:'',c:s?cr(s.color,s.backgroundColor):0,
-                  first:k?c.firstChild===k:false,line:c.textContent,rad:s?parseFloat(s.borderTopLeftRadius):0}})}"""
+              const one=(c)=>{const box=c.closest('[id]'),id=box?box.id.replace(/^(task|bcard)-/,''):'';
+                const t=window.__all('tasks').find(x=>x.id===id); if(!t) return {id,missing:true};
+                const dk=['task','follow','rem'].find(x=>box.classList.contains('k-'+x)), KN={task:'משימה',follow:'מעקב',rem:'תזכורת חוזרת'};
+                const exp=[KN[dk],t.list,t.num?'#'+t.num:''].filter(Boolean).join(' · ');
+                const k=c.querySelector('.kpill'),s=k?getComputedStyle(k):null;
+                return {id,num:t.num,dk,exp,has:!!k,one:c.querySelectorAll('.kpill').length,k:k?['task','follow','rem'].find(x=>k.classList.contains('k-'+x)):'',
+                  txt:k?k.textContent:'',bg:s?s.backgroundColor:'',c:s?cr(s.color,s.backgroundColor):0,
+                  first:k?c.firstChild===k:false,line:c.textContent.replace(/\\s+/g,' ').trim(),rad:s?parseFloat(s.borderTopLeftRadius):0}};
+              return [...document.querySelectorAll(sel)].map(one)}"""
             for w in (1280,390):
                 for th in ('light','dark'):
                     pg,eq=await page(b,H,w=w)
@@ -4108,17 +4116,21 @@ async def main(path):
                     hl=await pg.evaluate(Q,'#view li.item.cardrow.tile .ccat')
                     for nm,v in (('מסך ראשון',hb),('רשימה',hl)):
                         r[f'{tag} {nm}: יש כרטיסים']=len(v)>0
-                        r[f'{tag} {nm}: בכל כרטיס תגית סוג אחת']=all(x['has'] and x['one']==1 for x in v)
+                        r[f'{tag} {nm}: לכל כרטיס יש משימה מתאימה']=all(not x.get('missing') for x in v)
                         kinds=set()
                         for x in v:
-                            if not x['has']: continue
-                            e=EXP.get(x['k'],('',''))
-                            kinds.add(x['k'])
-                            r[f'{tag} {nm} {x["k"]}: השם בתגית ({x["txt"]})']=x['txt']==e[0]
-                            r[f'{tag} {nm} {x["k"]}: הצבע ({x["bg"]})']=x['bg']==e[1]
-                            r[f'{tag} {nm} {x["k"]}: קריא ({x["c"]:.1f})']=x['c']>=4.5
-                            r[f'{tag} {nm} {x["k"]}: מעוגלת']=x['rad']>=6
-                            r[f'{tag} {nm} {x["k"]}: בתחילת השורה, והשורה כמו קודם']=x['first'] and x['line'].startswith(e[0])
+                            if x.get('missing'): continue
+                            e=EXP.get(x['dk'],('',''))
+                            kinds.add(x['dk'])
+                            cid=f'{nm} #{x["num"]} ({x["dk"]})'
+                            r[f'{tag} {cid}: תגית סוג אחת']=x['has'] and x['one']==1
+                            r[f'{tag} {cid}: התגית לפי הסוג של הנתונים']=x['k']==x['dk']
+                            r[f'{tag} {cid}: השם בתגית ({x["txt"]})']=x['txt']==e[0]
+                            r[f'{tag} {cid}: הצבע ({x["bg"]})']=x['bg']==e[1]
+                            r[f'{tag} {cid}: קריא ({x["c"]:.1f})']=x['c']>=4.5
+                            r[f'{tag} {cid}: מעוגלת']=x['rad']>=6
+                            r[f'{tag} {cid}: התגית ראשונה בשורה']=x['first']
+                            r[f'{tag} {cid}: השורה במלואה כמו קודם ({x["line"]})']=x['line']==x['exp']
                         if nm=='רשימה': r[f'{tag} {nm}: שלושת הסוגים מופיעים ({sorted(kinds)})']=kinds=={'task','follow','rem'}
                     r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
                     r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
