@@ -723,6 +723,9 @@ html.twin-on,html.twin-on body{overflow:hidden}
 #view .twin-ul>li.item.cardrow .cfoot{margin-inline:-6px;padding-inline:6px}
 #view .twin-ul.tw-narrow li.item.cardrow .tstrip .ttab:not([aria-selected="true"]) .tn{display:none}#view .twin-ul.tw-narrow li.item.cardrow .tstrip .ttab:not([aria-selected="true"]){flex:0 0 auto;padding-inline:10px}
 #view li.item.cardrow .tstrip .ttab .ti{font-style:normal}
+/* 292ב חלק 3 (#98): אייקון לבן בריבוע מעוגל בצבע הלשונית – חלון המשימה וחלון העריכה */
+.ti.tico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:22px;border-radius:7px;font-size:0;line-height:0}
+.ti.tico svg{display:block;width:14px;height:14px}
 
 
 /* IMP-266 (TSK-57, BOX-49): בכל לשונית סמל + שם מלא (בלי מספר), כולן בשורה אחת; רוחב הכרטיס נקבע לפי הלשוניות (--cmin, fitTabs).
