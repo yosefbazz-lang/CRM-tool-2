@@ -1792,7 +1792,7 @@ async def main(path):
     if True:
         r={}
         KW='מילתזיהוייחודית'; NT='הערהסודיתייחודית'
-        OLDC={'id':'o9','name':'איש קשר ותיק','phone':'035550009','email':'old9@test.t','note':NT,'keys':KW,'company':'חברה ותיקה'}
+        OLDC={'id':'o9','name':'איש קשר ותיק','phone':'02-0000003','email':'old9@test.t','note':NT,'keys':KW,'company':'חברה ותיקה'}
         OLDT={'id':'o9t','num':98,'text':'משימה ותיקה','status':'open','contact_ids':['o9']}
         hook="window.__sample={json:async p=>{window.__prompt=p;return {answer:'בסדר',actions:[]}}};"
         H2=H.replace('<script>'+STUB,'<script>'+hook+'</script><script>'+STUB,1)
