@@ -75,14 +75,14 @@ function editFold(t,a,ed){
     tw.append(B[c]); /* IMP-348: בלי X – לחיצה נוספת על הכפתור סוגרת */ B[c].setAttribute('aria-expanded','true'); B[c].lastChild.textContent='▴';
     tw.after(el('div',{class:'cbox '+K[c]},el('div',{class:'foldpanel cpanel epanel ep-'+c},P[c])))};
   /* IMP-352: סמל, שם ומספר בנפרד – בחלון צר הסמל ומתחתיו השם, כמו בלשוניות של חלון הכרטיס */
-  const lab=s=>{const m=s.match(/^(\S+)\s+(.*?)(?:\s*·\s*(\d+))?$/); return m?[el('i',{class:'ti','aria-hidden':'true'},m[1]),' ',el('span',{class:'tn'},m[2]),el('span',{class:'tc'},m[3]!=null?' · '+m[3]:'')]:[s]};
+  const lab=s=>{const m=s.match(/^(\S+)\s+(.*?)(?:\s*·\s*(\d+))?$/); return m?[symIco(m[1]),' ',el('span',{class:'tn'},m[2]),el('span',{class:'tc'},m[3]!=null?' · '+m[3]:'')]:[s]};
   for(const c of ['fa','fc','fl','fr','ff']){B[c]=el('button',{class:'foldbtn '+c,type:'button','aria-expanded':'false',title:L[c],onclick:()=>{if(cur===c) close(); else open(c); B[c].focus()}},el('span',{},...lab(L[c])),el('span',{class:'fcaret','aria-hidden':'true'},'▾')); fold.append(B[c])}
   if(editOpen.has(t.id)) open(editOpen.get(t.id));
   return fold;
 }
 /* IMP-248: קובץ שנוסף או הוצא במשימה פתוחה – מעדכנים רק את ריבוע הקבצים, בלי לבנות מחדש את הטופס */
 function refreshEditFiles(){document.querySelectorAll('.efold .fih').forEach(h=>{const t=tasks.find(x=>x.id===h.dataset.fih); if(!t) return; const had=h.contains(document.activeElement); h.replaceChildren(cardFilesBox(t));
-  const fb=h.closest('.efold')&&h.closest('.efold').querySelector('.foldbtn.ff'), n=(t.files||[]).length; if(fb){const tc=fb.querySelector('.tc'); if(tc) tc.textContent=' · '+n; else if(fb.firstChild) fb.firstChild.textContent='📎 קבצים · '+n; fb.title='📎 קבצים · '+n}
+  const fb=h.closest('.efold')&&h.closest('.efold').querySelector('.foldbtn.ff'), n=(t.files||[]).length; if(fb){const tc=fb.querySelector('.tc'); if(tc) tc.textContent=' · '+n; else if(fb.firstElementChild) tabLabel(fb.firstElementChild,'📎','קבצים',n); fb.title='📎 קבצים · '+n}
   if(had){const b=h.querySelector('.addmenu-btn'); b&&b.focus()}})}
 function cardify(li,t){
   const fc=li.querySelector(':scope>.row>div:first-child'), th=fc&&fc.querySelector(':scope>.thead'); if(!th) return;
@@ -115,7 +115,7 @@ function cardify(li,t){
    const closeAll=()=>{closeCardTabs(t.id); render(); focusSoon('#task-'+CSS.escape(t.id)+' .ttab.fn')};
    const strip=el('div',{class:'tstrip',role:'tablist'});
    /* IMP-348: סמל ושם בנפרד – בטלפון לשונית סגורה מציגה רק את הסמל, כדי שכל הלשוניות ייכנסו בשורה אחת בלי גלילה */
-   const tl=t=>{const m=t.match(/^(\S+)\s+(.*)$/); return m?[el('i',{class:'ti','aria-hidden':'true'},m[1]),' ',el('span',{class:'tn'},m[2])]:[t]};
+   const tl=t=>{const m=t.match(/^(\S+)\s+(.*)$/); return m?[symIco(m[1]),' ',el('span',{class:'tn'},m[2])]:[t]};
    const nb=el('button',{class:'ttab fn',type:'button',role:'tab','aria-selected':String(!ob),'aria-label':'📌 הצעד הבא',title:'📌 הצעד הבא',onclick:()=>{if(ob) closeAll()}},el('span',{},...tl('📌 הצעד הבא')));
    strip.append(nb); fitTabsSoon();
    for(const b of [...fd.querySelectorAll(':scope>.foldbtn')]){const sp=b.querySelector('span'), full=sp?sp.textContent.trim():'', on=b===ob;

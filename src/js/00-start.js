@@ -13,14 +13,31 @@ const TICO={home:'M3 11.2 12 4l9 7.2V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z
   today:'M7 2v3M17 2v3M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   inbox:'M4 13h4l1.5 2.5h5L16 13h4M4 13 6.5 5h11L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z',
   all:'M4 6h16M4 12h16M4 18h16', done:'M4 12.5 9.5 18 20 6.5',
-  people:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21a7.5 7.5 0 0 1 15 0'};
-function tabIco(t){
+  people:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 21a7.5 7.5 0 0 1 15 0',
+  /* 292ב חלק 3 (#98): אותם אייקונים, ללשוניות חלון המשימה ולחלון העריכה – בלי צורות כפולות */
+  pin:'M5 21V4h11l-2 4 2 4H5', bolt:'M13 2 4 14h7l-1 8 9-12h-7z',
+  person:'M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  link:'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
+  swap:'M7 7h13l-4-4M17 17H4l4 4',
+  clip:'M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8'};
+/* ריבוע מעוגל בצבע הנתון, ובתוכו אייקון לבן – המשותף ללשוניות למעלה ולחלון המשימה */
+function icoBox(ic,color,ink){
   const NS='http://www.w3.org/2000/svg', s=document.createElementNS(NS,'svg');
   s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true');
-  const p=document.createElementNS(NS,'path'); p.setAttribute('d',TICO[t.ic]||'');
-  p.setAttribute('fill','none'); p.setAttribute('stroke',t.ink||'#fff'); p.setAttribute('stroke-width','2');
+  const p=document.createElementNS(NS,'path'); p.setAttribute('d',TICO[ic]||'');
+  p.setAttribute('fill','none'); p.setAttribute('stroke',ink||'#fff'); p.setAttribute('stroke-width','2');
   p.setAttribute('stroke-linecap','round'); p.setAttribute('stroke-linejoin','round'); s.append(p);
-  const w=el('span',{class:'tico','aria-hidden':'true'}); w.style.background=t.c; w.append(s); return w;
+  const w=el('span',{class:'tico','aria-hidden':'true'}); w.style.background=color; w.append(s); return w;
+}
+const tabIco=t=>icoBox(t.ic,t.c,t.ink);
+/* 292ב חלק 3 (#98, "כיוון ב" 7960083689): בלשוניות חלון המשימה ובחלון העריכה הסמל הוחלף באייקון לבן בריבוע בצבע הלשונית */
+const CICO={'📌':['pin','#1F7A55'],'⚡':['bolt','#B4500A'],'👤':['person','#1D4ED8'],'🔗':['link','#6B46C1'],'↔':['swap','#0F766E'],'📎':['clip','#1D4ED8']};
+const symIco=s=>{const k=CICO[s]; if(!k) return el('i',{class:'ti','aria-hidden':'true'},s);
+  const w=icoBox(k[0],k[1]); w.classList.add('ti'); return w};
+/* 292ב חלק 3: עדכון תווית של לשונית במקום (כמו lab/tl) – שומר על האייקון, ולא מחזיר את הסמל הישן */
+function tabLabel(sp,sym,name,num){
+  if(!sp) return;
+  sp.replaceChildren(symIco(sym),' ',el('span',{class:'tn'},name),num==null?'':el('span',{class:'tc'},' · '+num));
 }
 /* S-180: כשהכלי שם את הסמן בשדה שיש בו טקסט – הסמן בסוף הטקסט (בעברית: משמאל), ולא בתחילתו */
 for(const P of [HTMLInputElement.prototype,HTMLTextAreaElement.prototype]){const _f=P.focus;P.focus=function(o){_f.call(this,o);try{if(this.value&&this.selectionStart===0&&this.selectionEnd===0&&(this.tagName==='TEXTAREA'||/^(text|search|url|email|tel)$/.test(this.type))){const n=this.value.length;this.setSelectionRange(n,n)}}catch(_){}}}
