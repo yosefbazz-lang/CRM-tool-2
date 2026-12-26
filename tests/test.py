@@ -4146,6 +4146,34 @@ async def main(path):
                         r[f'{tag} {k}: שם לקורא מסך ({x["lab"][:20]})']=len(x['lab'])>=4
                     r[f'{tag}: בלי גלילה הצידה']=await pg.evaluate("()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth")
                     r[f'{tag}: בלי שגיאות']=not eq; await pg.close()
+            # 292ב חלק 3 (CodeRabbit r5058240492): נתיב הכתיבה של התווית — קישור והסרת איש קשר, וכשל שמירה עם חזרה —
+            # לא מחזיר את הסמל הישן ולא מוחק את הריבוע. הבדיקה נכשלת על הקוד שלפני התיקון.
+            for fail in (False,True):
+                pg,eq=await page(b,H,w=1280)
+                tid=await pg.evaluate("()=>{const t=window.__all('tasks').find(t=>t.status!=='done'&&t.status!=='inbox');window.__remote('tasks',t.id,{contact_ids:null,vs_id:null});return t.id}")
+                await pg.wait_for_timeout(300); await tab(pg,'כל הפתוחות'); await peek(pg,tid); await pg.wait_for_timeout(300)
+                await pg.evaluate("()=>{const f=document.querySelector('#view .twin li.item.cardrow .foldbtn.fc');if(f)f.click()}"); await pg.wait_for_timeout(300)
+                if fail: await pg.evaluate("()=>{window.__failUpd=(n,id,d)=>n==='tasks'&&d&&'contact_ids' in d}")
+                B='#view .twin .ctside:not(.ed)'; F='#view .twin .foldbtn.fc'
+                probe="""(s)=>{const b=document.querySelector(s),i=b&&b.querySelector('.tico');
+                  return {ico:!!i,bg:i?getComputedStyle(i).backgroundColor:'',w:i?i.getBoundingClientRect().width:0,
+                    emo:/[📌⚡👤🔗↔📎]/u.test(b?b.innerText:''),txt:(b?b.innerText:'').replace(/ +/g,' ').trim()}}"""
+                tag='כשל שמירה' if fail else 'הצלחה'
+                await pg.click(B+' .ct-add'); await pg.wait_for_timeout(200)
+                await pg.click(B+' .addpop button:has-text("שייך איש קשר קיים")'); await pg.wait_for_timeout(250)
+                await pg.keyboard.type('משה'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(900)
+                v=await pg.evaluate(probe,F)
+                r[f'{tag} בקישור: האייקון נשאר ריבוע ({v["bg"]}, {v["w"]:.0f})']=v['ico'] and v['bg']=='rgb(29, 78, 216)' and 16<=v['w']<=30
+                r[f'{tag} בקישור: בלי הסמל הישן ({v["txt"][:26]})']=not v['emo']
+                if fail:
+                    r['כשל: מופיעה הודעה שהשינוי לא נשמר']=await pg.evaluate("()=>document.body.innerText.includes('לא נשמר')")
+                else:
+                    await pg.evaluate("(s)=>{const x=document.querySelector(s+' .ctlinked .lx:not(.led)');if(x)x.click()}",B); await pg.wait_for_timeout(800)
+                    v2=await pg.evaluate(probe,F)
+                    r[f'הסרה: האייקון נשאר ריבוע ({v2["bg"]})']=v2['ico'] and v2['bg']=='rgb(29, 78, 216)'
+                    r[f'הסרה: בלי הסמל הישן ({v2["txt"][:26]})']=not v2['emo']
+                    r[f'הסרה: המספר בתווית מתעדכן ({v2["txt"][:26]})']='· 0' in v2['txt']
+                r[f'{tag} בקישור: בלי שגיאות']=not eq; await pg.close()
             bad=[k for k,v in r.items() if not v]
             if bad: print('T163 נכשל:',bad[:12])
             res['T163 לשוניות חלון המשימה: אייקון לבן בריבוע מעוגל בצבע הלשונית, במקום הסמל (292ב חלק 3)']= not bad

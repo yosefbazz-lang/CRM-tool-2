@@ -1548,6 +1548,11 @@ const tabIco=t=>icoBox(t.ic,t.c,t.ink);
 const CICO={'📌':['pin','#1F7A55'],'⚡':['bolt','#B4500A'],'👤':['person','#1D4ED8'],'🔗':['link','#6B46C1'],'↔':['swap','#0F766E'],'📎':['clip','#1D4ED8']};
 const symIco=s=>{const k=CICO[s]; if(!k) return el('i',{class:'ti','aria-hidden':'true'},s);
   const w=icoBox(k[0],k[1]); w.classList.add('ti'); return w};
+/* 292ב חלק 3: עדכון תווית של לשונית במקום (כמו lab/tl) – שומר על האייקון, ולא מחזיר את הסמל הישן */
+function tabLabel(sp,sym,name,num){
+  if(!sp) return;
+  sp.replaceChildren(symIco(sym),' ',el('span',{class:'tn'},name),num==null?'':el('span',{class:'tc'},' · '+num));
+}
 /* S-180: כשהכלי שם את הסמן בשדה שיש בו טקסט – הסמן בסוף הטקסט (בעברית: משמאל), ולא בתחילתו */
 for(const P of [HTMLInputElement.prototype,HTMLTextAreaElement.prototype]){const _f=P.focus;P.focus=function(o){_f.call(this,o);try{if(this.value&&this.selectionStart===0&&this.selectionEnd===0&&(this.tagName==='TEXTAREA'||/^(text|search|url|email|tel)$/.test(this.type))){const n=this.value.length;this.setSelectionRange(n,n)}}catch(_){}}}
 let cEditForm={}; /* S-174 */ const cActsOpen=new Set(), cTasksOpen=new Set(); /* S-178 */ let tasks=[], contacts=[]; let db=null; let tab='home'; let openId=null; let personOpen=null; let editContact=null;
@@ -2134,10 +2139,10 @@ function contactsEditor(t,opts={}){
   /* S-167: בשורה (live) – כל שינוי באנשי הקשר נשמר מיד, בלי "שמור" */
   const L=!!opts.live, SV=L?'':' לחץ "שמור" כדי לשמור.';
   const persist=()=>{ if(!L) return; const v=ids.length?[...new Set(ids)]:null; const cur=tasks.find(x=>x.id===t.id); const prev=cur?(cur.contact_ids||null):null; if(cur) cur.contact_ids=v;
-    const fb=wrap.closest('li')&&wrap.closest('li').querySelector('.foldbtn.fc span'); if(fb) fb.textContent='👤 אנשי קשר · '+(v?v.length:0);
+    const fb=wrap.closest('li')&&wrap.closest('li').querySelector('.foldbtn.fc span'); if(fb) tabLabel(fb,'👤','אנשי קשר',v?v.length:0);
     /* מוגן: ד. הקשרים בין משימות לאנשי קשר – לא לשנות בלי אישור מפורש של היזם (I-040A.8) */
     /* ב5 (T142, ביקורת GPT על 284, 3א-2): כשל בשמירה – הכרטיס חוזר למה שנשמר באמת (רק אם לא השתנה מאז), ולא נשאר משויך על המסך בלבד */
-    if(db) Store.update('tasks',t.id,{contact_ids:v}).catch(()=>{const c2=tasks.find(x=>x.id===t.id); if(c2&&JSON.stringify(c2.contact_ids||null)===JSON.stringify(v)){c2.contact_ids=prev; ids.splice(0,ids.length,...(prev||[])); if(fb) fb.textContent='👤 אנשי קשר · '+ids.length; if(wrap.isConnected) draw()} showBanner('השינוי באנשי הקשר לא נשמר. נסה שוב.')}) };
+    if(db) Store.update('tasks',t.id,{contact_ids:v}).catch(()=>{const c2=tasks.find(x=>x.id===t.id); if(c2&&JSON.stringify(c2.contact_ids||null)===JSON.stringify(v)){c2.contact_ids=prev; ids.splice(0,ids.length,...(prev||[])); if(fb) tabLabel(fb,'👤','אנשי קשר',ids.length); if(wrap.isConnected) draw()} showBanner('השינוי באנשי הקשר לא נשמר. נסה שוב.')}) };
   const draw=()=>{
     const linked=ids.map(id=>contacts.find(c=>c.id===id)).filter(Boolean);
     const icons=c=>[allPhones(c).length?'📞':'',allEmails(c).length?'✉️':'',c.site?'🌐':''].filter(Boolean).map(i=>el('span',{class:'lic'},i));
@@ -3026,7 +3031,7 @@ function editFold(t,a,ed){
 }
 /* IMP-248: קובץ שנוסף או הוצא במשימה פתוחה – מעדכנים רק את ריבוע הקבצים, בלי לבנות מחדש את הטופס */
 function refreshEditFiles(){document.querySelectorAll('.efold .fih').forEach(h=>{const t=tasks.find(x=>x.id===h.dataset.fih); if(!t) return; const had=h.contains(document.activeElement); h.replaceChildren(cardFilesBox(t));
-  const fb=h.closest('.efold')&&h.closest('.efold').querySelector('.foldbtn.ff'), n=(t.files||[]).length; if(fb){const tc=fb.querySelector('.tc'); if(tc) tc.textContent=' · '+n; else if(fb.firstChild) fb.firstChild.textContent='📎 קבצים · '+n; fb.title='📎 קבצים · '+n}
+  const fb=h.closest('.efold')&&h.closest('.efold').querySelector('.foldbtn.ff'), n=(t.files||[]).length; if(fb){const tc=fb.querySelector('.tc'); if(tc) tc.textContent=' · '+n; else if(fb.firstElementChild) tabLabel(fb.firstElementChild,'📎','קבצים',n); fb.title='📎 קבצים · '+n}
   if(had){const b=h.querySelector('.addmenu-btn'); b&&b.focus()}})}
 function cardify(li,t){
   const fc=li.querySelector(':scope>.row>div:first-child'), th=fc&&fc.querySelector(':scope>.thead'); if(!th) return;

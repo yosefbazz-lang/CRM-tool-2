@@ -82,7 +82,7 @@ function editFold(t,a,ed){
 }
 /* IMP-248: קובץ שנוסף או הוצא במשימה פתוחה – מעדכנים רק את ריבוע הקבצים, בלי לבנות מחדש את הטופס */
 function refreshEditFiles(){document.querySelectorAll('.efold .fih').forEach(h=>{const t=tasks.find(x=>x.id===h.dataset.fih); if(!t) return; const had=h.contains(document.activeElement); h.replaceChildren(cardFilesBox(t));
-  const fb=h.closest('.efold')&&h.closest('.efold').querySelector('.foldbtn.ff'), n=(t.files||[]).length; if(fb){const tc=fb.querySelector('.tc'); if(tc) tc.textContent=' · '+n; else if(fb.firstChild) fb.firstChild.textContent='📎 קבצים · '+n; fb.title='📎 קבצים · '+n}
+  const fb=h.closest('.efold')&&h.closest('.efold').querySelector('.foldbtn.ff'), n=(t.files||[]).length; if(fb){const tc=fb.querySelector('.tc'); if(tc) tc.textContent=' · '+n; else if(fb.firstElementChild) tabLabel(fb.firstElementChild,'📎','קבצים',n); fb.title='📎 קבצים · '+n}
   if(had){const b=h.querySelector('.addmenu-btn'); b&&b.focus()}})}
 function cardify(li,t){
   const fc=li.querySelector(':scope>.row>div:first-child'), th=fc&&fc.querySelector(':scope>.thead'); if(!th) return;

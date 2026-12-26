@@ -34,6 +34,11 @@ const tabIco=t=>icoBox(t.ic,t.c,t.ink);
 const CICO={'📌':['pin','#1F7A55'],'⚡':['bolt','#B4500A'],'👤':['person','#1D4ED8'],'🔗':['link','#6B46C1'],'↔':['swap','#0F766E'],'📎':['clip','#1D4ED8']};
 const symIco=s=>{const k=CICO[s]; if(!k) return el('i',{class:'ti','aria-hidden':'true'},s);
   const w=icoBox(k[0],k[1]); w.classList.add('ti'); return w};
+/* 292ב חלק 3: עדכון תווית של לשונית במקום (כמו lab/tl) – שומר על האייקון, ולא מחזיר את הסמל הישן */
+function tabLabel(sp,sym,name,num){
+  if(!sp) return;
+  sp.replaceChildren(symIco(sym),' ',el('span',{class:'tn'},name),num==null?'':el('span',{class:'tc'},' · '+num));
+}
 /* S-180: כשהכלי שם את הסמן בשדה שיש בו טקסט – הסמן בסוף הטקסט (בעברית: משמאל), ולא בתחילתו */
 for(const P of [HTMLInputElement.prototype,HTMLTextAreaElement.prototype]){const _f=P.focus;P.focus=function(o){_f.call(this,o);try{if(this.value&&this.selectionStart===0&&this.selectionEnd===0&&(this.tagName==='TEXTAREA'||/^(text|search|url|email|tel)$/.test(this.type))){const n=this.value.length;this.setSelectionRange(n,n)}}catch(_){}}}
 let cEditForm={}; /* S-174 */ const cActsOpen=new Set(), cTasksOpen=new Set(); /* S-178 */ let tasks=[], contacts=[]; let db=null; let tab='home'; let openId=null; let personOpen=null; let editContact=null;
