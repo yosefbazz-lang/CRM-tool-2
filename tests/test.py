@@ -1785,6 +1785,78 @@ async def main(path):
         if bad: print('T77 נכשל:',bad)
         res['T77 נתונים ישנים נטענים, ושמירה לא מאבדת שדות (IMP-304, בדיקה ג)']= not bad
         await b.close()
+    # T167 (Alpha 25/12/2026: "הסתרת שדות למידת ניהול המשימות הישנים מהממשק ומהקשר המודל... בלי מחיקת נתונים, עם בדיקת נתונים
+    #   וגיבוי"): שני השדות הישנים של איש קשר – keys (מילת זיהוי) ו-note (הערה) – מוסתרים מכל מקום שבו הם נראים או משפיעים:
+    #   לא מחפשים לפיהם (לא ברשימת אנשי הקשר ולא בחיפוש הראשי), לא מוצגים בכרטיס, ולא נשלחים למודל. הנתונים נשארים:
+    #   אחרי שמירה מהטופס, אחרי קריאה מהמאגר, ובקובץ הגיבוי.
+    if True:
+        r={}
+        KW='מילתזיהוייחודית'; NT='הערהסודיתייחודית'
+        OLDC={'id':'o9','name':'איש קשר ותיק','phone':'02-0000003','email':'old9@test.t','note':NT,'keys':KW,'company':'חברה ותיקה'}
+        OLDT={'id':'o9t','num':98,'text':'משימה ותיקה','status':'open','contact_ids':['o9']}
+        hook="window.__sample={json:async p=>{window.__prompt=p;return {answer:'בסדר',actions:[]}}};"
+        H2=H.replace('<script>'+STUB,'<script>'+hook+'</script><script>'+STUB,1)
+        H2=H2.replace("const C=[","const C=["+json.dumps(OLDC,ensure_ascii=False)+",",1).replace("T.push({id:'tin'","T.push("+json.dumps(OLDT,ensure_ascii=False)+");T.push({id:'tin'",1)
+        r['הנתונים הישנים הוזרקו (איש קשר עם keys ו-note ומשימה שלו)']=H2.count(KW)==H.count(KW)+1 and H2.count('o9t')==H.count('o9t')+1
+        # סטטי: השדות הישנים לא מופיעים בקוד שנשלח למודל (taskBrief) ולא בחיפוש
+        src=re.sub(r'<script type="text/markdown" id="implog-src">.*?</script>','',H2,flags=re.S)
+        tb=re.search(r'function taskBrief\(t\)\{(.*?)\n\}',src,re.S)
+        LEG=re.compile(r'\b(keys|note)\b')  # \b – כדי ש"notes" החוקי לא ייחשב
+        r['הקשר המודל (taskBrief) בלי keys ובלי note']=bool(tb) and not LEG.search(tb.group(1))
+        ac=re.search(r'const aiContactLine=(.*?);\n',src)
+        r['איש קשר נשלח למודל רק בשם, תפקיד וחברה']=bool(ac) and 'c.name' in ac.group(1) and 'c.role' in ac.group(1) and 'c.company' in ac.group(1) and not LEG.search(ac.group(1))
+        cm=re.search(r'const contactMatch=\(c,q\)=>(.*?);\n',src)
+        r['contactMatch בלי keys ובלי note']=bool(cm) and not LEG.search(cm.group(1))
+        async with async_playwright() as _p:
+          b2=await _p.chromium.launch()
+          for w in (1280,390):
+            pg,eq=await page(b2,H2,w=w)
+            await tab(pg,'אנשי קשר')
+            await pg.fill('#c-search',KW); await pg.wait_for_timeout(350)
+            r[f'{w}: חיפוש לפי מילת זיהוי ישנה לא מוצא את איש הקשר']=await pg.evaluate("()=>!document.getElementById('crow-o9')")
+            await pg.fill('#c-search',NT); await pg.wait_for_timeout(350)
+            r[f'{w}: חיפוש לפי הערה ישנה לא מוצא את איש הקשר']=await pg.evaluate("()=>!document.getElementById('crow-o9')")
+            await pg.fill('#c-search','ותיק'); await pg.wait_for_timeout(350)
+            r[f'{w}: חיפוש לפי השם כן מוצא']=await pg.evaluate("()=>!!document.getElementById('crow-o9')")
+            await pg.fill('#c-search',''); await pg.wait_for_timeout(200)
+            await csel(pg,'o9'); await pg.wait_for_timeout(250)
+            txt=await pg.evaluate("()=>{const c=document.getElementById('ccard-o9');return c?c.textContent:''}")
+            r[f'{w}: מילת הזיהוי וההערה לא מוצגות בכרטיס']=bool(txt) and KW not in txt and NT not in txt
+            # החיפוש הראשי (שורת "משימה חדשה או חיפוש")
+            await tab(pg,'כל הפתוחות')
+            await pg.fill('#capture',KW); await pg.wait_for_timeout(500)
+            r[f'{w}: החיפוש הראשי לא מחזיר את איש הקשר לפי מילת זיהוי']=await pg.evaluate("()=>{const b=document.getElementById('cmd-res');return !b||b.hidden||![...b.querySelectorAll('.ritem')].some(e=>e.textContent.includes('איש קשר ותיק'))}")
+            await pg.fill('#capture',NT); await pg.wait_for_timeout(500)
+            r[f'{w}: החיפוש הראשי לא מחזיר את איש הקשר לפי הערה']=await pg.evaluate("()=>{const b=document.getElementById('cmd-res');return !b||b.hidden||![...b.querySelectorAll('.ritem')].some(e=>e.textContent.includes('איש קשר ותיק'))}")
+            await pg.evaluate("()=>{const c=document.getElementById('capture');if(c){c.value='';c.dispatchEvent(new Event('input',{bubbles:true}))}}"); await pg.wait_for_timeout(200)
+            # ההקשר של המודל – מה שנשלח בפועל
+            await pg.evaluate("()=>{const i=document.getElementById('ai-input');i.value='מה יש לי היום?';document.getElementById('ai-form').requestSubmit()}")
+            await pg.wait_for_timeout(500)
+            pr=await pg.evaluate("()=>window.__prompt||''")
+            r[f'{w}: ההקשר שנשלח למודל נבנה']=bool(pr) and 'המשימות הפתוחות' in pr
+            r[f'{w}: ההקשר למודל בלי מילת זיהוי ובלי הערה']=bool(pr) and KW not in pr and NT not in pr and '"keys"' not in pr and '"note"' not in pr
+            # הנתונים לא נמחקו: שמירה מהטופס משאירה אותם
+            await tab(pg,'אנשי קשר'); await csel(pg,'o9'); await csel(pg,'o9'); await pg.wait_for_timeout(200)
+            await pg.click('#ccard-o9 .foldbtn.fa'); await pg.wait_for_timeout(150); await csel(pg,'o9'); await pg.click('#ccard-o9 .edbtn'); await pg.wait_for_timeout(300)
+            await pg.click('.cf-save'); await pg.wait_for_timeout(400)
+            saved=await pg.evaluate("()=>{const c=(window.__all('contacts')||[]).find(x=>x.id==='o9');return c?{keys:c.keys,note:c.note}:null}")
+            r[f'{w}: אחרי שמירה מהטופס keys ו-note נשארו בנתונים']=bool(saved) and saved.get('keys')==KW and saved.get('note')==NT
+            # ...ובגיבוי
+            await tab(pg,'כל הפתוחות'); await pg.wait_for_timeout(200)
+            await pg.evaluate("()=>{window.__dlOn=1;window.__dl=[]}"); await pg.click('#more-btn'); await pg.wait_for_timeout(350); await pg.click('#backup-btn'); await pg.wait_for_timeout(500)
+            bk=await pg.evaluate("()=>(window.__dl&&window.__dl[0])?window.__dl[0].data:null")
+            if bk:
+                bko=(json.loads(bk).get('contacts') or [])
+                hit=[c for c in bko if c.get('id')=='o9']
+                r[f'{w}: הגיבוי כולל keys ו-note של אותו איש קשר']=bool(hit) and hit[0].get('keys')==KW and hit[0].get('note')==NT
+            else: r[f'{w}: הגיבוי כולל keys ו-note של אותו איש קשר (אין קובץ)']=False
+            r[f'{w}: בלי שגיאות בזמן הפתיחה']=not eq
+            if eq: print('T167 שגיאות:',eq[:2])
+            await pg.close()
+          await b2.close()
+        bad=[k for k,v in r.items() if not v]
+        if bad: print('T167 נכשל:',bad)
+        res['T167 שדות ישנים (מילת זיהוי, הערה) מוסתרים מהממשק ומהמודל, והנתונים נשמרים בנתונים ובגיבוי']= not bad
     # T78 (IMP-305, בדיקת רוחב ד): שאריות – אין פונקציה בקוד שאף אחד לא קורא לה, ואין מזהה רכיב (CIDS) עם #id שלא קיים בשום מקום בקוד
     if True:
         import re as _re

@@ -30,6 +30,9 @@ function editBtn(t){ /* S-165: פותח את חלון העריכה של המשי
 /* S-159: דגל מצויר (עם מקל) במקום 🏁 – נראה אותו דבר בכל מכשיר, בצבע הכפתור */
 const FLAG_SVG='<svg viewBox="0 0 16 18" width="1em" height="1.1em" focusable="false" style="vertical-align:-.2em"><rect x="1.5" y="1" width="1.6" height="16.5" rx=".8" fill="currentColor"/><g transform="translate(3.1,1.5)"><rect x=".5" y=".5" width="10.5" height="7.5" fill="none" stroke="currentColor" stroke-width="1"/><rect x="0" y="0" width="2.75" height="2.67" fill="currentColor"/><rect x="5.5" y="0" width="2.75" height="2.67" fill="currentColor"/><rect x="2.75" y="2.67" width="2.75" height="2.67" fill="currentColor"/><rect x="8.25" y="2.67" width="2.75" height="2.67" fill="currentColor"/><rect x="0" y="5.33" width="2.75" height="2.67" fill="currentColor"/><rect x="5.5" y="5.33" width="2.75" height="2.67" fill="currentColor"/></g></svg>';
 function flagIco(){const s=document.createElement('span');s.setAttribute('aria-hidden','true');s.className='ico-flag';s.innerHTML=FLAG_SVG;return s}
+/* השדות הישנים של איש קשר (keys, note) מוסתרים מהממשק ומההקשר של המודל. איש קשר נשלח למודל רק בשם, תפקיד וחברה,
+   וכך שדה שיתווסף לנתונים בעתיד לא ייכנס למודל בלי החלטה מפורשת */
+const aiContactLine=c=>[c.name,c.role,c.company].filter(Boolean).join(' – ')+(c.kind==='client'?' (עבורו אני מטפל)':'');
 function taskBrief(t){
   const a=activeStage(t);
   /* S-79: Claude בדף מקבל גם את הגדרות החזרה, הפירוט וכל השלבים */
@@ -40,7 +43,7 @@ function taskBrief(t){
     branches:(t.branches||[]).length?t.branches.map((b,i)=>({letter:BL[i],title:b.title,for:b.for||null,waiting_for:b.wait||null,waiting_on_me:!!b.me,missing:b.missing||null,check_date:b.due||null,done:!!b.done_at,last_update:(b.log||[]).slice(-1)[0]||null})):null,
     stage:a?{kind:a.kind,text:a.text,count:a.count,total:a.total,due:a.due}:null,
     stages:(t.stages||[]).length?(t.stages||[]).map(s=>({text:s.text,kind:s.kind,due:s.due||null,done:!!s.done_at})):null,
-    contacts:contactsFor(t).map(c=>[c.name,c.role,c.company].filter(Boolean).join(' – ')+(c.kind==='client'?' (עבורו אני מטפל)':'')),related:relatedOf(t).map(x=>x.num),links:(t.links||[]).map(l=>l.title||l.url)};
+    contacts:contactsFor(t).map(aiContactLine),related:relatedOf(t).map(x=>x.num),links:(t.links||[]).map(l=>l.title||l.url)};
 }
 const OPLABEL={done:'סמן כבוצעה',complete:'סיים את כל המשימה',postpone:'דחה ל',nag:'הפוך למנדנד',free:'הפוך לבהזדמנות',new:'משימה חדשה',note:'הוסף לפירוט',stage_ok:'שלב בדיקה: הצליח',stage_fail:'שלב בדיקה: לא הצליח',stage_plus:'מונה: +1',stage_step:'שלב בוצע',stage_notyet:'מעקב: נבדק, עדיין לא',reopen:'החזר לפתוחות'};
 function describeAct(a){

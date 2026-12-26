@@ -1634,9 +1634,9 @@ function contactsFor(t){
    המשימות של איש קשר – גם משימה שבה הוא רק "מול מי" (vs_id), לא רק ברשימת אנשי הקשר שלה (contact_ids). קריאה בלבד: הנתונים והקישורים לא משתנים */
 function taskOfContact(t,c){return !!c&&((t.contact_ids||[]).includes(c.id)||t.vs_id===c.id)}
 /* IMP-358 (HDR-4, היזם 16/12: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש מוצא גם משימות של איש קשר שמתאים לחיפוש.
-   contactMatch – אילו אנשי קשר מופיעים בתוצאות (שם, טלפון, דוא"ל, הערה, חברה, תפקיד). taskHit – אילו משימות: לפי הטקסט שלהן, או לפי שם של איש קשר מקושר בלבד.
+   contactMatch – אילו אנשי קשר מופיעים בתוצאות (שם, טלפון, דוא"ל, חברה, תפקיד; השדות הישנים keys ו-note מוסתרים – לא בחיפוש ולא בהקשר המודל, ראו src/schema.md). taskHit – אילו משימות: לפי הטקסט שלהן, או לפי שם של איש קשר מקושר בלבד.
    אותה בדיקה בשדה היצירה, בחיפוש הראשי וברשימה של "N משימות" – כדי שהמספר והרשימה יהיו זהים */
-const contactMatch=(c,q)=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.note,c.keys,c.company,c.role].join(' ')).includes(q);
+const contactMatch=(c,q)=>norm([c.name,...allPhones(c).map(x=>x.v),...allEmails(c).map(x=>x.v),c.company,c.role].join(' ')).includes(q);
 /* IMP-358 (דוח המבקר על 285): ההרחבה למשימות של איש קשר – רק כשהחיפוש מתאים לשם שלו. התאמה לטלפון, לדוא"ל או להערה הביאה משימות לא קשורות ("53" או "5") */
 function taskHit(q,n){const ids=new Set(q?contacts.filter(c=>norm(c.name||'').includes(q)).map(c=>c.id):[]);
   return t=>taskMatch(t,q,n)||(ids.size>0&&((t.contact_ids||[]).some(i=>ids.has(i))||ids.has(t.vs_id)))}
@@ -3770,7 +3770,7 @@ function renderMain(){
       v.append(el('div',{class:'cbar'},el('button',{class:'btn primary',type:'button',onclick:()=>{editContact='new';render();requestAnimationFrame(()=>{const f=document.querySelector('#view .cform'),h=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0;if(f&&f.getBoundingClientRect().top<h+10)f.scrollIntoView({block:'start'})})}},'+ איש קשר חדש') /* IMP-350: ראש הטופס וה-X גלויים, לא מתחת לשורת החיפוש הצפה (קודם reveal – גלל רק כשהטופס מעל המסך) */,
         el('div',{class:'csearch'},el('span',{class:'csico','aria-hidden':'true'},'🔍'),inp,csq?el('button',{class:'csclr',type:'button','aria-label':'נקה את החיפוש',title:'נקה את החיפוש',onclick:clr},'✕'):null)));
     }
-    const cHit=c=>!csq||norm([c.name,c.company,c.department,c.role,c.note,...allEmails(c).map(x=>x.v)].join(' ')).includes(csq)||(csd.length>=3&&allPhones(c).some(x=>digits(x.v).includes(csd)));
+    const cHit=c=>!csq||norm([c.name,c.company,c.department,c.role,...allEmails(c).map(x=>x.v)].join(' ')).includes(csq)||(csd.length>=3&&allPhones(c).some(x=>digits(x.v).includes(csd)));
     const cs=[...contacts].filter(c=>c.id===editContact||cHit(c)).sort((a,b)=>(a.name||'').localeCompare(b.name||'','he'));
     if(csq&&!cs.length) v.append(empty('לא נמצא איש קשר','נסה מילה אחרת, או חלק ממספר הטלפון.'));
     else if(csq) v.append(el('div',{class:'small-hint csres',role:'status'},cs.length===1?'נמצא איש קשר אחד':'נמצאו '+cs.length+' אנשי קשר'));
@@ -3922,6 +3922,9 @@ function editBtn(t){ /* S-165: פותח את חלון העריכה של המשי
 /* S-159: דגל מצויר (עם מקל) במקום 🏁 – נראה אותו דבר בכל מכשיר, בצבע הכפתור */
 const FLAG_SVG='<svg viewBox="0 0 16 18" width="1em" height="1.1em" focusable="false" style="vertical-align:-.2em"><rect x="1.5" y="1" width="1.6" height="16.5" rx=".8" fill="currentColor"/><g transform="translate(3.1,1.5)"><rect x=".5" y=".5" width="10.5" height="7.5" fill="none" stroke="currentColor" stroke-width="1"/><rect x="0" y="0" width="2.75" height="2.67" fill="currentColor"/><rect x="5.5" y="0" width="2.75" height="2.67" fill="currentColor"/><rect x="2.75" y="2.67" width="2.75" height="2.67" fill="currentColor"/><rect x="8.25" y="2.67" width="2.75" height="2.67" fill="currentColor"/><rect x="0" y="5.33" width="2.75" height="2.67" fill="currentColor"/><rect x="5.5" y="5.33" width="2.75" height="2.67" fill="currentColor"/></g></svg>';
 function flagIco(){const s=document.createElement('span');s.setAttribute('aria-hidden','true');s.className='ico-flag';s.innerHTML=FLAG_SVG;return s}
+/* השדות הישנים של איש קשר (keys, note) מוסתרים מהממשק ומההקשר של המודל. איש קשר נשלח למודל רק בשם, תפקיד וחברה,
+   וכך שדה שיתווסף לנתונים בעתיד לא ייכנס למודל בלי החלטה מפורשת */
+const aiContactLine=c=>[c.name,c.role,c.company].filter(Boolean).join(' – ')+(c.kind==='client'?' (עבורו אני מטפל)':'');
 function taskBrief(t){
   const a=activeStage(t);
   /* S-79: Claude בדף מקבל גם את הגדרות החזרה, הפירוט וכל השלבים */
@@ -3932,7 +3935,7 @@ function taskBrief(t){
     branches:(t.branches||[]).length?t.branches.map((b,i)=>({letter:BL[i],title:b.title,for:b.for||null,waiting_for:b.wait||null,waiting_on_me:!!b.me,missing:b.missing||null,check_date:b.due||null,done:!!b.done_at,last_update:(b.log||[]).slice(-1)[0]||null})):null,
     stage:a?{kind:a.kind,text:a.text,count:a.count,total:a.total,due:a.due}:null,
     stages:(t.stages||[]).length?(t.stages||[]).map(s=>({text:s.text,kind:s.kind,due:s.due||null,done:!!s.done_at})):null,
-    contacts:contactsFor(t).map(c=>[c.name,c.role,c.company].filter(Boolean).join(' – ')+(c.kind==='client'?' (עבורו אני מטפל)':'')),related:relatedOf(t).map(x=>x.num),links:(t.links||[]).map(l=>l.title||l.url)};
+    contacts:contactsFor(t).map(aiContactLine),related:relatedOf(t).map(x=>x.num),links:(t.links||[]).map(l=>l.title||l.url)};
 }
 const OPLABEL={done:'סמן כבוצעה',complete:'סיים את כל המשימה',postpone:'דחה ל',nag:'הפוך למנדנד',free:'הפוך לבהזדמנות',new:'משימה חדשה',note:'הוסף לפירוט',stage_ok:'שלב בדיקה: הצליח',stage_fail:'שלב בדיקה: לא הצליח',stage_plus:'מונה: +1',stage_step:'שלב בוצע',stage_notyet:'מעקב: נבדק, עדיין לא',reopen:'החזר לפתוחות'};
 function describeAct(a){
