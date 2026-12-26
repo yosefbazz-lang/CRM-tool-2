@@ -11,6 +11,7 @@ SRC = os.path.join(ROOT, 'src')
 INFO = {'css_dup_any_context'}  # למעקב בלבד: כולל הגדרה מחדש בתוך @media, שהיא לרוב עיצוב לטלפון ולא טלאי
 
 NAMES = {
+    'js_max_file_bytes': 'הקובץ הגדול ביותר ב-src/js (בתים, גולמי) – קובץ אחד ענק הוא טלאי על טלאי (שלב 3)',
     'css_dup_selectors': 'בוררים ב-CSS שמוגדרים ביותר מכלל אחד באותו הקשר (אותו קובץ ואותו @media)',
     'css_dup_selectors_3plus': 'מתוכם: בוררים שמוגדרים ב-3 כללים ויותר',
     'css_dup_any_context': 'בוררים ב-CSS שמופיעים ביותר מכלל אחד, כולל בתוך @media (כמו בסקירה; למעקב, לא חוסם)',
@@ -97,6 +98,7 @@ def measure(src=None):
     m['css_important'] = imp
     js = ''
     jsdir = os.path.join(src, 'js')
+    m['js_max_file_bytes'] = max(os.path.getsize(os.path.join(jsdir, f)) for f in os.listdir(jsdir) if f.endswith('.js'))
     for fn in sorted(os.listdir(jsdir)):
         if fn.endswith('.js'):
             js += open(os.path.join(jsdir, fn), encoding='utf-8').read() + '\n'
@@ -159,6 +161,21 @@ def selftest():
         open(fx, 'w', encoding='utf-8').write(keep + '\n/* ' + 'guardProbe ' * 50 + '*/\n')
         comment = measure(os.path.join(tmp, 'src'))['fixmode_bytes'] - base['fixmode_bytes'] <= 2  # רק שברי השורות
         open(fx, 'w', encoding='utf-8').write(keep)
+        # js_max_file_bytes: גדילה של הקובץ הגדול מעלה, גדילה של קובץ קטן לא
+        big = max((os.path.getsize(os.path.join(tmp, 'src', 'js', f)), f) for f in os.listdir(os.path.join(tmp, 'src', 'js')) if f.endswith('.js'))[1]
+        bigp = os.path.join(tmp, 'src', 'js', big)
+        bigkeep = open(bigp, encoding='utf-8').read()
+        open(bigp, 'a', encoding='utf-8').write('\nconst guardProbeBig=1;\n')
+        up_big = measure(os.path.join(tmp, 'src'))['js_max_file_bytes'] > base['js_max_file_bytes']
+        open(bigp, 'w', encoding='utf-8').write(bigkeep)
+        small = min((os.path.getsize(os.path.join(tmp, 'src', 'js', f)), f) for f in os.listdir(os.path.join(tmp, 'src', 'js')) if f.endswith('.js'))[1]
+        sp = os.path.join(tmp, 'src', 'js', small)
+        skeep = open(sp, encoding='utf-8').read()
+        open(sp, 'a', encoding='utf-8').write('\nconst guardProbeSmall=1;\n')
+        up_small = measure(os.path.join(tmp, 'src'))['js_max_file_bytes'] != base['js_max_file_bytes']
+        open(sp, 'w', encoding='utf-8').write(skeep)
+        check('גדילה של הקובץ הגדול ב-src/js מעלה את js_max_file_bytes', up_big)
+        check('גדילה של קובץ קטן אינה משנה את js_max_file_bytes', not up_small)
         check('תוספת קוד ב-12-fixmode.js נספרת', grew)
         check('הערה ארוכה ב-12-fixmode.js אינה נספרת (נוספים רק שברי שורות)', comment)
     finally:

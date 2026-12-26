@@ -5,9 +5,10 @@
   "css_dup_selectors_3plus": 5,
   "css_dup_any_context": 122,
   "css_important": 18,
+  "js_max_file_bytes": 37043,
   "js_escape_places": 22,
   "js_keydown_listeners": 31,
-  "fixmode_bytes": 33909,
+  "fixmode_bytes": 26298,
   "builtin_prototype_patches": 1
  }
 }

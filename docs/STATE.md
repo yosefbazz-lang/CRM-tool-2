@@ -23,7 +23,7 @@
 ## איך מוציאים גרסה (Claude בלבד)
 1. שינוי אחד לכל גרסה, ב-`src/` וב-`tests/` בלבד.
 2. שינוי במראה: בדיקה לפי AGENTS.md סעיף 5ב (שישה רוחבים, מצב כהה, 12 התנאים, לפני ואחרי). היזם בוחר רק כשיש העדפה אמיתית בין תוצאות, עם המלצה; הוא לא מאשר צילומים.
-3. `APP_VERSION`, `CHANGED`, `CHANGED_S` ב-`src/js/12-fixmode.js`; שורת IMP- ב-`src/implog.md` עם "(גרסה N)" וציטוט היזם; שורת הגרסה והמזהים ב-`src/template.html`.
+3. `APP_VERSION` ב-`src/js/12-fixmode.js`, ו-`CHANGED`/`CHANGED_S` ב-`src/js/12-cids.js`; שורת IMP- ב-`src/implog.md` עם "(גרסה N)" וציטוט היזם; שורת הגרסה והמזהים ב-`src/template.html`.
 4. בדיקה קבועה חדשה; `python3 tools/build.py`; `cd tests && python test.py ../index.html` (כל הבדיקות); צילומי בסיס: `python3 tests/shots.py index.html --update` כשהשינוי מתוכנן.
 5. לא push ל-`main`: ענף `claude/<נושא>` ו-PR, הבדיקות עוברות ב-GitHub (רצות לבד בכל PR; main נעול), מיזוג (Merge commit), ורק אחרי המיזוג פרסום `index.html` לכלי החי. שינוי אחד בכל פעם. הפירוט ב-AGENTS.md, "Claude במיזוג" ו"סדר עבודה ומכסות".
 6. כל דיווח ליזם נגמר ב"דווח ל-RMG: כן/לא" + סיבה, ובשורה אם אפשר לבצע במודל קל.
