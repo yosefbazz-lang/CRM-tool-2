@@ -9,7 +9,11 @@ function whoOf(t){
 }
 /* IMP-268 (TSK-2, BOX-51, WIN-11): הכותרת נבנית מהשדות – נושא · מול מי · עבור מי (היזם 02/12: "שם המשימה צריך לשלב את הנושא+מול מי+עבור מי"; בחירה: "א – הכל בכותרת") */
 function titleOf(t){ return [String(t.text||'').trim(), whoOf(t)].filter(Boolean).join(' · ') }
-function catEl(cls,who,rest){const e=el('div',{class:cls}); if(who) e.append(el('span',{class:'cwho'},who),rest?' · ':''); if(rest) e.append(rest); return e}
+/* 292ב (עיצוב "כיוון ב" 7960083689, והכרעת המעצב 7992877994): שם הסוג בתגית מעוגלת משלו. אדום, כתום וירוק שמורים
+   לדחיפות, ולכן התגית ברקע בהיר עם אות כהה, והטקסט של השורה נשאר כמו שהיה */
+function catEl(cls,who,rest,k){const e=el('div',{class:cls}); if(who) e.append(el('span',{class:'cwho'},who),rest?' · ':'');
+  const kn=k&&RULES.KIND_NAMES[k]; if(rest&&kn&&!who&&rest.startsWith(kn)){e.append(el('span',{class:'kpill k-'+k},kn),rest.slice(kn.length)); return e}
+  if(rest) e.append(rest); return e}
 function vsPicker(t){
   let cur=t.vs_id&&contacts.some(c=>c.id===t.vs_id)?t.vs_id:null, open=false, q='';
   const box=el('div',{class:'vspick fdd'});
@@ -87,7 +91,7 @@ function refreshEditFiles(){document.querySelectorAll('.efold .fih').forEach(h=>
 function cardify(li,t){
   const fc=li.querySelector(':scope>.row>div:first-child'), th=fc&&fc.querySelector(':scope>.thead'); if(!th) return;
   const I=cardInfo(t); li.classList.add('cardrow','k-'+I.k);
-  th.before(catEl('ccat','',I.cat)); /* IMP-268: "מול/עבור" עברו לכותרת */
+  th.before(catEl('ccat','',I.cat,I.k)); /* IMP-268: "מול/עבור" עברו לכותרת */
   {const bd=th.querySelector('.txt>bdi'); if(bd) bd.textContent=titleOf(t)}
   th.append(el('span',{class:'btag '+I.tag[0]},I.tag[1]));
   (fc.querySelector(':scope>.meta')||th).after(el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'));
