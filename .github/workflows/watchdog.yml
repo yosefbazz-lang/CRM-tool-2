@@ -24,7 +24,7 @@ concurrency:
   group: watchdog
   cancel-in-progress: false
 env:
-  TRIAL_UNTIL: ''
+  TRIAL_UNTIL: '2026-12-23T19:00:00+02:00'
   THRESHOLD_MIN: '15'
   REALERT_MIN: '30'
   MAX_ALERTS: '2'
