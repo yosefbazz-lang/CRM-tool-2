@@ -1850,6 +1850,19 @@ async def main(path):
                 hit=[c for c in bko if c.get('id')=='o9']
                 r[f'{w}: הגיבוי כולל keys ו-note של אותו איש קשר']=bool(hit) and hit[0].get('keys')==KW and hit[0].get('note')==NT
             else: r[f'{w}: הגיבוי כולל keys ו-note של אותו איש קשר (אין קובץ)']=False
+            # ...וגם שחזור מהגיבוי: אותו קובץ עצמו נטען לחלון השחזור, ולא דורס ולא מוחק את השדות
+            if bk:
+                await pg.evaluate("()=>{window.__w=[]}")
+                await pg.set_input_files('#restore-in',files=[{'name':'b.json','mimeType':'application/json','buffer':bk.encode()}]); await pg.wait_for_timeout(700)
+                r[f'{w}: חלון השחזור נפתח על הגיבוי']=await pg.evaluate("()=>{const x=document.getElementById('restwin');return !!x&&!x.hidden}")
+                go=await pg.evaluate("()=>{const g=document.getElementById('rest-go');return !!g&&!g.hidden&&!g.disabled}")
+                if go: await pg.click('#rest-go')
+                else: await pg.click('#rest-no')
+                await pg.wait_for_timeout(500)
+                wr=await pg.evaluate("()=>window.__w||[]")
+                r[f'{w}: השחזור לא כתב על איש הקשר הקיים']=not any(x[1]=='contacts' and x[2]=='o9' for x in wr)
+                aft=await pg.evaluate("()=>{const c=(window.__all('contacts')||[]).find(x=>x.id==='o9');return c?{keys:c.keys,note:c.note}:null}")
+                r[f'{w}: אחרי שחזור הגיבוי keys ו-note עדיין בנתונים']=bool(aft) and aft.get('keys')==KW and aft.get('note')==NT
             r[f'{w}: בלי שגיאות בזמן הפתיחה']=not eq
             if eq: print('T167 שגיאות:',eq[:2])
             await pg.close()
