@@ -55,6 +55,10 @@ jobs:
         # docs/rules/*.md מותרים במסלול המהיר, ולכן הבדיקה שקוראת אותם לא יכולה להיות מותנית במסלול (#14 7920945812).
         # בלי תנאי (if) בכוונה. tests/fast_path.py --selftest נכשל אם מוסיפים לכאן תנאי (ALWAYS_RUN). כמה שניות.
         run: python -I tests/rules_fidelity.py && python -I tests/rules_fidelity_selftest.py
+      - name: מחסום נגד טלאים חדשים – מדדי מבנה, נכשל רק כשמדד עולה (tests/structure_guard.py)
+        # רץ בכל מסלול, גם במהיר: בלי דפדפן, פחות משנייה, ולא תלוי בשינוי ב-src/ (סקירת המבנה, #14 7993505575;
+        # תנאי Muse ב-7993985995). הבדיקה העצמית שמה טלאי על עותק של src/ ומוודאת שהמדד עולה ואז חוזר.
+        run: python -I tests/structure_guard.py && python -I tests/structure_guard.py --selftest
       - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
         env:
           REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}
