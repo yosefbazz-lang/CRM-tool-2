@@ -867,7 +867,6 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
 #brief .btile .ti{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px}
 #brief .btile .tn{font-size:28px;font-weight:800;line-height:1;color:var(--ink)}
 #brief .btile .tl{font-size:14px;color:#4b5563}
-#brief .btile.red .ti{background:#f6e3c4}#brief .btile.org .ti{background:#e3efe6}#brief .btile.gry .ti{background:#eef0f3}
 /* 292ב חלק 1 (#96, "כיוון ב" שהתקבל 7960083689): ריבועי הסיכום צבועים – אדום לדורש טיפול, כתום לממתין למיון,
    סגול לבלי תאריך. טקסט לבן (ניגוד 4.5 לפחות על שלושת הצבעים), המספר גדול, והאייקון בעיגול לבן. */
 #brief .btile.red{background:#C62828;border-color:#C62828}
