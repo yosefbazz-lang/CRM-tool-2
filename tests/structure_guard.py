@@ -11,6 +11,7 @@ SRC = os.path.join(ROOT, 'src')
 INFO = {'css_dup_any_context'}  # למעקב בלבד: כולל הגדרה מחדש בתוך @media, שהיא לרוב עיצוב לטלפון ולא טלאי
 
 NAMES = {
+    'js_files_over_30k': 'מספר הקבצים ב-src/js שגדולים מ-30KB – כל פיצול מוריד אחד (שלב 4)',
     'js_max_file_bytes': 'הקובץ הגדול ביותר ב-src/js (בתים, גולמי) – קובץ אחד ענק הוא טלאי על טלאי (שלב 3)',
     'css_dup_selectors': 'בוררים ב-CSS שמוגדרים ביותר מכלל אחד באותו הקשר (אותו קובץ ואותו @media)',
     'css_dup_selectors_3plus': 'מתוכם: בוררים שמוגדרים ב-3 כללים ויותר',
@@ -98,7 +99,9 @@ def measure(src=None):
     m['css_important'] = imp
     js = ''
     jsdir = os.path.join(src, 'js')
-    m['js_max_file_bytes'] = max(os.path.getsize(os.path.join(jsdir, f)) for f in os.listdir(jsdir) if f.endswith('.js'))
+    js_sizes = [os.path.getsize(os.path.join(jsdir, f)) for f in os.listdir(jsdir) if f.endswith('.js')]
+    m['js_max_file_bytes'] = max(js_sizes)
+    m['js_files_over_30k'] = sum(1 for x in js_sizes if x > 30 * 1024)
     for fn in sorted(os.listdir(jsdir)):
         if fn.endswith('.js'):
             js += open(os.path.join(jsdir, fn), encoding='utf-8').read() + '\n'
@@ -176,6 +179,28 @@ def selftest():
         open(sp, 'w', encoding='utf-8').write(skeep)
         check('גדילה של הקובץ הגדול ב-src/js מעלה את js_max_file_bytes', up_big)
         check('גדילה של קובץ קטן אינה משנה את js_max_file_bytes', not up_small)
+        # js_files_over_30k: חציית הסף מעלה את הספירה, גדילה מעל הסף לא משנה אותה
+        over = [f for f in os.listdir(os.path.join(tmp, 'src', 'js')) if f.endswith('.js') and os.path.getsize(os.path.join(tmp, 'src', 'js', f)) > 30 * 1024]
+        before_over = measure(os.path.join(tmp, 'src'))['js_files_over_30k']
+        keep2 = {}
+        for f in over:
+            q = os.path.join(tmp, 'src', 'js', f)
+            keep2[q] = open(q, encoding='utf-8').read()
+            open(q, 'a', encoding='utf-8').write('\nconst guardProbeOver=1;\n')
+        same_over = measure(os.path.join(tmp, 'src'))['js_files_over_30k'] == before_over
+        for q, txt in keep2.items():
+            open(q, 'w', encoding='utf-8').write(txt)
+        just_below = max((os.path.getsize(os.path.join(tmp, 'src', 'js', f)), f) for f in os.listdir(os.path.join(tmp, 'src', 'js')) if f.endswith('.js') and os.path.getsize(os.path.join(tmp, 'src', 'js', f)) <= 30 * 1024)[1]
+        jb = os.path.join(tmp, 'src', 'js', just_below)
+        keep3 = open(jb, encoding='utf-8').read()
+        pad = 30 * 1024 - os.path.getsize(jb) + 1
+        open(jb, 'a', encoding='utf-8').write('//' + 'x' * pad + '\n')
+        crossed = measure(os.path.join(tmp, 'src'))['js_files_over_30k'] == before_over + 1
+        open(jb, 'w', encoding='utf-8').write(keep3)
+        back = measure(os.path.join(tmp, 'src'))['js_files_over_30k'] == before_over
+        check('גדילה מעל סף 30KB אינה משנה את js_files_over_30k', same_over)
+        check('חציית סף 30KB מעלה את js_files_over_30k באחד', crossed)
+        check('החזרת הקובץ מחזירה את js_files_over_30k', back)
         check('תוספת קוד ב-12-fixmode.js נספרת', grew)
         check('הערה ארוכה ב-12-fixmode.js אינה נספרת (נוספים רק שברי שורות)', comment)
     finally:

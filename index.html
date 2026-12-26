@@ -2539,6 +2539,19 @@ function telField(v,attrs){const [a,b]=splitPhone(v);
   const setP=x=>{if(x&&sel.tagName==='SELECT'&&![...sel.options].some(o=>o.value===x)) sel.insertBefore(el('option',{value:x},x),sel.lastChild); sel.value=x};
   inp.addEventListener('blur',()=>{if(sel.value) return; const [x,y]=splitPhone(inp.value); if(x){setP(x); inp.value=y}});
   const w=el('div',{class:'tel',dir:'ltr'},sel,inp); w.get=()=>joinPhone(sel.value,inp.value); w.set=v=>{const [x,y]=splitPhone(v); setP(x); inp.value=y}; w.inp=inp; w.setP=setP; return w}
+
+
+/* IMP-240: X אדום לסגירה (רכיב אחד), ו"לשמור?" (WIN-8) כשיש שינויים שלא נשמרו */
+function xBtn(label,fn){return el('button',{class:'xclose',type:'button','aria-label':label,title:label,onclick:e=>{e.stopPropagation();fn(e)}},'✕')}
+function xAsk(host,{save,discard}){const old=host.querySelector(':scope>.xask'); if(old) old.remove();
+  const a=el('div',{class:'xask',role:'dialog','aria-label':'לשמור את השינויים?'},el('div',{class:'xq'},'יש שינויים שלא נשמרו. לשמור?'),
+    el('div',{class:'xbtns'},el('button',{class:'btn small primary xa-save',type:'button',onclick:()=>{a.remove();save()}},el('span',{'aria-hidden':'true'},'💾'),' שמור וסגור'),
+      el('button',{class:'btn small danger xa-drop',type:'button',onclick:()=>{a.remove();discard()}},'סגור בלי לשמור'),
+      el('button',{class:'btn small ghost xa-back',type:'button',onclick:()=>a.remove()},'חזרה')));
+  a.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();a.remove()}});
+  host.append(a); setTimeout(()=>{const b=a.querySelector('button'); b&&b.focus()},0)}
+const formSig=box=>JSON.stringify([...box.querySelectorAll('input,textarea,select')].filter(e=>!e.closest('.addpop,.xask')&&e.type!=='file').map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
+
 function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חלון העריכה של משימה: שמירה בלי לצייר מחדש את המסך */
   const f=k=>c?c[k]||'':'';
   /* IMP-302 (CNT-58, CNT-59): שם פרטי + שם משפחה. איש קשר חדש – שני שדות. איש קשר קיים בלי פיצול – שדה "שם" אחד וכפתור "✂️ פצל",
@@ -2659,18 +2672,6 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
    box.append(xBtn('סגור את חלון איש הקשר',()=>{if(s0!==null&&formSig(box)!==s0) xAsk(box,{save:commit,discard:cancel}); else cancel()}))}
   return box;
 }
-
-/* IMP-240: X אדום לסגירה (רכיב אחד), ו"לשמור?" (WIN-8) כשיש שינויים שלא נשמרו */
-function xBtn(label,fn){return el('button',{class:'xclose',type:'button','aria-label':label,title:label,onclick:e=>{e.stopPropagation();fn(e)}},'✕')}
-function xAsk(host,{save,discard}){const old=host.querySelector(':scope>.xask'); if(old) old.remove();
-  const a=el('div',{class:'xask',role:'dialog','aria-label':'לשמור את השינויים?'},el('div',{class:'xq'},'יש שינויים שלא נשמרו. לשמור?'),
-    el('div',{class:'xbtns'},el('button',{class:'btn small primary xa-save',type:'button',onclick:()=>{a.remove();save()}},el('span',{'aria-hidden':'true'},'💾'),' שמור וסגור'),
-      el('button',{class:'btn small danger xa-drop',type:'button',onclick:()=>{a.remove();discard()}},'סגור בלי לשמור'),
-      el('button',{class:'btn small ghost xa-back',type:'button',onclick:()=>a.remove()},'חזרה')));
-  a.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();a.remove()}});
-  host.append(a); setTimeout(()=>{const b=a.querySelector('button'); b&&b.focus()},0)}
-const formSig=box=>JSON.stringify([...box.querySelectorAll('input,textarea,select')].filter(e=>!e.closest('.addpop,.xask')&&e.type!=='file').map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
-
 /* ---------- tasks UI ---------- */
 function relatedOf(t){
   const ids=new Set(t.related||[]);

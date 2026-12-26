@@ -5,7 +5,7 @@ R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S=os.path.join(R,'src')
 T=open(os.path.join(S,'template.html'),encoding='utf-8').read()
 # הקוד: src/js/ – קובץ לכל נושא, מחוברים בסדר הקבוע הזה (RMG-65). קובץ חדש – להוסיף כאן, במקומו.
-JS=['00-start.js','01-text.js','01-rules.js','01-store.js','02-data.js','03-stages.js','04-contacts.js','05-task-boxes.js','06-task-card.js',
+JS=['00-start.js','01-text.js','01-rules.js','01-store.js','02-data.js','03-stages.js','04-contacts.js','04-contact-form.js','05-task-boxes.js','06-task-card.js',
     '07-task-editor.js','08-screens.js','09-command.js','10-claude.js','11-mail.js','11-versions.js','12-cids.js','12-fixmode.js']
 have=sorted(f for f in os.listdir(os.path.join(S,'js')) if f.endswith('.js'))
 assert have==sorted(JS),'src/js/ לא תואם לרשימה ב-build.py: '+str(sorted(set(have)^set(JS)))
