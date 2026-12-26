@@ -233,7 +233,7 @@ svg.i-down{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:curr
 <title>המשימות שלי</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
 <style>
 /* Layout: one narrow column like a notepad; capture field on top, search + view tabs, then the list. */
 :root{
@@ -922,6 +922,9 @@ html.twin-on,html.twin-on body{overflow:hidden}
 .vspick.fdd{position:relative;display:block;max-width:360px}
 .fdd .fdd-v.none{color:var(--muted,#666)}
 .ccat .cwho,.bcat .cwho{color:var(--accent);font-weight:600}
+/* 292ב: תגית הסוג בצבע שלו. הכרעת המעצב (7992877994): אדום/כתום/ירוק לדחיפות בלבד, ולכן צבעים אחרים, רקע בהיר ואות כהה */
+.kpill{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--kc,#DBEAFE);color:var(--kt,#1E3A8A);font-weight:600;font-size:12px;line-height:1.6;vertical-align:baseline}
+.kpill.k-task{--kc:#DBEAFE;--kt:#1E3A8A}.kpill.k-follow{--kc:#EDE9FE;--kt:#5B21B6}.kpill.k-rem{--kc:#CCFBF1;--kt:#115E59}
 /* IMP-260 (EDT-82): "עבור מי מטפלים" בענף – אותו שדה כמו במשימה */
 .brfor.fdd{position:relative;display:block;width:100%}
 /* IMP-261 (EDT-83): "מועד אחרון" – שדה תאריך ו-✕ לידו */
@@ -2958,7 +2961,11 @@ function whoOf(t){
 }
 /* IMP-268 (TSK-2, BOX-51, WIN-11): הכותרת נבנית מהשדות – נושא · מול מי · עבור מי (היזם 02/12: "שם המשימה צריך לשלב את הנושא+מול מי+עבור מי"; בחירה: "א – הכל בכותרת") */
 function titleOf(t){ return [String(t.text||'').trim(), whoOf(t)].filter(Boolean).join(' · ') }
-function catEl(cls,who,rest){const e=el('div',{class:cls}); if(who) e.append(el('span',{class:'cwho'},who),rest?' · ':''); if(rest) e.append(rest); return e}
+/* 292ב (עיצוב "כיוון ב" 7960083689, והכרעת המעצב 7992877994): שם הסוג בתגית מעוגלת משלו. אדום, כתום וירוק שמורים
+   לדחיפות, ולכן התגית ברקע בהיר עם אות כהה, והטקסט של השורה נשאר כמו שהיה */
+function catEl(cls,who,rest,k){const e=el('div',{class:cls}); if(who) e.append(el('span',{class:'cwho'},who),rest?' · ':'');
+  const kn=k&&RULES.KIND_NAMES[k]; if(rest&&kn&&!who&&rest.startsWith(kn)){e.append(el('span',{class:'kpill k-'+k},kn),rest.slice(kn.length)); return e}
+  if(rest) e.append(rest); return e}
 function vsPicker(t){
   let cur=t.vs_id&&contacts.some(c=>c.id===t.vs_id)?t.vs_id:null, open=false, q='';
   const box=el('div',{class:'vspick fdd'});
@@ -3036,7 +3043,7 @@ function refreshEditFiles(){document.querySelectorAll('.efold .fih').forEach(h=>
 function cardify(li,t){
   const fc=li.querySelector(':scope>.row>div:first-child'), th=fc&&fc.querySelector(':scope>.thead'); if(!th) return;
   const I=cardInfo(t); li.classList.add('cardrow','k-'+I.k);
-  th.before(catEl('ccat','',I.cat)); /* IMP-268: "מול/עבור" עברו לכותרת */
+  th.before(catEl('ccat','',I.cat,I.k)); /* IMP-268: "מול/עבור" עברו לכותרת */
   {const bd=th.querySelector('.txt>bdi'); if(bd) bd.textContent=titleOf(t)}
   th.append(el('span',{class:'btag '+I.tag[0]},I.tag[1]));
   (fc.querySelector(':scope>.meta')||th).after(el('div',{class:'bnext'+(I.nx?'':' none')},el('b',{},'הצעד הבא: '),I.nx||'עוד לא נקבע'));
@@ -3590,7 +3597,7 @@ function renderBrief(){
     return ['',WD[parse(t.due).getDay()]+' '+shortD(t.due)]};
   const card=t=>{const k=kindOf(t), [tc,tt]=tagOf(t,k), nx=nextOf(t), ls=lastOf(t);
     return el('div',{class:'bcard k-'+k,id:'bcard-'+t.id},
-      el('div',{class:'btop'},el('div',{},catEl('bcat','',[KN[k],t.list,'#'+t.num].filter(Boolean).join(' · ')),el('div',{class:'bttl'},el('bdi',{dir:'rtl'},titleOf(t)))),el('span',{class:'btag '+tc},tt)),
+      el('div',{class:'btop'},el('div',{},catEl('bcat','',[KN[k],t.list,'#'+t.num].filter(Boolean).join(' · '),k),el('div',{class:'bttl'},el('bdi',{dir:'rtl'},titleOf(t)))),el('span',{class:'btag '+tc},tt)),
       el('div',{class:'bnext'+(nx?'':' none')},el('b',{},'הצעד הבא: '),nx||'עוד לא נקבע'),
       el('div',{class:'bfootc'},el('span',{class:'blastl',title:ls},ls),el('span',{class:'bends'},doneBtn(t),el('button',{class:'bopen',type:'button','aria-label':'פתיחת משימה #'+t.num+' '+t.text,onclick:()=>openTask(t)},'פתיחה ←'))))};
   const G=[{k:'dl',cls:'g-late',name:'מועד אחרון בעוד 7 ימים או פחות',list:dl},{k:'now',cls:'g-late',name:'הגיע הזמן',list:now},{k:'week',cls:'g-wait',name:'השבוע',list:week}];

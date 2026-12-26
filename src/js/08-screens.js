@@ -94,7 +94,7 @@ function renderBrief(){
     return ['',WD[parse(t.due).getDay()]+' '+shortD(t.due)]};
   const card=t=>{const k=kindOf(t), [tc,tt]=tagOf(t,k), nx=nextOf(t), ls=lastOf(t);
     return el('div',{class:'bcard k-'+k,id:'bcard-'+t.id},
-      el('div',{class:'btop'},el('div',{},catEl('bcat','',[KN[k],t.list,'#'+t.num].filter(Boolean).join(' · ')),el('div',{class:'bttl'},el('bdi',{dir:'rtl'},titleOf(t)))),el('span',{class:'btag '+tc},tt)),
+      el('div',{class:'btop'},el('div',{},catEl('bcat','',[KN[k],t.list,'#'+t.num].filter(Boolean).join(' · '),k),el('div',{class:'bttl'},el('bdi',{dir:'rtl'},titleOf(t)))),el('span',{class:'btag '+tc},tt)),
       el('div',{class:'bnext'+(nx?'':' none')},el('b',{},'הצעד הבא: '),nx||'עוד לא נקבע'),
       el('div',{class:'bfootc'},el('span',{class:'blastl',title:ls},ls),el('span',{class:'bends'},doneBtn(t),el('button',{class:'bopen',type:'button','aria-label':'פתיחת משימה #'+t.num+' '+t.text,onclick:()=>openTask(t)},'פתיחה ←'))))};
   const G=[{k:'dl',cls:'g-late',name:'מועד אחרון בעוד 7 ימים או פחות',list:dl},{k:'now',cls:'g-late',name:'הגיע הזמן',list:now},{k:'week',cls:'g-wait',name:'השבוע',list:week}];
