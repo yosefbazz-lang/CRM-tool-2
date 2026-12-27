@@ -116,4 +116,14 @@ function escWinCapture(order,fn){
     window.addEventListener('keydown',escWinCaptureOn,true);
   }
 }
+/* מטפל Esc מקומי לרכיב (שדה/תפריט שבתוכו): בודק את המקש פעם אחת, עם when/prevent/stop. */
+function escLocal(el,fn,{when,prevent=false,stop=true}={}){
+  el.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    if(when&&!when(e)) return;
+    if(prevent)e.preventDefault();
+    if(stop)e.stopPropagation();
+    fn(e);
+  });
+}
 

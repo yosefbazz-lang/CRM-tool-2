@@ -10,10 +10,10 @@
 
 המלאי זהה למדד js_escape_places ב-tests/structure_guard.py (אותו regex, בלי
 הערות בלוק). אחרי שלב 5 הוא היה 22 מקומות ב-12 קבצים. שלב 7 מאחד אותם בהדרגה;
-נכון ל-7.3 נשארו 15 מקומות ב-9 קבצים – שכבת הלכידה, מצב תיקון, מטפל הגיבוי של
-08-screens ו"שאל את Claude" עברו ל-escBubble/escCapture שב-00-start. שינוי מלאי,
-או הסרת שומר, מפילים את הבדיקה. עדכון המלאי הוא החלטה של הבודק (Alpha), לא
-תיקון שקט.
+נכון ל-7.4 נשארו 4 מקומות ב-00-start בלבד – שלושת המפזרים (bubble/capture/
+window-capture) ו-escLocal. כל השאר קוראים ל-escBubble/escCapture/escLocal.
+שינוי מלאי, או הסרת שומר, מפילים את הבדיקה. עדכון המלאי הוא החלטה של הבודק
+(Alpha), לא תיקון שקט.
 
 לא כאן: ששת המצבים בדפדפן (פתיחה, Esc, ומה נשאר פתוח) – אלה בחלק 2, על
 index.html שנבנה מ-src/ ועם נתוני הדמה של tests/stub.js.
@@ -30,15 +30,7 @@ BLOCK_COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
 
 # מלאי קו הבסיס. כל שינוי כאן מחייב החלטה של הבודק וקישור להחלטה ב-#14.
 EXPECTED = {
-    '00-start.js': 3,
-    '03-stages.js': 2,
-    '04-contact-form.js': 1,
-    '04-contacts.js': 3,
-    '05-task-boxes.js': 1,
-    '06-task-card.js': 1,
-    '07-task-editor.js': 2,
-    '08-screens.js': 1,
-    '09-command.js': 1,
+    '00-start.js': 4,
 }
 EXPECTED_TOTAL = sum(EXPECTED.values())
 

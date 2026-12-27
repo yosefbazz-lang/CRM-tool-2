@@ -71,8 +71,9 @@ function notesBoxes(det,notes){
         const td=new Date(), dIn=el('input',{type:'date',class:'nt-date','aria-label':'תאריך העדכון'}); dIn.value=td.getFullYear()+'-'+pad(td.getMonth()+1)+'-'+pad(td.getDate());
         const dRow=el('div',{class:'nt-drow'},el('label',{},'תאריך:'),dIn,x.date?el('span',{class:'nt-was'},'(היה '+x.date+')'):'');
         const ok=()=>{const v=ta.value.trim(); if(!v){return} const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dIn.value); const nd=m?m[3]+'.'+m[2]+'.'+m[1]:x.date; bl[i].raw=(nd?nd+' – ':'')+v; editing=-1; write(bl); draw()};
-        const kd=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ok()} if(e.key==='Escape'){e.stopPropagation();editing=-1;draw()}};
+        const kd=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ok()}};
         ta.addEventListener('keydown',kd); dIn.addEventListener('keydown',kd);
+        escLocal(ta,()=>{editing=-1;draw()}); escLocal(dIn,()=>{editing=-1;draw()});
         cell=el('div',{class:'nt-tx'},dRow,ta,el('div',{class:'quick',style:'margin:4px 0 0'},el('button',{class:'btn small primary',type:'button',onclick:ok},'שמור שורה'),el('button',{class:'btn small ghost',type:'button',onclick:()=>{editing=-1;draw()}},'ביטול')));
         setTimeout(()=>ta.focus(),0);
       } else {
@@ -253,7 +254,8 @@ function editor(t){
     returnTo[t.id]&&tasks.find(x=>x.id===returnTo[t.id])?el('button',{class:'btn',type:'button',onclick:()=>{const b=document.getElementById('save-back');b&&b.click()}},'שמור וחזור'):null,
     el('button',{class:'btn ghost',type:'button',onclick:()=>{openId=null;actsOpen.delete(t.id);render()}},el('span',{'aria-hidden':'true'},'✕'),' ביטול'),
     el('button',{class:'btn ghost verbtn',type:'button','aria-label':'גרסאות קודמות של המשימה',title:'גרסאות קודמות של המשימה',onclick:()=>versionsWin(t,()=>box._dirty&&box._dirty())},el('span',{'aria-hidden':'true'},'🕘'),el('span',{class:'vt'},' גרסאות קודמות')))); /* IMP-344: 11-versions.js */
-  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')){e.preventDefault();commit()}if(e.key==='Escape'){openId=null;actsOpen.delete(t.id);render()}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')){e.preventDefault();commit()}});
+  escLocal(box,()=>{openId=null;actsOpen.delete(t.id);render()},{stop:false});
   setTimeout(lockDates,0);
   /* IMP-240 (TSK-50): לזיהוי שינויים שלא נשמרו – מצב החלון בפתיחה */
   {const sig=()=>JSON.stringify([formSig(box),lnEd.getLinks(),ctEd.getIds(),rlEd.getIds(),(brEd.getBranches()||[]).map(({id,...x})=>x),(stEd.getStages()||[]).map(({id,...x})=>x)]); /* בלי מזהים שנוצרים מחדש בכל קריאה */ let s0=null; setTimeout(()=>{try{s0=sig()}catch(_){}},40);

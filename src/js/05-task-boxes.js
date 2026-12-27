@@ -79,7 +79,7 @@ function cardLinksBox(t){
   const draw=()=>{const ls=cur().links||[];
     const fm=form?(()=>{const ti=el('input',{id:'clk-title-'+t.id,placeholder:'שם, למשל: האתר של הבנק','aria-label':'שם הקישור'}), ur=growField({id:'clk-url-'+t.id,placeholder:'https://...',dir:'ltr','aria-label':'כתובת הקישור'},'',{nospace:true}); /* IMP-357 */
       const ok=()=>{const u=normUrl(ur.value); if(!u){ur.focus();return} form=false; add({title:ti.value.trim(),url:u})};
-      for(const i of [ti,ur]) i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok()} if(e.key==='Escape'){e.stopPropagation();form=false;draw()}});
+      for(const i of [ti,ur]){i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok()}}); escLocal(i,()=>{form=false;draw()});}
       setTimeout(()=>ti.focus(),0);
       return el('div',{class:'lrow lkadd'},ti,ur,el('button',{class:'btn small',type:'button',onclick:ok},'💾 שמור'),el('button',{class:'btn ghost small',type:'button',onclick:()=>{form=false;draw()}},'✕'))})():null;
     wrap.replaceChildren(

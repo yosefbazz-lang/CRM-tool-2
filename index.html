@@ -1632,6 +1632,16 @@ function escWinCapture(order,fn){
     window.addEventListener('keydown',escWinCaptureOn,true);
   }
 }
+/* מטפל Esc מקומי לרכיב (שדה/תפריט שבתוכו): בודק את המקש פעם אחת, עם when/prevent/stop. */
+function escLocal(el,fn,{when,prevent=false,stop=true}={}){
+  el.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    if(when&&!when(e)) return;
+    if(prevent)e.preventDefault();
+    if(stop)e.stopPropagation();
+    fn(e);
+  });
+}
 
 /* ---------- text matching ---------- */
 const norm=s=>(s||'').toLowerCase().replace(/["'״׳`]/g,'').replace(/\s+/g,' ').trim();
@@ -2270,7 +2280,7 @@ function forPicker(ctEd){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
+  escLocal(box,()=>{box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()},{when:()=>open,prevent:true});
   ctEd.onIds=draw; draw();
   return el('div',{class:'forrow'},el('span',{class:'forlab'},'עבור מי מטפלים'),box,
     el('span',{class:'small-hint xh',style:'margin:0'},'אפשר לבחור כמה. בחירה מקשרת את איש הקשר למשימה.'));
@@ -2334,7 +2344,7 @@ function brForPicker(b,mk){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()}});
+  escLocal(box,()=>{box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()},{when:()=>open,prevent:true});
   draw();
   return el('div',{class:'bfl brforrow'},el('span',{},'עבור מי מטפלים'),box);
 }
@@ -2521,7 +2531,8 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
   const card=el('div',{class:'ccard cgrid cfgrid',id:'ccard-'+c.id},main,fold);
   if(linkFor===c.id){ /* S-170: שורה מתחת לכרטיס – חיפוש לפי מילה או מספר, לחיצה משייכת מיד */
     const list=el('div',{class:'clist'});
-    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    escLocal(inp,()=>{delete cDraft['l'+c.id];linkFor=null;render()},{stop:false});
     const fill=()=>{const q=inp.value.trim().replace(/^#/,''), isNum=/^\d+$/.test(q);
       const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(isNum?(String(b.num)===q)-(String(a.num)===q):0)||(b.num||0)-(a.num||0)).slice(0,8); /* ט3 (T145): מספר מלא – המשימה המדויקת ראשונה */
       list.replaceChildren(...(pool.length?pool.map(t=>el('button',{class:'clinkitem',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;linkDone={cid:c.id,num:t.num};save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]});toast((c.name||'')+' קושר למשימה #'+t.num+'.')}},'#'+t.num+' '+(t.text||''))):[el('div',{class:'small-hint'},'לא נמצאה משימה פתוחה מתאימה.')]))};
@@ -2533,7 +2544,8 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
       t?el('button',{class:'tlink',type:'button',onclick:()=>{linkDone=null;goTask(t)}},'פתח'):null,
       el('button',{class:'btn ghost small',type:'button',style:'margin-inline-start:auto',onclick:()=>{linkDone=null;render()}},'סגור')));
   } else if(newTaskFor===c.id){
-    const inp=el('input',{id:'cnew-'+c.id,value:cDraft['n'+c.id]||'',oninput:()=>{cDraft['n'+c.id]=inp.value},placeholder:'מה המשימה? (מקושרת ל'+c.name+'; אחרי "צור" ייפתח חלון העריכה)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();createForContact(c,inp.value)}else if(e.key==='Escape'){delete cDraft['n'+c.id];newTaskFor=null;render()}}}); /* IMP-217 */
+    const inp=el('input',{id:'cnew-'+c.id,value:cDraft['n'+c.id]||'',oninput:()=>{cDraft['n'+c.id]=inp.value},placeholder:'מה המשימה? (מקושרת ל'+c.name+'; אחרי "צור" ייפתח חלון העריכה)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();createForContact(c,inp.value)}}}); /* IMP-217 */
+    escLocal(inp,()=>{delete cDraft['n'+c.id];newTaskFor=null;render()},{stop:false});
     card.append(el('div',{class:'cnew'},inp,
       el('button',{class:'btn primary small',type:'button',onclick:()=>createForContact(c,inp.value)},'צור'),
       el('button',{class:'btn ghost small',type:'button',onclick:()=>{delete cDraft['n'+c.id];newTaskFor=null;render()}},'סגור')));
@@ -2581,7 +2593,7 @@ function xAsk(host,{save,discard}){const old=host.querySelector(':scope>.xask');
     el('div',{class:'xbtns'},el('button',{class:'btn small primary xa-save',type:'button',onclick:()=>{a.remove();save()}},el('span',{'aria-hidden':'true'},'💾'),' שמור וסגור'),
       el('button',{class:'btn small danger xa-drop',type:'button',onclick:()=>{a.remove();discard()}},'סגור בלי לשמור'),
       el('button',{class:'btn small ghost xa-back',type:'button',onclick:()=>a.remove()},'חזרה')));
-  a.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();a.remove()}});
+  escLocal(a,()=>a.remove());
   host.append(a); setTimeout(()=>{const b=a.querySelector('button'); b&&b.focus()},0)}
 const formSig=box=>JSON.stringify([...box.querySelectorAll('input,textarea,select')].filter(e=>!e.closest('.addpop,.xask')&&e.type!=='file').map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
 
@@ -2699,7 +2711,8 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     el('div',{class:'half'},el('label',{for:'c-site'},'אתר (דף יצירת קשר או צ\'אט)'),site),
     el('div',{class:'half'},el('label',{for:'c-site-title'},'שם לקישור לאתר'),siteTitle),
     acts);
-  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')&&!e.target.closest('.newrel,.addpop,.xask')){e.preventDefault();e.stopPropagation();commit()}if(e.key==='Escape'){e.stopPropagation();cancel()}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')&&!e.target.closest('.newrel,.addpop,.xask')){e.preventDefault();e.stopPropagation();commit()}});
+  escLocal(box,()=>cancel());
   /* IMP-240 (CNT-48): X אדום; אם שונה משהו – "לשמור?" */
   {let s0=null; setTimeout(()=>{s0=formSig(box)},30);
    box.append(xBtn('סגור את חלון איש הקשר',()=>{if(s0!==null&&formSig(box)!==s0) xAsk(box,{save:commit,discard:cancel}); else cancel()}))}
@@ -2786,7 +2799,7 @@ function cardLinksBox(t){
   const draw=()=>{const ls=cur().links||[];
     const fm=form?(()=>{const ti=el('input',{id:'clk-title-'+t.id,placeholder:'שם, למשל: האתר של הבנק','aria-label':'שם הקישור'}), ur=growField({id:'clk-url-'+t.id,placeholder:'https://...',dir:'ltr','aria-label':'כתובת הקישור'},'',{nospace:true}); /* IMP-357 */
       const ok=()=>{const u=normUrl(ur.value); if(!u){ur.focus();return} form=false; add({title:ti.value.trim(),url:u})};
-      for(const i of [ti,ur]) i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok()} if(e.key==='Escape'){e.stopPropagation();form=false;draw()}});
+      for(const i of [ti,ur]){i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok()}}); escLocal(i,()=>{form=false;draw()});}
       setTimeout(()=>ti.focus(),0);
       return el('div',{class:'lrow lkadd'},ti,ur,el('button',{class:'btn small',type:'button',onclick:ok},'💾 שמור'),el('button',{class:'btn ghost small',type:'button',onclick:()=>{form=false;draw()}},'✕'))})():null;
     wrap.replaceChildren(
@@ -3026,7 +3039,7 @@ function vsPicker(t){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
+  escLocal(box,()=>{box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()},{when:()=>open,prevent:true});
   draw();
   const row=el('div',{class:'forrow vsrow'},el('span',{class:'forlab'},'מול מי'),box,
     el('span',{class:'small-hint xh',style:'margin:0'},'עם מי מתנהלים: חברה, משרד או אדם. בחירה אחת מאנשי הקשר.'));
@@ -3332,8 +3345,9 @@ function notesBoxes(det,notes){
         const td=new Date(), dIn=el('input',{type:'date',class:'nt-date','aria-label':'תאריך העדכון'}); dIn.value=td.getFullYear()+'-'+pad(td.getMonth()+1)+'-'+pad(td.getDate());
         const dRow=el('div',{class:'nt-drow'},el('label',{},'תאריך:'),dIn,x.date?el('span',{class:'nt-was'},'(היה '+x.date+')'):'');
         const ok=()=>{const v=ta.value.trim(); if(!v){return} const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dIn.value); const nd=m?m[3]+'.'+m[2]+'.'+m[1]:x.date; bl[i].raw=(nd?nd+' – ':'')+v; editing=-1; write(bl); draw()};
-        const kd=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ok()} if(e.key==='Escape'){e.stopPropagation();editing=-1;draw()}};
+        const kd=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ok()}};
         ta.addEventListener('keydown',kd); dIn.addEventListener('keydown',kd);
+        escLocal(ta,()=>{editing=-1;draw()}); escLocal(dIn,()=>{editing=-1;draw()});
         cell=el('div',{class:'nt-tx'},dRow,ta,el('div',{class:'quick',style:'margin:4px 0 0'},el('button',{class:'btn small primary',type:'button',onclick:ok},'שמור שורה'),el('button',{class:'btn small ghost',type:'button',onclick:()=>{editing=-1;draw()}},'ביטול')));
         setTimeout(()=>ta.focus(),0);
       } else {
@@ -3514,7 +3528,8 @@ function editor(t){
     returnTo[t.id]&&tasks.find(x=>x.id===returnTo[t.id])?el('button',{class:'btn',type:'button',onclick:()=>{const b=document.getElementById('save-back');b&&b.click()}},'שמור וחזור'):null,
     el('button',{class:'btn ghost',type:'button',onclick:()=>{openId=null;actsOpen.delete(t.id);render()}},el('span',{'aria-hidden':'true'},'✕'),' ביטול'),
     el('button',{class:'btn ghost verbtn',type:'button','aria-label':'גרסאות קודמות של המשימה',title:'גרסאות קודמות של המשימה',onclick:()=>versionsWin(t,()=>box._dirty&&box._dirty())},el('span',{'aria-hidden':'true'},'🕘'),el('span',{class:'vt'},' גרסאות קודמות')))); /* IMP-344: 11-versions.js */
-  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')){e.preventDefault();commit()}if(e.key==='Escape'){openId=null;actsOpen.delete(t.id);render()}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')){e.preventDefault();commit()}});
+  escLocal(box,()=>{openId=null;actsOpen.delete(t.id);render()},{stop:false});
   setTimeout(lockDates,0);
   /* IMP-240 (TSK-50): לזיהוי שינויים שלא נשמרו – מצב החלון בפתיחה */
   {const sig=()=>JSON.stringify([formSig(box),lnEd.getLinks(),ctEd.getIds(),rlEd.getIds(),(brEd.getBranches()||[]).map(({id,...x})=>x),(stEd.getStages()||[]).map(({id,...x})=>x)]); /* בלי מזהים שנוצרים מחדש בכל קריאה */ let s0=null; setTimeout(()=>{try{s0=sig()}catch(_){}},40);
@@ -3799,8 +3814,8 @@ function renderMain(){
     if(editContact!=='new'){
       const clr=()=>{cSearch='';render();const f=document.getElementById('c-search');f&&f.focus()};
       const inp=el('input',{id:'c-search',type:'text',value:cSearch||'',placeholder:'חפש איש קשר…',title:'חיפוש לפי שם, חברה, מחלקה, תפקיד, טלפון או דוא"ל','aria-label':'חפש איש קשר',
-        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}},
-        onkeydown:e=>{if(e.key==='Escape'&&inp.value){e.preventDefault();clr()}}});
+        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}}});
+      escLocal(inp,()=>clr(),{prevent:true,stop:false,when:()=>!!inp.value});
       v.append(el('div',{class:'cbar'},el('button',{class:'btn primary',type:'button',onclick:()=>{editContact='new';render();requestAnimationFrame(()=>{const f=document.querySelector('#view .cform'),h=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0;if(f&&f.getBoundingClientRect().top<h+10)f.scrollIntoView({block:'start'})})}},'+ איש קשר חדש') /* IMP-350: ראש הטופס וה-X גלויים, לא מתחת לשורת החיפוש הצפה (קודם reveal – גלל רק כשהטופס מעל המסך) */,
         el('div',{class:'csearch'},el('span',{class:'csico','aria-hidden':'true'},'🔍'),inp,csq?el('button',{class:'csclr',type:'button','aria-label':'נקה את החיפוש',title:'נקה את החיפוש',onclick:clr},'✕'):null)));
     }
@@ -3917,8 +3932,8 @@ function hideCmdRes(){const b=document.getElementById('cmd-res'); if(b&&!b.hidde
 const fixKeep=e=>document.body.classList.contains('fixmode')||!!(e.target&&e.target.closest&&e.target.closest('#fix-float'));
 document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; if(!e.target.closest('.cmd')) hideCmdRes()},true);
 /* IMP-215 (HDR-4): Esc ראשון סוגר את רשימת התוצאות (כמו קודם); Esc נוסף, כשהרשימה כבר סגורה, מנקה את השדה (LVB-5, 2) */
-document.getElementById('capture').addEventListener('keydown',e=>{if(e.key!=='Escape') return; const b=document.getElementById('cmd-res'), i=e.target;
-  clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}});
+escLocal(document.getElementById('capture'),e=>{const b=document.getElementById('cmd-res'), i=e.target;
+  clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}},{stop:false});
 for(const ev of ['focus','click']) document.getElementById('capture').addEventListener(ev,()=>{if(document.getElementById('capture').value.trim()&&document.getElementById('cmd-res').hidden) updateCmd()});
 document.getElementById('ai-close').addEventListener('click',()=>{if(askOpenId) closeAsk(); else aiSec.hidden=true});
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;openId=null;render()});

@@ -40,7 +40,7 @@ function vsPicker(t){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
+  escLocal(box,()=>{box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()},{when:()=>open,prevent:true});
   draw();
   const row=el('div',{class:'forrow vsrow'},el('span',{class:'forlab'},'מול מי'),box,
     el('span',{class:'small-hint xh',style:'margin:0'},'עם מי מתנהלים: חברה, משרד או אדם. בחירה אחת מאנשי הקשר.'));

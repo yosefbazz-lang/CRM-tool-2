@@ -262,8 +262,8 @@ function renderMain(){
     if(editContact!=='new'){
       const clr=()=>{cSearch='';render();const f=document.getElementById('c-search');f&&f.focus()};
       const inp=el('input',{id:'c-search',type:'text',value:cSearch||'',placeholder:'חפש איש קשר…',title:'חיפוש לפי שם, חברה, מחלקה, תפקיד, טלפון או דוא"ל','aria-label':'חפש איש קשר',
-        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}},
-        onkeydown:e=>{if(e.key==='Escape'&&inp.value){e.preventDefault();clr()}}});
+        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}}});
+      escLocal(inp,()=>clr(),{prevent:true,stop:false,when:()=>!!inp.value});
       v.append(el('div',{class:'cbar'},el('button',{class:'btn primary',type:'button',onclick:()=>{editContact='new';render();requestAnimationFrame(()=>{const f=document.querySelector('#view .cform'),h=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0;if(f&&f.getBoundingClientRect().top<h+10)f.scrollIntoView({block:'start'})})}},'+ איש קשר חדש') /* IMP-350: ראש הטופס וה-X גלויים, לא מתחת לשורת החיפוש הצפה (קודם reveal – גלל רק כשהטופס מעל המסך) */,
         el('div',{class:'csearch'},el('span',{class:'csico','aria-hidden':'true'},'🔍'),inp,csq?el('button',{class:'csclr',type:'button','aria-label':'נקה את החיפוש',title:'נקה את החיפוש',onclick:clr},'✕'):null)));
     }

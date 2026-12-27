@@ -70,8 +70,8 @@ function hideCmdRes(){const b=document.getElementById('cmd-res'); if(b&&!b.hidde
 const fixKeep=e=>document.body.classList.contains('fixmode')||!!(e.target&&e.target.closest&&e.target.closest('#fix-float'));
 document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; if(!e.target.closest('.cmd')) hideCmdRes()},true);
 /* IMP-215 (HDR-4): Esc ראשון סוגר את רשימת התוצאות (כמו קודם); Esc נוסף, כשהרשימה כבר סגורה, מנקה את השדה (LVB-5, 2) */
-document.getElementById('capture').addEventListener('keydown',e=>{if(e.key!=='Escape') return; const b=document.getElementById('cmd-res'), i=e.target;
-  clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}});
+escLocal(document.getElementById('capture'),e=>{const b=document.getElementById('cmd-res'), i=e.target;
+  clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}},{stop:false});
 for(const ev of ['focus','click']) document.getElementById('capture').addEventListener(ev,()=>{if(document.getElementById('capture').value.trim()&&document.getElementById('cmd-res').hidden) updateCmd()});
 document.getElementById('ai-close').addEventListener('click',()=>{if(askOpenId) closeAsk(); else aiSec.hidden=true});
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;openId=null;render()});
