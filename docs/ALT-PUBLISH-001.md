@@ -8,7 +8,7 @@
 - גרסה: 291 (`0.30.0`, `APP_VERSION` ב-`src/js/12-fixmode.js`).
 - כניסה: `index.html` בשורש, נבנה מ-`src/` ב-`python3 tools/build.py`; אין לערוך אותו ישירות.
 - המאגר ציבורי ובלי נתונים אמיתיים לפי `AGENTS.md` ו-`docs/STATE.md`.
-- תלות Claude נוכחית: `window.claude.use('db')` לשמירה, `assets` לקבצים מצורפים, `mcp` לעדכון מייל, `sample` לשאל Claude.
+- תלות Claude נוכחית: `window.claude.use('db')` לשמירה, `assets` לקבצים מצורפים, `mcp` לעדכון מייל, `sample` לשאל Claude, ו-`downloads` להורדות (`src/js/12-log.js`, `src/js/05-task-boxes.js`, עם fallback הורדה בדפדפן).
 
 ## מסקנה
 
