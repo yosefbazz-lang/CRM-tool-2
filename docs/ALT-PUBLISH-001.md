@@ -43,3 +43,7 @@ Delta מבקר תוכנית זו מול הקוד. אחרי פסק, Gamma בונ�
 ## ALT-SLICE-006 אירוח
 
 אפשרויות: אירוח פרטי בהרשאות עם אחסון פרטי, או הדגמה ציבורית בנתוני דמה בלבד. אין פרסום ציבורי עם נתונים אמיתיים. בחירת ספק ותשלום דורשים אישור YEHUDA.
+
+
+## QUEUE-DEMO-001
+Claude second opinion 8130661980: risk is data split; safest alternative is demo only, no real data.
