@@ -46,18 +46,18 @@ function setFix(on){fixMode=on;document.body.classList.toggle('fixmode',on); fix
   const fb=document.getElementById('fix-float-btn');fb.setAttribute('aria-pressed',String(on));fb.textContent=on?'🛠️ מצב תיקון: פועל ✕':'🛠️ מצב תיקון: כבוי';document.getElementById('fix-float-copy').hidden=!on;
   document.getElementById('fix-banner').hidden=!on; fixPad(); if(!on){fixTip.hidden=true;document.querySelectorAll('.cid-hover').forEach(x=>x.classList.remove('cid-hover'))}}
 /* S-176: יציאה ממצב תיקון במקש Esc (היזם, 17/11/2026). קודם למקשי Esc האחרים, כדי שלא ייסגר גם חלון */
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}},true);
+escWinCapture(10,e=>{if(fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}});
 /* IMP-218 (WIN-1): Esc סוגר את חלון העריכה של משימה גם כשהמיקוד לא בתוך החלון (למשל אחרי לחיצה על רקע הדף) – כמו Esc בתוך החלון.
    לא כשפתוח חלון אחר (יומן, קוד, תפריט "עוד", שאלה ל-Claude), ולא כשהמיקוד בשדה אחר מחוץ לחלון */
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;
+escCapture(20,e=>{
+  if(e.defaultPrevented||e.cancelBubble||!openId) return;
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.editor,input,textarea,select,[contenteditable="true"],.ccard,.cmd,#ai,.logwin,.toast')) return;
   for(const id of ['codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
   if(typeof askOpenId!=='undefined'&&askOpenId) return;
   if(!document.querySelector('.editor')) return;
   const id=openId; openId=null; actsOpen.delete(id); render();
-},true); /* בשלב הלכידה – לפני שחלון אחר נסגר באותו Esc */
+}); /* בשלב הלכידה – לפני שחלון אחר נסגר באותו Esc */
 const inFix=e=>fixMode&&!e.target.closest('#fix-float');
 /* S-112: רכיב מושבת (למשל EDT-4 כשיש שלבים) לא מקבל לחיצות. במצב תיקון הלחיצה עוברת דרכו, ומזהים אותו לפי המקום */
 const hitDisabled=(x,y)=>[...document.querySelectorAll('[data-cid]:disabled')].find(d=>{const r=d.getBoundingClientRect();return r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});

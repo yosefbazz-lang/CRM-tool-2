@@ -1606,8 +1606,30 @@ let escBubbleOn=null;
 function escBubble(order,fn){
   ESC_BUBBLE.push({order,fn}); ESC_BUBBLE.sort((a,b)=>a.order-b.order);
   if(!escBubbleOn){
-    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of ESC_BUBBLE) h.fn(e)};
+    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of [...ESC_BUBBLE]) h.fn(e)};
     document.addEventListener('keydown',escBubbleOn);
+  }
+}
+/* שכבת לכידה ב-document: addpop, מטפל העריכה, גרסאות ותצוגת קובץ. הרישום מחזיר off
+   למטפלים זמניים (חלון גרסאות/קובץ). הסדר נקבע בעדיפות, לא בסדר הטעינה. */
+const ESC_CAPTURE=[];
+let escCaptureOn=null;
+function escCapture(order,fn){
+  const h={order,fn}; ESC_CAPTURE.push(h); ESC_CAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escCaptureOn){
+    escCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_CAPTURE]) x.fn(e)};
+    document.addEventListener('keydown',escCaptureOn,true);
+  }
+  return ()=>{const i=ESC_CAPTURE.indexOf(h); if(i>=0)ESC_CAPTURE.splice(i,1)};
+}
+/* שכבת לכידה ב-window: מצב תיקון רץ לפני כל השאר, ועוצר את האירוע כולו. */
+const ESC_WINCAPTURE=[];
+let escWinCaptureOn=null;
+function escWinCapture(order,fn){
+  const h={order,fn}; ESC_WINCAPTURE.push(h); ESC_WINCAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escWinCaptureOn){
+    escWinCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_WINCAPTURE]) x.fn(e)};
+    window.addEventListener('keydown',escWinCaptureOn,true);
   }
 }
 
@@ -2728,7 +2750,7 @@ function floatPop(pop,anchor,{match=false}={}){
 /* S-132: שורה קומפקטית לקשורות / אנשי קשר – תגיות צבעוניות וכפתור "＋ הוסף ▾" עם תפריט וחיפוש קטן */
 let addPopClose=null;
 document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; /* ג2 */ if(addPopClose&&!e.target.closest('.addmenu'))addPopClose()},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addPopClose){e.stopPropagation();addPopClose()}},true);
+escCapture(10,e=>{if(addPopClose){e.stopPropagation();addPopClose()}});
 function addMenu(btnClass,items){
   const wrap=el('span',{class:'addmenu'}); let pop=null; let abtn=null; /* S-197: aria-expanded לארבעת מצבי הצבע */
   const close=()=>{if(pop){pop.remove();pop=null} if(abtn)abtn.setAttribute('aria-expanded','false'); if(addPopClose===close) addPopClose=null};
@@ -2800,13 +2822,14 @@ async function fileView(f){
   let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "הורד"');return}
   const u=URL.createObjectURL(b), ty=b.type||f.type||'';
   const body=/^image\//.test(ty)?el('img',{src:u,alt:f.name}):/^video\//.test(ty)?el('video',{src:u,controls:true}):ty==='application/pdf'?el('iframe',{src:u,title:f.name}):el('pre',{},await b.text());
-  const close=()=>{ov.remove();URL.revokeObjectURL(u);document.removeEventListener('keydown',esc,true)}, esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let offEsc=null;
+  const close=()=>{ov.remove();URL.revokeObjectURL(u); if(offEsc){offEsc();offEsc=null}};
   const ov=el('div',{class:'fview',role:'dialog','aria-label':f.name},el('div',{class:'fvbox'},
     el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},icoDown(),' הורד')),
     el('div',{class:'fvbody'},body),
     el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "הורד" שומר אותו אצלך.'),
     xBtn('סגור',close)));
-  ov.addEventListener('click',e=>{if(e.target===ov)close()}); document.addEventListener('keydown',esc,true); document.body.append(ov);
+  ov.addEventListener('click',e=>{if(e.target===ov)close()}); offEsc=escCapture(40,e=>{e.stopPropagation();close()}); document.body.append(ov);
 }
 /* בקשה 26, סבב 2 של בודק השימושיות (#14 7961394303): קובץ שמשוחרר מחוץ לחלק הקבצים לא נפתח בדפדפן במקום הכלי.
    חלק הקבצים מטפל בגרירה שלו קודם (defaultPrevented), וכאן רק מה שנפל במקום אחר */
@@ -4227,12 +4250,12 @@ async function versionsWin(t,dirty){
   document.querySelectorAll('#verwin').forEach(e=>e.remove());
   const body=el('div',{class:'restbody verbody'},el('p',{},'טוען…'));
   const ttl=el('h2',{id:'verwin-t'},'🕘 גרסאות קודמות – #'+t.num);
-  const close=()=>{w.remove(); document.removeEventListener('keydown',esc,true)};
-  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let offEsc=null;
+  const close=()=>{w.remove(); if(offEsc){offEsc();offEsc=null}};
   const w=el('div',{class:'logwin',id:'verwin',dir:'rtl',role:'dialog','aria-modal':'true','aria-labelledby':'verwin-t'},
     el('div',{class:'logbox restbox'},el('div',{class:'loghead'},ttl,el('button',{class:'xclose xstatic verx',type:'button','aria-label':'סגור את חלון הגרסאות',title:'סגור',onclick:close},'✕')),body));
   w.addEventListener('click',e=>{if(e.target===w) close()});
-  document.addEventListener('keydown',esc,true);
+  offEsc=escCapture(30,e=>{e.stopPropagation();close()});
   document.body.append(w);
   const L=await verLoad(t.id);
   const list=()=>{
@@ -4666,18 +4689,18 @@ function setFix(on){fixMode=on;document.body.classList.toggle('fixmode',on); fix
   const fb=document.getElementById('fix-float-btn');fb.setAttribute('aria-pressed',String(on));fb.textContent=on?'🛠️ מצב תיקון: פועל ✕':'🛠️ מצב תיקון: כבוי';document.getElementById('fix-float-copy').hidden=!on;
   document.getElementById('fix-banner').hidden=!on; fixPad(); if(!on){fixTip.hidden=true;document.querySelectorAll('.cid-hover').forEach(x=>x.classList.remove('cid-hover'))}}
 /* S-176: יציאה ממצב תיקון במקש Esc (היזם, 17/11/2026). קודם למקשי Esc האחרים, כדי שלא ייסגר גם חלון */
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}},true);
+escWinCapture(10,e=>{if(fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}});
 /* IMP-218 (WIN-1): Esc סוגר את חלון העריכה של משימה גם כשהמיקוד לא בתוך החלון (למשל אחרי לחיצה על רקע הדף) – כמו Esc בתוך החלון.
    לא כשפתוח חלון אחר (יומן, קוד, תפריט "עוד", שאלה ל-Claude), ולא כשהמיקוד בשדה אחר מחוץ לחלון */
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;
+escCapture(20,e=>{
+  if(e.defaultPrevented||e.cancelBubble||!openId) return;
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.editor,input,textarea,select,[contenteditable="true"],.ccard,.cmd,#ai,.logwin,.toast')) return;
   for(const id of ['codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
   if(typeof askOpenId!=='undefined'&&askOpenId) return;
   if(!document.querySelector('.editor')) return;
   const id=openId; openId=null; actsOpen.delete(id); render();
-},true); /* בשלב הלכידה – לפני שחלון אחר נסגר באותו Esc */
+}); /* בשלב הלכידה – לפני שחלון אחר נסגר באותו Esc */
 const inFix=e=>fixMode&&!e.target.closest('#fix-float');
 /* S-112: רכיב מושבת (למשל EDT-4 כשיש שלבים) לא מקבל לחיצות. במצב תיקון הלחיצה עוברת דרכו, ומזהים אותו לפי המקום */
 const hitDisabled=(x,y)=>[...document.querySelectorAll('[data-cid]:disabled')].find(d=>{const r=d.getBoundingClientRect();return r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});

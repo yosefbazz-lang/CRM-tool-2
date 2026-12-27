@@ -10,9 +10,10 @@
 
 המלאי זהה למדד js_escape_places ב-tests/structure_guard.py (אותו regex, בלי
 הערות בלוק). אחרי שלב 5 הוא היה 22 מקומות ב-12 קבצים. שלב 7 מאחד אותם בהדרגה;
-נכון ל-7.1 נשארו 20 מקומות ב-12 קבצים – שלושת מטפלי 12-log הועברו ל-escBubble
-שב-00-start. שינוי מלאי, או הסרת שומר, מפילים את הבדיקה. עדכון המלאי הוא החלטה
-של הבודק (Alpha), לא תיקון שקט.
+נכון ל-7.2 נשארו 17 מקומות ב-10 קבצים – שכבת הלכידה (addpop, מטפל העריכה,
+גרסאות ותצוגת קובץ) ומצב תיקון עברו ל-00-start, ולכן 11-versions ו-12-fixmode
+כבר לא בודקים Escape בעצמם. שינוי מלאי, או הסרת שומר, מפילים את הבדיקה. עדכון
+המלאי הוא החלטה של הבודק (Alpha), לא תיקון שקט.
 
 לא כאן: ששת המצבים בדפדפן (פתיחה, Esc, ומה נשאר פתוח) – אלה בחלק 2, על
 index.html שנבנה מ-src/ ועם נתוני הדמה של tests/stub.js.
@@ -29,18 +30,16 @@ BLOCK_COMMENT_RE = re.compile(r'/\*.*?\*/', re.S)
 
 # מלאי קו הבסיס. כל שינוי כאן מחייב החלטה של הבודק וקישור להחלטה ב-#14.
 EXPECTED = {
-    '00-start.js': 1,
+    '00-start.js': 3,
     '03-stages.js': 2,
     '04-contact-form.js': 1,
     '04-contacts.js': 3,
-    '05-task-boxes.js': 3,
+    '05-task-boxes.js': 1,
     '06-task-card.js': 1,
     '07-task-editor.js': 2,
     '08-screens.js': 2,
     '09-command.js': 1,
     '10-claude.js': 1,
-    '11-versions.js': 1,
-    '12-fixmode.js': 2,
 }
 EXPECTED_TOTAL = sum(EXPECTED.values())
 
@@ -73,34 +72,30 @@ def guards(js_dir):
     """ארבעת שומרי הסדר שקובעים איזה חלון נסגר ב-Esc אחד."""
     fx = _read(js_dir, '12-fixmode.js')
     boxes = _read(js_dir, '05-task-boxes.js')
+    st = _read(js_dir, '00-start.js')
     out = {}
 
-    lines = [l for l in fx.splitlines() if 'stopImmediatePropagation' in l]
     out['fixmode_capture'] = (
-        len(lines) == 1
-        and "window.addEventListener('keydown'" in lines[0]
-        and "'Escape'" in lines[0]
-        and 'fixMode' in lines[0]
-        and 'setFix(false)' in lines[0]
-        and re.search(r'},\s*true\s*\)\s*;\s*$', lines[0]) is not None
+        "escWinCapture(10,e=>{if(fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}})" in fx
+        and "window.addEventListener('keydown',escWinCaptureOn,true)" in st
+        and "e.key!=='Escape'" in st
     )
 
-    i = fx.find("if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;")
+    i = fx.find("if(e.defaultPrevented||e.cancelBubble||!openId) return;")
     out['editor_guard'] = (
         i >= 0
-        and "document.addEventListener('keydown'" in fx[max(0, i - 160):i]
-        and re.search(r'\},\s*true\s*\)\s*;', fx[i:i + 2500]) is not None
+        and 'escCapture(20,e=>{' in fx[max(0, i - 80):i]
+        and "document.addEventListener('keydown',escCaptureOn,true)" in st
     )
 
     out['manual_window_list'] = re.search(
         r"for\(const id of \['codewin','more-pop'\]\)", fx) is not None
 
-    m = re.search(
-        r"document\.addEventListener\(\s*['\"]keydown['\"]\s*,\s*e\s*=>\s*\{[^\n]*"
-        r"e\.key\s*===\s*['\"]Escape['\"][^\n]*addPopClose[^\n]*\}\s*,\s*true\s*\)",
-        boxes)
     # stopPropagation כאן הוא שמעלה את cancelBubble, ולכן מטפל העריכה לא סוגר גם אותו
-    out['addpop_capture'] = m is not None and 'e.stopPropagation()' in m.group(0)
+    out['addpop_capture'] = (
+        'escCapture(10,e=>{if(addPopClose){e.stopPropagation();addPopClose()}})' in boxes
+        and "document.addEventListener('keydown',escCaptureOn,true)" in st
+    )
     return out
 
 
@@ -150,21 +145,27 @@ def selftest():
         open(p, 'w', encoding='utf-8').write(keep.replace('e.stopImmediatePropagation();', '', 1))
         check('הסרת stopImmediatePropagation מפילה את שומר מצב התיקון',
               not guards(js)['fixmode_capture'])
-        open(p, 'w', encoding='utf-8').write(
-            keep.replace('setFix(false)}},true);', 'setFix(false)}});'))
-        check('הוצאת מאזין מצב התיקון משלב הלכידה מפילה',
-              not guards(js)['fixmode_capture'])
         open(p, 'w', encoding='utf-8').write(keep.replace("['codewin','more-pop']", '[]'))
         check('ריקון רשימת codewin/more-pop מפיל את שומר הרשימה',
               not guards(js)['manual_window_list'])
         open(p, 'w', encoding='utf-8').write(keep)
 
+        p = os.path.join(js, '00-start.js')
+        st = _read(js, '00-start.js')
+        open(p, 'w', encoding='utf-8').write(
+            st.replace("window.addEventListener('keydown',escWinCaptureOn,true)",
+                       "window.addEventListener('keydown',escWinCaptureOn)"))
+        check('הוצאת מצב התיקון משלב הלכידה מפילה',
+              not guards(js)['fixmode_capture'])
+        open(p, 'w', encoding='utf-8').write(
+            st.replace("document.addEventListener('keydown',escCaptureOn,true)",
+                       "document.addEventListener('keydown',escCaptureOn)"))
+        check('הוצאת מטפל ההוספה משלב הלכידה מפילה',
+              not guards(js)['addpop_capture'])
+        open(p, 'w', encoding='utf-8').write(st)
+
         p = os.path.join(js, '05-task-boxes.js')
         keep = _read(js, '05-task-boxes.js')
-        open(p, 'w', encoding='utf-8').write(
-            keep.replace('addPopClose()}},true);', 'addPopClose()}});'))
-        check('הוצאת addPopClose משלב הלכידה מפילה',
-              not guards(js)['addpop_capture'])
         open(p, 'w', encoding='utf-8').write(keep.replace('e.stopPropagation();addPopClose()', 'addPopClose()'))
         check('הסרת stopPropagation מתפריט ההוספה מפילה',
               not guards(js)['addpop_capture'])

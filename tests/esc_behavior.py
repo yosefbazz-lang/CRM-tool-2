@@ -56,10 +56,10 @@ NOT_TESTED = {
 # כל רשומה מכבה את כל המטפלים שסוגרים את אותו מצב; הבדיקה חייבת להיכשל, וחזרה למקור – לעבור.
 MUTATIONS = (
     ('מצב תיקון', 'fixmode_over_editor', (
-        ("if(e.key==='Escape'&&fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}",
-         "if(false&&e.key==='Escape'&&fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}"),)),
+        ("if(fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}",
+         "if(false){e.preventDefault();e.stopImmediatePropagation();setFix(false)}"),)),
     ('מטפל העריכה', 'editor_bg', (
-        ("if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;",
+        ("if(e.defaultPrevented||e.cancelBubble||!openId) return;",
          "if(true) return;"),
         ("if(x){e.preventDefault(); x.click(); return}",
          "if(false){e.preventDefault(); x.click(); return}"))),
@@ -67,10 +67,10 @@ MUTATIONS = (
         ("if(!mp.hidden){setMore(false);mb.focus()}",
          "if(false){setMore(false);mb.focus()}"),)),
     ('גרסאות', 'versions_over_editor', (
-        ("const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};",
-         "const esc=()=>{};"),)),
+        ("offEsc=escCapture(30,e=>{e.stopPropagation();close()});",
+         "offEsc=escCapture(30,e=>{e.stopPropagation()});"),)),
     ('תפריט הוספה', 'addpop', (
-        ("if(e.key==='Escape'&&addPopClose){e.stopPropagation();addPopClose()}",
+        ("if(addPopClose){e.stopPropagation();addPopClose()}",
          "if(false){e.stopPropagation();addPopClose()}"),)),
 )
 

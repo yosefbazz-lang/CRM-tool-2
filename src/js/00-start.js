@@ -90,8 +90,30 @@ let escBubbleOn=null;
 function escBubble(order,fn){
   ESC_BUBBLE.push({order,fn}); ESC_BUBBLE.sort((a,b)=>a.order-b.order);
   if(!escBubbleOn){
-    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of ESC_BUBBLE) h.fn(e)};
+    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of [...ESC_BUBBLE]) h.fn(e)};
     document.addEventListener('keydown',escBubbleOn);
+  }
+}
+/* שכבת לכידה ב-document: addpop, מטפל העריכה, גרסאות ותצוגת קובץ. הרישום מחזיר off
+   למטפלים זמניים (חלון גרסאות/קובץ). הסדר נקבע בעדיפות, לא בסדר הטעינה. */
+const ESC_CAPTURE=[];
+let escCaptureOn=null;
+function escCapture(order,fn){
+  const h={order,fn}; ESC_CAPTURE.push(h); ESC_CAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escCaptureOn){
+    escCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_CAPTURE]) x.fn(e)};
+    document.addEventListener('keydown',escCaptureOn,true);
+  }
+  return ()=>{const i=ESC_CAPTURE.indexOf(h); if(i>=0)ESC_CAPTURE.splice(i,1)};
+}
+/* שכבת לכידה ב-window: מצב תיקון רץ לפני כל השאר, ועוצר את האירוע כולו. */
+const ESC_WINCAPTURE=[];
+let escWinCaptureOn=null;
+function escWinCapture(order,fn){
+  const h={order,fn}; ESC_WINCAPTURE.push(h); ESC_WINCAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escWinCaptureOn){
+    escWinCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_WINCAPTURE]) x.fn(e)};
+    window.addEventListener('keydown',escWinCaptureOn,true);
   }
 }
 

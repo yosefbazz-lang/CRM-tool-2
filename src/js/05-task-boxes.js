@@ -43,7 +43,7 @@ function floatPop(pop,anchor,{match=false}={}){
 /* S-132: שורה קומפקטית לקשורות / אנשי קשר – תגיות צבעוניות וכפתור "＋ הוסף ▾" עם תפריט וחיפוש קטן */
 let addPopClose=null;
 document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; /* ג2 */ if(addPopClose&&!e.target.closest('.addmenu'))addPopClose()},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addPopClose){e.stopPropagation();addPopClose()}},true);
+escCapture(10,e=>{if(addPopClose){e.stopPropagation();addPopClose()}});
 function addMenu(btnClass,items){
   const wrap=el('span',{class:'addmenu'}); let pop=null; let abtn=null; /* S-197: aria-expanded לארבעת מצבי הצבע */
   const close=()=>{if(pop){pop.remove();pop=null} if(abtn)abtn.setAttribute('aria-expanded','false'); if(addPopClose===close) addPopClose=null};
@@ -115,13 +115,14 @@ async function fileView(f){
   let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "הורד"');return}
   const u=URL.createObjectURL(b), ty=b.type||f.type||'';
   const body=/^image\//.test(ty)?el('img',{src:u,alt:f.name}):/^video\//.test(ty)?el('video',{src:u,controls:true}):ty==='application/pdf'?el('iframe',{src:u,title:f.name}):el('pre',{},await b.text());
-  const close=()=>{ov.remove();URL.revokeObjectURL(u);document.removeEventListener('keydown',esc,true)}, esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let offEsc=null;
+  const close=()=>{ov.remove();URL.revokeObjectURL(u); if(offEsc){offEsc();offEsc=null}};
   const ov=el('div',{class:'fview',role:'dialog','aria-label':f.name},el('div',{class:'fvbox'},
     el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},icoDown(),' הורד')),
     el('div',{class:'fvbody'},body),
     el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "הורד" שומר אותו אצלך.'),
     xBtn('סגור',close)));
-  ov.addEventListener('click',e=>{if(e.target===ov)close()}); document.addEventListener('keydown',esc,true); document.body.append(ov);
+  ov.addEventListener('click',e=>{if(e.target===ov)close()}); offEsc=escCapture(40,e=>{e.stopPropagation();close()}); document.body.append(ov);
 }
 /* בקשה 26, סבב 2 של בודק השימושיות (#14 7961394303): קובץ שמשוחרר מחוץ לחלק הקבצים לא נפתח בדפדפן במקום הכלי.
    חלק הקבצים מטפל בגרירה שלו קודם (defaultPrevented), וכאן רק מה שנפל במקום אחר */

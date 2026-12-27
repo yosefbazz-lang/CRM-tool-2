@@ -7,9 +7,9 @@
   "css_important": 18,
   "js_max_file_bytes": 36588,
   "js_files_over_30k": 6,
-  "js_escape_places": 20,
-  "js_keydown_listeners": 29,
-  "fixmode_bytes": 6986,
+  "js_escape_places": 17,
+  "js_keydown_listeners": 26,
+  "fixmode_bytes": 6901,
   "builtin_prototype_patches": 1
  }
 }
