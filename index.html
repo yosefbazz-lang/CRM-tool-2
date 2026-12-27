@@ -1599,6 +1599,49 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[
 /* 292 (עיצוב "כיוון ב", בקשה 19): סמל ההורדה – תמיד אותו חץ אל קו, בצבע הטקסט של הכפתור. במקום ⬇️, שנראה אחרת בכל מכשיר */
 const icoDown=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','i-down'); s.setAttribute('aria-hidden','true'); s.setAttribute('focusable','false');
   s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
+/* שלב 7 (Esc dispatcher): מפזר אחד למטפלי Esc בשלב bubble. כל קובץ רושם handler עם עדיפות;
+   המאזין נרשם ברישום הראשון, ולכן מקומו בסדר המאזינים נשמר מול מטפלים שעוד לא הועברו. */
+const ESC_BUBBLE=[];
+let escBubbleOn=null;
+function escBubble(order,fn){
+  ESC_BUBBLE.push({order,fn}); ESC_BUBBLE.sort((a,b)=>a.order-b.order);
+  if(!escBubbleOn){
+    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of [...ESC_BUBBLE]) h.fn(e)};
+    document.addEventListener('keydown',escBubbleOn);
+  }
+}
+/* שכבת לכידה ב-document: addpop, מטפל העריכה, גרסאות ותצוגת קובץ. הרישום מחזיר off
+   למטפלים זמניים (חלון גרסאות/קובץ). הסדר נקבע בעדיפות, לא בסדר הטעינה. */
+const ESC_CAPTURE=[];
+let escCaptureOn=null;
+function escCapture(order,fn){
+  const h={order,fn}; ESC_CAPTURE.push(h); ESC_CAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escCaptureOn){
+    escCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_CAPTURE]) x.fn(e)};
+    document.addEventListener('keydown',escCaptureOn,true);
+  }
+  return ()=>{const i=ESC_CAPTURE.indexOf(h); if(i>=0)ESC_CAPTURE.splice(i,1)};
+}
+/* שכבת לכידה ב-window: מצב תיקון רץ לפני כל השאר, ועוצר את האירוע כולו. */
+const ESC_WINCAPTURE=[];
+let escWinCaptureOn=null;
+function escWinCapture(order,fn){
+  const h={order,fn}; ESC_WINCAPTURE.push(h); ESC_WINCAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escWinCaptureOn){
+    escWinCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_WINCAPTURE]) x.fn(e)};
+    window.addEventListener('keydown',escWinCaptureOn,true);
+  }
+}
+/* מטפל Esc מקומי לרכיב (שדה/תפריט שבתוכו): בודק את המקש פעם אחת, עם when/prevent/stop. */
+function escLocal(el,fn,{when,prevent=false,stop=true}={}){
+  el.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    if(when&&!when(e)) return;
+    if(prevent)e.preventDefault();
+    if(stop)e.stopPropagation();
+    fn(e);
+  });
+}
 
 /* ---------- text matching ---------- */
 const norm=s=>(s||'').toLowerCase().replace(/["'״׳`]/g,'').replace(/\s+/g,' ').trim();
@@ -2237,7 +2280,7 @@ function forPicker(ctEd){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
+  escLocal(box,()=>{box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()},{when:()=>open,prevent:true});
   ctEd.onIds=draw; draw();
   return el('div',{class:'forrow'},el('span',{class:'forlab'},'עבור מי מטפלים'),box,
     el('span',{class:'small-hint xh',style:'margin:0'},'אפשר לבחור כמה. בחירה מקשרת את איש הקשר למשימה.'));
@@ -2301,7 +2344,7 @@ function brForPicker(b,mk){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()}});
+  escLocal(box,()=>{box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()},{when:()=>open,prevent:true});
   draw();
   return el('div',{class:'bfl brforrow'},el('span',{},'עבור מי מטפלים'),box);
 }
@@ -2488,7 +2531,8 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
   const card=el('div',{class:'ccard cgrid cfgrid',id:'ccard-'+c.id},main,fold);
   if(linkFor===c.id){ /* S-170: שורה מתחת לכרטיס – חיפוש לפי מילה או מספר, לחיצה משייכת מיד */
     const list=el('div',{class:'clist'});
-    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    escLocal(inp,()=>{delete cDraft['l'+c.id];linkFor=null;render()},{stop:false});
     const fill=()=>{const q=inp.value.trim().replace(/^#/,''), isNum=/^\d+$/.test(q);
       const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(isNum?(String(b.num)===q)-(String(a.num)===q):0)||(b.num||0)-(a.num||0)).slice(0,8); /* ט3 (T145): מספר מלא – המשימה המדויקת ראשונה */
       list.replaceChildren(...(pool.length?pool.map(t=>el('button',{class:'clinkitem',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;linkDone={cid:c.id,num:t.num};save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]});toast((c.name||'')+' קושר למשימה #'+t.num+'.')}},'#'+t.num+' '+(t.text||''))):[el('div',{class:'small-hint'},'לא נמצאה משימה פתוחה מתאימה.')]))};
@@ -2500,7 +2544,8 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
       t?el('button',{class:'tlink',type:'button',onclick:()=>{linkDone=null;goTask(t)}},'פתח'):null,
       el('button',{class:'btn ghost small',type:'button',style:'margin-inline-start:auto',onclick:()=>{linkDone=null;render()}},'סגור')));
   } else if(newTaskFor===c.id){
-    const inp=el('input',{id:'cnew-'+c.id,value:cDraft['n'+c.id]||'',oninput:()=>{cDraft['n'+c.id]=inp.value},placeholder:'מה המשימה? (מקושרת ל'+c.name+'; אחרי "צור" ייפתח חלון העריכה)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();createForContact(c,inp.value)}else if(e.key==='Escape'){delete cDraft['n'+c.id];newTaskFor=null;render()}}}); /* IMP-217 */
+    const inp=el('input',{id:'cnew-'+c.id,value:cDraft['n'+c.id]||'',oninput:()=>{cDraft['n'+c.id]=inp.value},placeholder:'מה המשימה? (מקושרת ל'+c.name+'; אחרי "צור" ייפתח חלון העריכה)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();createForContact(c,inp.value)}}}); /* IMP-217 */
+    escLocal(inp,()=>{delete cDraft['n'+c.id];newTaskFor=null;render()},{stop:false});
     card.append(el('div',{class:'cnew'},inp,
       el('button',{class:'btn primary small',type:'button',onclick:()=>createForContact(c,inp.value)},'צור'),
       el('button',{class:'btn ghost small',type:'button',onclick:()=>{delete cDraft['n'+c.id];newTaskFor=null;render()}},'סגור')));
@@ -2548,7 +2593,7 @@ function xAsk(host,{save,discard}){const old=host.querySelector(':scope>.xask');
     el('div',{class:'xbtns'},el('button',{class:'btn small primary xa-save',type:'button',onclick:()=>{a.remove();save()}},el('span',{'aria-hidden':'true'},'💾'),' שמור וסגור'),
       el('button',{class:'btn small danger xa-drop',type:'button',onclick:()=>{a.remove();discard()}},'סגור בלי לשמור'),
       el('button',{class:'btn small ghost xa-back',type:'button',onclick:()=>a.remove()},'חזרה')));
-  a.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();a.remove()}});
+  escLocal(a,()=>a.remove());
   host.append(a); setTimeout(()=>{const b=a.querySelector('button'); b&&b.focus()},0)}
 const formSig=box=>JSON.stringify([...box.querySelectorAll('input,textarea,select')].filter(e=>!e.closest('.addpop,.xask')&&e.type!=='file').map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
 
@@ -2666,7 +2711,8 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     el('div',{class:'half'},el('label',{for:'c-site'},'אתר (דף יצירת קשר או צ\'אט)'),site),
     el('div',{class:'half'},el('label',{for:'c-site-title'},'שם לקישור לאתר'),siteTitle),
     acts);
-  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')&&!e.target.closest('.newrel,.addpop,.xask')){e.preventDefault();e.stopPropagation();commit()}if(e.key==='Escape'){e.stopPropagation();cancel()}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')&&!e.target.closest('.newrel,.addpop,.xask')){e.preventDefault();e.stopPropagation();commit()}});
+  escLocal(box,()=>cancel());
   /* IMP-240 (CNT-48): X אדום; אם שונה משהו – "לשמור?" */
   {let s0=null; setTimeout(()=>{s0=formSig(box)},30);
    box.append(xBtn('סגור את חלון איש הקשר',()=>{if(s0!==null&&formSig(box)!==s0) xAsk(box,{save:commit,discard:cancel}); else cancel()}))}
@@ -2717,7 +2763,7 @@ function floatPop(pop,anchor,{match=false}={}){
 /* S-132: שורה קומפקטית לקשורות / אנשי קשר – תגיות צבעוניות וכפתור "＋ הוסף ▾" עם תפריט וחיפוש קטן */
 let addPopClose=null;
 document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; /* ג2 */ if(addPopClose&&!e.target.closest('.addmenu'))addPopClose()},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&addPopClose){e.stopPropagation();addPopClose()}},true);
+escCapture(10,e=>{if(addPopClose){e.stopPropagation();addPopClose()}});
 function addMenu(btnClass,items){
   const wrap=el('span',{class:'addmenu'}); let pop=null; let abtn=null; /* S-197: aria-expanded לארבעת מצבי הצבע */
   const close=()=>{if(pop){pop.remove();pop=null} if(abtn)abtn.setAttribute('aria-expanded','false'); if(addPopClose===close) addPopClose=null};
@@ -2753,7 +2799,7 @@ function cardLinksBox(t){
   const draw=()=>{const ls=cur().links||[];
     const fm=form?(()=>{const ti=el('input',{id:'clk-title-'+t.id,placeholder:'שם, למשל: האתר של הבנק','aria-label':'שם הקישור'}), ur=growField({id:'clk-url-'+t.id,placeholder:'https://...',dir:'ltr','aria-label':'כתובת הקישור'},'',{nospace:true}); /* IMP-357 */
       const ok=()=>{const u=normUrl(ur.value); if(!u){ur.focus();return} form=false; add({title:ti.value.trim(),url:u})};
-      for(const i of [ti,ur]) i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok()} if(e.key==='Escape'){e.stopPropagation();form=false;draw()}});
+      for(const i of [ti,ur]){i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();ok()}}); escLocal(i,()=>{form=false;draw()});}
       setTimeout(()=>ti.focus(),0);
       return el('div',{class:'lrow lkadd'},ti,ur,el('button',{class:'btn small',type:'button',onclick:ok},'💾 שמור'),el('button',{class:'btn ghost small',type:'button',onclick:()=>{form=false;draw()}},'✕'))})():null;
     wrap.replaceChildren(
@@ -2789,13 +2835,14 @@ async function fileView(f){
   let b; try{b=await blobOf(f)}catch(e){toast('לא הצלחתי לפתוח את הקובץ. נסה "הורד"');return}
   const u=URL.createObjectURL(b), ty=b.type||f.type||'';
   const body=/^image\//.test(ty)?el('img',{src:u,alt:f.name}):/^video\//.test(ty)?el('video',{src:u,controls:true}):ty==='application/pdf'?el('iframe',{src:u,title:f.name}):el('pre',{},await b.text());
-  const close=()=>{ov.remove();URL.revokeObjectURL(u);document.removeEventListener('keydown',esc,true)}, esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let offEsc=null;
+  const close=()=>{ov.remove();URL.revokeObjectURL(u); if(offEsc){offEsc();offEsc=null}};
   const ov=el('div',{class:'fview',role:'dialog','aria-label':f.name},el('div',{class:'fvbox'},
     el('div',{class:'fvhead'},el('bdi',{class:'fvname'},fileIco(ty)+' '+f.name),el('button',{class:'btn small',type:'button',onclick:()=>fileDown(f)},icoDown(),' הורד')),
     el('div',{class:'fvbody'},body),
     el('p',{class:'small-hint'},'אם הקובץ לא מוצג כאן – "הורד" שומר אותו אצלך.'),
     xBtn('סגור',close)));
-  ov.addEventListener('click',e=>{if(e.target===ov)close()}); document.addEventListener('keydown',esc,true); document.body.append(ov);
+  ov.addEventListener('click',e=>{if(e.target===ov)close()}); offEsc=escCapture(40,e=>{e.stopPropagation();close()}); document.body.append(ov);
 }
 /* בקשה 26, סבב 2 של בודק השימושיות (#14 7961394303): קובץ שמשוחרר מחוץ לחלק הקבצים לא נפתח בדפדפן במקום הכלי.
    חלק הקבצים מטפל בגרירה שלו קודם (defaultPrevented), וכאן רק מה שנפל במקום אחר */
@@ -2992,7 +3039,7 @@ function vsPicker(t){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
+  escLocal(box,()=>{box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()},{when:()=>open,prevent:true});
   draw();
   const row=el('div',{class:'forrow vsrow'},el('span',{class:'forlab'},'מול מי'),box,
     el('span',{class:'small-hint xh',style:'margin:0'},'עם מי מתנהלים: חברה, משרד או אדם. בחירה אחת מאנשי הקשר.'));
@@ -3298,8 +3345,9 @@ function notesBoxes(det,notes){
         const td=new Date(), dIn=el('input',{type:'date',class:'nt-date','aria-label':'תאריך העדכון'}); dIn.value=td.getFullYear()+'-'+pad(td.getMonth()+1)+'-'+pad(td.getDate());
         const dRow=el('div',{class:'nt-drow'},el('label',{},'תאריך:'),dIn,x.date?el('span',{class:'nt-was'},'(היה '+x.date+')'):'');
         const ok=()=>{const v=ta.value.trim(); if(!v){return} const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dIn.value); const nd=m?m[3]+'.'+m[2]+'.'+m[1]:x.date; bl[i].raw=(nd?nd+' – ':'')+v; editing=-1; write(bl); draw()};
-        const kd=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ok()} if(e.key==='Escape'){e.stopPropagation();editing=-1;draw()}};
+        const kd=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopPropagation();ok()}};
         ta.addEventListener('keydown',kd); dIn.addEventListener('keydown',kd);
+        escLocal(ta,()=>{editing=-1;draw()}); escLocal(dIn,()=>{editing=-1;draw()});
         cell=el('div',{class:'nt-tx'},dRow,ta,el('div',{class:'quick',style:'margin:4px 0 0'},el('button',{class:'btn small primary',type:'button',onclick:ok},'שמור שורה'),el('button',{class:'btn small ghost',type:'button',onclick:()=>{editing=-1;draw()}},'ביטול')));
         setTimeout(()=>ta.focus(),0);
       } else {
@@ -3480,7 +3528,8 @@ function editor(t){
     returnTo[t.id]&&tasks.find(x=>x.id===returnTo[t.id])?el('button',{class:'btn',type:'button',onclick:()=>{const b=document.getElementById('save-back');b&&b.click()}},'שמור וחזור'):null,
     el('button',{class:'btn ghost',type:'button',onclick:()=>{openId=null;actsOpen.delete(t.id);render()}},el('span',{'aria-hidden':'true'},'✕'),' ביטול'),
     el('button',{class:'btn ghost verbtn',type:'button','aria-label':'גרסאות קודמות של המשימה',title:'גרסאות קודמות של המשימה',onclick:()=>versionsWin(t,()=>box._dirty&&box._dirty())},el('span',{'aria-hidden':'true'},'🕘'),el('span',{class:'vt'},' גרסאות קודמות')))); /* IMP-344: 11-versions.js */
-  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')){e.preventDefault();commit()}if(e.key==='Escape'){openId=null;actsOpen.delete(t.id);render()}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')){e.preventDefault();commit()}});
+  escLocal(box,()=>{openId=null;actsOpen.delete(t.id);render()},{stop:false});
   setTimeout(lockDates,0);
   /* IMP-240 (TSK-50): לזיהוי שינויים שלא נשמרו – מצב החלון בפתיחה */
   {const sig=()=>JSON.stringify([formSig(box),lnEd.getLinks(),ctEd.getIds(),rlEd.getIds(),(brEd.getBranches()||[]).map(({id,...x})=>x),(stEd.getStages()||[]).map(({id,...x})=>x)]); /* בלי מזהים שנוצרים מחדש בכל קריאה */ let s0=null; setTimeout(()=>{try{s0=sig()}catch(_){}},40);
@@ -3634,7 +3683,7 @@ function render(){
 }
 /* IMP-253, WIN-10 (Issue #1): משימה פתוחה – בחלון מעל הרשימה. הרשימה נשארת במקומה (הכרטיס עצמו נשאר בה, סגור), והדף לא זז.
    היזם 01/12/2026: "כאשר לוחצים על משימה כל המסך נגלל במקום לפתוח חלון"; על ההצעה: "כן, בחלון". */
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('.xask'))return; {const d=document.querySelector('.fdd.open'); if(d&&d._close){e.preventDefault(); d._close(); return}} if(document.querySelector('#view .twin.is-min'))return; const x=document.querySelector('#view .twin li.item.editing>.xclose'); if(x){e.preventDefault(); x.click(); return} const px=document.querySelector('#view .twin.tpeek .tw-x'); if(px){e.preventDefault(); px.click()}}); /* IMP-340: גם חלון הכרטיס */ /* IMP-253, WIN-10: Escape סוגר את החלון (עם "לשמור?" אם שונה משהו) */
+escBubble(5,e=>{if(e.defaultPrevented||document.querySelector('.xask'))return; {const d=document.querySelector('.fdd.open'); if(d&&d._close){e.preventDefault(); d._close(); return}} if(document.querySelector('#view .twin.is-min'))return; const x=document.querySelector('#view .twin li.item.editing>.xclose'); if(x){e.preventDefault(); x.click(); return} const px=document.querySelector('#view .twin.tpeek .tw-x'); if(px){e.preventDefault(); px.click()}}); /* IMP-340: גם חלון הכרטיס */ /* IMP-253, WIN-10: Escape סוגר את החלון (עם "לשמור?" אם שונה משהו) */
 /* IMP-254, WIN-11: חלון "כמו בווינדוס" – פס כותרת עם שם המשימה ו-─ ☐ ✕; גוררים את הפס להזזה, מושכים את הפינה לשינוי גודל; בטלפון – מסך מלא.
    היזם, 01/12/2026: "זה נפתח במקום אבל 'זה לא זה'... זה לא נפתח כמו בווינדוס"; בחירה: "א. חלון עם פס כותרת". */
 const twS={x:null,y:null,w:null,h:null,max:false,min:false};
@@ -3765,8 +3814,8 @@ function renderMain(){
     if(editContact!=='new'){
       const clr=()=>{cSearch='';render();const f=document.getElementById('c-search');f&&f.focus()};
       const inp=el('input',{id:'c-search',type:'text',value:cSearch||'',placeholder:'חפש איש קשר…',title:'חיפוש לפי שם, חברה, מחלקה, תפקיד, טלפון או דוא"ל','aria-label':'חפש איש קשר',
-        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}},
-        onkeydown:e=>{if(e.key==='Escape'&&inp.value){e.preventDefault();clr()}}});
+        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}}});
+      escLocal(inp,()=>clr(),{prevent:true,stop:false,when:()=>!!inp.value});
       v.append(el('div',{class:'cbar'},el('button',{class:'btn primary',type:'button',onclick:()=>{editContact='new';render();requestAnimationFrame(()=>{const f=document.querySelector('#view .cform'),h=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0;if(f&&f.getBoundingClientRect().top<h+10)f.scrollIntoView({block:'start'})})}},'+ איש קשר חדש') /* IMP-350: ראש הטופס וה-X גלויים, לא מתחת לשורת החיפוש הצפה (קודם reveal – גלל רק כשהטופס מעל המסך) */,
         el('div',{class:'csearch'},el('span',{class:'csico','aria-hidden':'true'},'🔍'),inp,csq?el('button',{class:'csclr',type:'button','aria-label':'נקה את החיפוש',title:'נקה את החיפוש',onclick:clr},'✕'):null)));
     }
@@ -3883,8 +3932,8 @@ function hideCmdRes(){const b=document.getElementById('cmd-res'); if(b&&!b.hidde
 const fixKeep=e=>document.body.classList.contains('fixmode')||!!(e.target&&e.target.closest&&e.target.closest('#fix-float'));
 document.addEventListener('pointerdown',e=>{if(fixKeep(e)) return; if(!e.target.closest('.cmd')) hideCmdRes()},true);
 /* IMP-215 (HDR-4): Esc ראשון סוגר את רשימת התוצאות (כמו קודם); Esc נוסף, כשהרשימה כבר סגורה, מנקה את השדה (LVB-5, 2) */
-document.getElementById('capture').addEventListener('keydown',e=>{if(e.key!=='Escape') return; const b=document.getElementById('cmd-res'), i=e.target;
-  clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}});
+escLocal(document.getElementById('capture'),e=>{const b=document.getElementById('cmd-res'), i=e.target;
+  clearTimeout(cmdTimer); if(b&&!b.hidden){hideCmdRes();return} if(i.value){i.value=''; if(askMode) setAskMode(false); else updateCmd()}},{stop:false});
 for(const ev of ['focus','click']) document.getElementById('capture').addEventListener(ev,()=>{if(document.getElementById('capture').value.trim()&&document.getElementById('cmd-res').hidden) updateCmd()});
 document.getElementById('ai-close').addEventListener('click',()=>{if(askOpenId) closeAsk(); else aiSec.hidden=true});
 document.getElementById('search').addEventListener('input',e=>{query=e.target.value;openId=null;render()});
@@ -3905,7 +3954,7 @@ function attachAsk(){
   if(ab){const sr=sec.getBoundingClientRect(), r=ab.getBoundingClientRect(); sec.style.setProperty('--ar',Math.max(10,Math.min(sr.width-34,r.left+r.width/2-sr.left-12))+'px')}
 }
 /* IMP-305 (בדיקה ד): הוסרה הפונקציה openAskInRow – לא היה בה שימוש (נקראה רק מ-askBtn שהוסרה) */
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&askOpenId){e.preventDefault();closeAsk()}}); /* S-119: Esc סוגר */
+escBubble(7,e=>{if(askOpenId){e.preventDefault();closeAsk()}}); /* S-119: Esc סוגר */
 /* IMP-305 (בדיקה ד): הוסרה הפונקציה askHint – לא היה בה שימוש (נקראה רק מ-openAskInRow שהוסרה) */
 function closeAsk(){
   const sec=aiSec; askOpenId=null; aiCtl&&aiCtl.abort&&aiCtl.abort();
@@ -4216,12 +4265,12 @@ async function versionsWin(t,dirty){
   document.querySelectorAll('#verwin').forEach(e=>e.remove());
   const body=el('div',{class:'restbody verbody'},el('p',{},'טוען…'));
   const ttl=el('h2',{id:'verwin-t'},'🕘 גרסאות קודמות – #'+t.num);
-  const close=()=>{w.remove(); document.removeEventListener('keydown',esc,true)};
-  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let offEsc=null;
+  const close=()=>{w.remove(); if(offEsc){offEsc();offEsc=null}};
   const w=el('div',{class:'logwin',id:'verwin',dir:'rtl',role:'dialog','aria-modal':'true','aria-labelledby':'verwin-t'},
     el('div',{class:'logbox restbox'},el('div',{class:'loghead'},ttl,el('button',{class:'xclose xstatic verx',type:'button','aria-label':'סגור את חלון הגרסאות',title:'סגור',onclick:close},'✕')),body));
   w.addEventListener('click',e=>{if(e.target===w) close()});
-  document.addEventListener('keydown',esc,true);
+  offEsc=escCapture(30,e=>{e.stopPropagation();close()});
   document.body.append(w);
   const L=await verLoad(t.id);
   const list=()=>{
@@ -4402,10 +4451,10 @@ function cidText(e){const inst=cidInstance(e);return '['+e.dataset.cid+'] '+e.da
  mb.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; e.stopPropagation(); setMore(mp.hidden)});
  mp.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; if(e.target.closest('button')) setMore(false)});
  document.addEventListener('click',e=>{if(!mp.hidden&&!e.target.closest('.moremenu')) setMore(false)});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}});
+ escBubble(10,e=>{if(!mp.hidden){setMore(false);mb.focus()}});
  const cw=document.getElementById('codewin'), cb=document.getElementById('codebox');
  document.getElementById('codewin-x').addEventListener('click',()=>{cw.hidden=true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cw.hidden)cw.hidden=true});
+ escBubble(20,e=>{if(!cw.hidden)cw.hidden=true});
  /* S-186: אותו קוד בדיוק משמש להעתקה ולהורדה – בלי משימות, והשמות ביומן מוחלפים */
  /* IMP-213 (HDR-45, HDR-49): לא מעתיקים ולא מורידים לפני שאנשי הקשר נטענו – אחרת השמות לא מוסתרים (ביקורת GPT 2.3) */
  const NOT_READY='אנשי הקשר עוד נטענים, ולכן עוד אי אפשר להסתיר את השמות בקוד. נסה שוב בעוד רגע.';
@@ -4604,7 +4653,7 @@ function cidText(e){const inst=cidInstance(e);return '['+e.dataset.cid+'] '+e.da
  rno.addEventListener('click',rclose);
  document.getElementById('restwin-x').addEventListener('click',rclose);
  rw.addEventListener('click',e=>{if(e.target===rw) rclose()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!rw.hidden) rclose()});
+ escBubble(30,e=>{if(!rw.hidden) rclose()});
 })();
 
 /* ---------- מצב תיקון: מזהה קבוע לכל סוג רכיב (RMG, לוח המחקרים הודעה 28) ---------- */
@@ -4655,18 +4704,18 @@ function setFix(on){fixMode=on;document.body.classList.toggle('fixmode',on); fix
   const fb=document.getElementById('fix-float-btn');fb.setAttribute('aria-pressed',String(on));fb.textContent=on?'🛠️ מצב תיקון: פועל ✕':'🛠️ מצב תיקון: כבוי';document.getElementById('fix-float-copy').hidden=!on;
   document.getElementById('fix-banner').hidden=!on; fixPad(); if(!on){fixTip.hidden=true;document.querySelectorAll('.cid-hover').forEach(x=>x.classList.remove('cid-hover'))}}
 /* S-176: יציאה ממצב תיקון במקש Esc (היזם, 17/11/2026). קודם למקשי Esc האחרים, כדי שלא ייסגר גם חלון */
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}},true);
+escWinCapture(10,e=>{if(fixMode){e.preventDefault();e.stopImmediatePropagation();setFix(false)}});
 /* IMP-218 (WIN-1): Esc סוגר את חלון העריכה של משימה גם כשהמיקוד לא בתוך החלון (למשל אחרי לחיצה על רקע הדף) – כמו Esc בתוך החלון.
    לא כשפתוח חלון אחר (יומן, קוד, תפריט "עוד", שאלה ל-Claude), ולא כשהמיקוד בשדה אחר מחוץ לחלון */
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||e.cancelBubble||!openId) return;
+escCapture(20,e=>{
+  if(e.defaultPrevented||e.cancelBubble||!openId) return;
   const a=document.activeElement;
   if(a&&a.closest&&a.closest('.editor,input,textarea,select,[contenteditable="true"],.ccard,.cmd,#ai,.logwin,.toast')) return;
   for(const id of ['codewin','more-pop']){const w=document.getElementById(id); if(w&&!w.hidden) return}
   if(typeof askOpenId!=='undefined'&&askOpenId) return;
   if(!document.querySelector('.editor')) return;
   const id=openId; openId=null; actsOpen.delete(id); render();
-},true); /* בשלב הלכידה – לפני שחלון אחר נסגר באותו Esc */
+}); /* בשלב הלכידה – לפני שחלון אחר נסגר באותו Esc */
 const inFix=e=>fixMode&&!e.target.closest('#fix-float');
 /* S-112: רכיב מושבת (למשל EDT-4 כשיש שלבים) לא מקבל לחיצות. במצב תיקון הלחיצה עוברת דרכו, ומזהים אותו לפי המקום */
 const hitDisabled=(x,y)=>[...document.querySelectorAll('[data-cid]:disabled')].find(d=>{const r=d.getBoundingClientRect();return r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom});

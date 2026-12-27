@@ -98,12 +98,12 @@ async function versionsWin(t,dirty){
   document.querySelectorAll('#verwin').forEach(e=>e.remove());
   const body=el('div',{class:'restbody verbody'},el('p',{},'טוען…'));
   const ttl=el('h2',{id:'verwin-t'},'🕘 גרסאות קודמות – #'+t.num);
-  const close=()=>{w.remove(); document.removeEventListener('keydown',esc,true)};
-  const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};
+  let offEsc=null;
+  const close=()=>{w.remove(); if(offEsc){offEsc();offEsc=null}};
   const w=el('div',{class:'logwin',id:'verwin',dir:'rtl',role:'dialog','aria-modal':'true','aria-labelledby':'verwin-t'},
     el('div',{class:'logbox restbox'},el('div',{class:'loghead'},ttl,el('button',{class:'xclose xstatic verx',type:'button','aria-label':'סגור את חלון הגרסאות',title:'סגור',onclick:close},'✕')),body));
   w.addEventListener('click',e=>{if(e.target===w) close()});
-  document.addEventListener('keydown',esc,true);
+  offEsc=escCapture(30,e=>{e.stopPropagation();close()});
   document.body.append(w);
   const L=await verLoad(t.id);
   const list=()=>{

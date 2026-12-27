@@ -131,7 +131,7 @@ function render(){
 }
 /* IMP-253, WIN-10 (Issue #1): משימה פתוחה – בחלון מעל הרשימה. הרשימה נשארת במקומה (הכרטיס עצמו נשאר בה, סגור), והדף לא זז.
    היזם 01/12/2026: "כאשר לוחצים על משימה כל המסך נגלל במקום לפתוח חלון"; על ההצעה: "כן, בחלון". */
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('.xask'))return; {const d=document.querySelector('.fdd.open'); if(d&&d._close){e.preventDefault(); d._close(); return}} if(document.querySelector('#view .twin.is-min'))return; const x=document.querySelector('#view .twin li.item.editing>.xclose'); if(x){e.preventDefault(); x.click(); return} const px=document.querySelector('#view .twin.tpeek .tw-x'); if(px){e.preventDefault(); px.click()}}); /* IMP-340: גם חלון הכרטיס */ /* IMP-253, WIN-10: Escape סוגר את החלון (עם "לשמור?" אם שונה משהו) */
+escBubble(5,e=>{if(e.defaultPrevented||document.querySelector('.xask'))return; {const d=document.querySelector('.fdd.open'); if(d&&d._close){e.preventDefault(); d._close(); return}} if(document.querySelector('#view .twin.is-min'))return; const x=document.querySelector('#view .twin li.item.editing>.xclose'); if(x){e.preventDefault(); x.click(); return} const px=document.querySelector('#view .twin.tpeek .tw-x'); if(px){e.preventDefault(); px.click()}}); /* IMP-340: גם חלון הכרטיס */ /* IMP-253, WIN-10: Escape סוגר את החלון (עם "לשמור?" אם שונה משהו) */
 /* IMP-254, WIN-11: חלון "כמו בווינדוס" – פס כותרת עם שם המשימה ו-─ ☐ ✕; גוררים את הפס להזזה, מושכים את הפינה לשינוי גודל; בטלפון – מסך מלא.
    היזם, 01/12/2026: "זה נפתח במקום אבל 'זה לא זה'... זה לא נפתח כמו בווינדוס"; בחירה: "א. חלון עם פס כותרת". */
 const twS={x:null,y:null,w:null,h:null,max:false,min:false};
@@ -262,8 +262,8 @@ function renderMain(){
     if(editContact!=='new'){
       const clr=()=>{cSearch='';render();const f=document.getElementById('c-search');f&&f.focus()};
       const inp=el('input',{id:'c-search',type:'text',value:cSearch||'',placeholder:'חפש איש קשר…',title:'חיפוש לפי שם, חברה, מחלקה, תפקיד, טלפון או דוא"ל','aria-label':'חפש איש קשר',
-        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}},
-        onkeydown:e=>{if(e.key==='Escape'&&inp.value){e.preventDefault();clr()}}});
+        oninput:()=>{const p=inp.selectionStart;cSearch=inp.value;render();const f=document.getElementById('c-search');if(f){f.focus();try{f.setSelectionRange(p,p)}catch(_){}}}});
+      escLocal(inp,()=>clr(),{prevent:true,stop:false,when:()=>!!inp.value});
       v.append(el('div',{class:'cbar'},el('button',{class:'btn primary',type:'button',onclick:()=>{editContact='new';render();requestAnimationFrame(()=>{const f=document.querySelector('#view .cform'),h=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cmdh'))||0;if(f&&f.getBoundingClientRect().top<h+10)f.scrollIntoView({block:'start'})})}},'+ איש קשר חדש') /* IMP-350: ראש הטופס וה-X גלויים, לא מתחת לשורת החיפוש הצפה (קודם reveal – גלל רק כשהטופס מעל המסך) */,
         el('div',{class:'csearch'},el('span',{class:'csico','aria-hidden':'true'},'🔍'),inp,csq?el('button',{class:'csclr',type:'button','aria-label':'נקה את החיפוש',title:'נקה את החיפוש',onclick:clr},'✕'):null)));
     }

@@ -13,7 +13,7 @@ function attachAsk(){
   if(ab){const sr=sec.getBoundingClientRect(), r=ab.getBoundingClientRect(); sec.style.setProperty('--ar',Math.max(10,Math.min(sr.width-34,r.left+r.width/2-sr.left-12))+'px')}
 }
 /* IMP-305 (בדיקה ד): הוסרה הפונקציה openAskInRow – לא היה בה שימוש (נקראה רק מ-askBtn שהוסרה) */
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&askOpenId){e.preventDefault();closeAsk()}}); /* S-119: Esc סוגר */
+escBubble(7,e=>{if(askOpenId){e.preventDefault();closeAsk()}}); /* S-119: Esc סוגר */
 /* IMP-305 (בדיקה ד): הוסרה הפונקציה askHint – לא היה בה שימוש (נקראה רק מ-openAskInRow שהוסרה) */
 function closeAsk(){
   const sec=aiSec; askOpenId=null; aiCtl&&aiCtl.abort&&aiCtl.abort();

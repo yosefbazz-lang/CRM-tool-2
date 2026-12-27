@@ -112,7 +112,8 @@ function contactForm(c,opts){ /* S-161: opts.onDone – עריכה בתוך חל
     el('div',{class:'half'},el('label',{for:'c-site'},'אתר (דף יצירת קשר או צ\'אט)'),site),
     el('div',{class:'half'},el('label',{for:'c-site-title'},'שם לקישור לאתר'),siteTitle),
     acts);
-  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')&&!e.target.closest('.newrel,.addpop,.xask')){e.preventDefault();e.stopPropagation();commit()}if(e.key==='Escape'){e.stopPropagation();cancel()}});
+  box.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input,textarea.grow')&&!e.target.closest('.newrel,.addpop,.xask')){e.preventDefault();e.stopPropagation();commit()}});
+  escLocal(box,()=>cancel());
   /* IMP-240 (CNT-48): X אדום; אם שונה משהו – "לשמור?" */
   {let s0=null; setTimeout(()=>{s0=formSig(box)},30);
    box.append(xBtn('סגור את חלון איש הקשר',()=>{if(s0!==null&&formSig(box)!==s0) xAsk(box,{save:commit,discard:cancel}); else cancel()}))}

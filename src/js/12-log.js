@@ -26,10 +26,10 @@
  mb.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; e.stopPropagation(); setMore(mp.hidden)});
  mp.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; if(e.target.closest('button')) setMore(false)});
  document.addEventListener('click',e=>{if(!mp.hidden&&!e.target.closest('.moremenu')) setMore(false)});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}});
+ escBubble(10,e=>{if(!mp.hidden){setMore(false);mb.focus()}});
  const cw=document.getElementById('codewin'), cb=document.getElementById('codebox');
  document.getElementById('codewin-x').addEventListener('click',()=>{cw.hidden=true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cw.hidden)cw.hidden=true});
+ escBubble(20,e=>{if(!cw.hidden)cw.hidden=true});
  /* S-186: אותו קוד בדיוק משמש להעתקה ולהורדה – בלי משימות, והשמות ביומן מוחלפים */
  /* IMP-213 (HDR-45, HDR-49): לא מעתיקים ולא מורידים לפני שאנשי הקשר נטענו – אחרת השמות לא מוסתרים (ביקורת GPT 2.3) */
  const NOT_READY='אנשי הקשר עוד נטענים, ולכן עוד אי אפשר להסתיר את השמות בקוד. נסה שוב בעוד רגע.';
@@ -228,6 +228,6 @@
  rno.addEventListener('click',rclose);
  document.getElementById('restwin-x').addEventListener('click',rclose);
  rw.addEventListener('click',e=>{if(e.target===rw) rclose()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!rw.hidden) rclose()});
+ escBubble(30,e=>{if(!rw.hidden) rclose()});
 })();
 

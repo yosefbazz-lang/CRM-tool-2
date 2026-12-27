@@ -216,7 +216,7 @@ function forPicker(ctEd){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()}});
+  escLocal(box,()=>{box._close();const b=box.querySelector('.fdd-btn');b&&b.focus()},{when:()=>open,prevent:true});
   ctEd.onIds=draw; draw();
   return el('div',{class:'forrow'},el('span',{class:'forlab'},'עבור מי מטפלים'),box,
     el('span',{class:'small-hint xh',style:'margin:0'},'אפשר לבחור כמה. בחירה מקשרת את איש הקשר למשימה.'));
@@ -280,7 +280,7 @@ function brForPicker(b,mk){
     const pop=el('div',{class:'fdd-pop'},inp,list); box.replaceChildren(btn,...(clr?[clr]:[]),pop); if(box.isConnected) floatPop(pop,btn,{match:true}); /* IMP-358 */
     if(hadF) inp.focus({preventScroll:true});
   };
-  box.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){e.preventDefault();e.stopPropagation();box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()}});
+  escLocal(box,()=>{box._close();const x=box.querySelector('.fdd-btn');x&&x.focus()},{when:()=>open,prevent:true});
   draw();
   return el('div',{class:'bfl brforrow'},el('span',{},'עבור מי מטפלים'),box);
 }

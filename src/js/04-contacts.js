@@ -116,7 +116,8 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
   const card=el('div',{class:'ccard cgrid cfgrid',id:'ccard-'+c.id},main,fold);
   if(linkFor===c.id){ /* S-170: שורה מתחת לכרטיס – חיפוש לפי מילה או מספר, לחיצה משייכת מיד */
     const list=el('div',{class:'clist'});
-    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Escape'){delete cDraft['l'+c.id];linkFor=null;render()}else if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    const inp=el('input',{id:'clink-'+c.id,value:cDraft['l'+c.id]||'',placeholder:'חפש משימה לפי מילה או מספר',oninput:()=>{cDraft['l'+c.id]=inp.value;fill()},onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();/* ט5 (T149): מספר מלא – Enter בוחר רק את המשימה עם המספר הזה. אם היא כבר מקושרת – הודעה, ולא מקשרים משימה אחרת */const q=inp.value.trim().replace(/^#/,'');if(/^\d+$/.test(q)){const t=tasks.find(x=>String(x.num)===q);if(t&&(t.contact_ids||[]).includes(c.id)){toast('משימה #'+q+' כבר מקושרת.');return}const m=[...list.querySelectorAll('.clinkitem')].find(x=>x.textContent.startsWith('#'+q+' '));if(m)m.click();else toast('לא נמצאה משימה פתוחה #'+q+'.');return}const b=list.querySelector('.clinkitem');if(b)b.click()}}});
+    escLocal(inp,()=>{delete cDraft['l'+c.id];linkFor=null;render()},{stop:false});
     const fill=()=>{const q=inp.value.trim().replace(/^#/,''), isNum=/^\d+$/.test(q);
       const pool=tasks.filter(t=>t.status!=='done'&&!(t.contact_ids||[]).includes(c.id)).filter(t=>!q||(isNum?String(t.num).startsWith(q):(t.text||'').includes(q)||(t.list||'').includes(q))).sort((a,b)=>(isNum?(String(b.num)===q)-(String(a.num)===q):0)||(b.num||0)-(a.num||0)).slice(0,8); /* ט3 (T145): מספר מלא – המשימה המדויקת ראשונה */
       list.replaceChildren(...(pool.length?pool.map(t=>el('button',{class:'clinkitem',type:'button',onclick:()=>{delete cDraft['l'+c.id];linkFor=null;linkDone={cid:c.id,num:t.num};save('tasks',t.id,{contact_ids:[...new Set([...(t.contact_ids||[]),c.id])]});toast((c.name||'')+' קושר למשימה #'+t.num+'.')}},'#'+t.num+' '+(t.text||''))):[el('div',{class:'small-hint'},'לא נמצאה משימה פתוחה מתאימה.')]))};
@@ -128,7 +129,8 @@ function contactCard(c,{subject,manage=false,task=null,inTask=null,inEditor=null
       t?el('button',{class:'tlink',type:'button',onclick:()=>{linkDone=null;goTask(t)}},'פתח'):null,
       el('button',{class:'btn ghost small',type:'button',style:'margin-inline-start:auto',onclick:()=>{linkDone=null;render()}},'סגור')));
   } else if(newTaskFor===c.id){
-    const inp=el('input',{id:'cnew-'+c.id,value:cDraft['n'+c.id]||'',oninput:()=>{cDraft['n'+c.id]=inp.value},placeholder:'מה המשימה? (מקושרת ל'+c.name+'; אחרי "צור" ייפתח חלון העריכה)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();createForContact(c,inp.value)}else if(e.key==='Escape'){delete cDraft['n'+c.id];newTaskFor=null;render()}}}); /* IMP-217 */
+    const inp=el('input',{id:'cnew-'+c.id,value:cDraft['n'+c.id]||'',oninput:()=>{cDraft['n'+c.id]=inp.value},placeholder:'מה המשימה? (מקושרת ל'+c.name+'; אחרי "צור" ייפתח חלון העריכה)',onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();createForContact(c,inp.value)}}}); /* IMP-217 */
+    escLocal(inp,()=>{delete cDraft['n'+c.id];newTaskFor=null;render()},{stop:false});
     card.append(el('div',{class:'cnew'},inp,
       el('button',{class:'btn primary small',type:'button',onclick:()=>createForContact(c,inp.value)},'צור'),
       el('button',{class:'btn ghost small',type:'button',onclick:()=>{delete cDraft['n'+c.id];newTaskFor=null;render()}},'סגור')));
@@ -176,7 +178,7 @@ function xAsk(host,{save,discard}){const old=host.querySelector(':scope>.xask');
     el('div',{class:'xbtns'},el('button',{class:'btn small primary xa-save',type:'button',onclick:()=>{a.remove();save()}},el('span',{'aria-hidden':'true'},'💾'),' שמור וסגור'),
       el('button',{class:'btn small danger xa-drop',type:'button',onclick:()=>{a.remove();discard()}},'סגור בלי לשמור'),
       el('button',{class:'btn small ghost xa-back',type:'button',onclick:()=>a.remove()},'חזרה')));
-  a.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();a.remove()}});
+  escLocal(a,()=>a.remove());
   host.append(a); setTimeout(()=>{const b=a.querySelector('button'); b&&b.focus()},0)}
 const formSig=box=>JSON.stringify([...box.querySelectorAll('input,textarea,select')].filter(e=>!e.closest('.addpop,.xask')&&e.type!=='file').map(e=>e.type==='checkbox'||e.type==='radio'?e.checked:e.value));
 

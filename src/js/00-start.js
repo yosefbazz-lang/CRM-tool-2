@@ -83,4 +83,47 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[
 /* 292 (עיצוב "כיוון ב", בקשה 19): סמל ההורדה – תמיד אותו חץ אל קו, בצבע הטקסט של הכפתור. במקום ⬇️, שנראה אחרת בכל מכשיר */
 const icoDown=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','i-down'); s.setAttribute('aria-hidden','true'); s.setAttribute('focusable','false');
   s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
+/* שלב 7 (Esc dispatcher): מפזר אחד למטפלי Esc בשלב bubble. כל קובץ רושם handler עם עדיפות;
+   המאזין נרשם ברישום הראשון, ולכן מקומו בסדר המאזינים נשמר מול מטפלים שעוד לא הועברו. */
+const ESC_BUBBLE=[];
+let escBubbleOn=null;
+function escBubble(order,fn){
+  ESC_BUBBLE.push({order,fn}); ESC_BUBBLE.sort((a,b)=>a.order-b.order);
+  if(!escBubbleOn){
+    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of [...ESC_BUBBLE]) h.fn(e)};
+    document.addEventListener('keydown',escBubbleOn);
+  }
+}
+/* שכבת לכידה ב-document: addpop, מטפל העריכה, גרסאות ותצוגת קובץ. הרישום מחזיר off
+   למטפלים זמניים (חלון גרסאות/קובץ). הסדר נקבע בעדיפות, לא בסדר הטעינה. */
+const ESC_CAPTURE=[];
+let escCaptureOn=null;
+function escCapture(order,fn){
+  const h={order,fn}; ESC_CAPTURE.push(h); ESC_CAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escCaptureOn){
+    escCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_CAPTURE]) x.fn(e)};
+    document.addEventListener('keydown',escCaptureOn,true);
+  }
+  return ()=>{const i=ESC_CAPTURE.indexOf(h); if(i>=0)ESC_CAPTURE.splice(i,1)};
+}
+/* שכבת לכידה ב-window: מצב תיקון רץ לפני כל השאר, ועוצר את האירוע כולו. */
+const ESC_WINCAPTURE=[];
+let escWinCaptureOn=null;
+function escWinCapture(order,fn){
+  const h={order,fn}; ESC_WINCAPTURE.push(h); ESC_WINCAPTURE.sort((a,b)=>a.order-b.order);
+  if(!escWinCaptureOn){
+    escWinCaptureOn=e=>{if(e.key!=='Escape')return; for(const x of [...ESC_WINCAPTURE]) x.fn(e)};
+    window.addEventListener('keydown',escWinCaptureOn,true);
+  }
+}
+/* מטפל Esc מקומי לרכיב (שדה/תפריט שבתוכו): בודק את המקש פעם אחת, עם when/prevent/stop. */
+function escLocal(el,fn,{when,prevent=false,stop=true}={}){
+  el.addEventListener('keydown',e=>{
+    if(e.key!=='Escape') return;
+    if(when&&!when(e)) return;
+    if(prevent)e.preventDefault();
+    if(stop)e.stopPropagation();
+    fn(e);
+  });
+}
 
