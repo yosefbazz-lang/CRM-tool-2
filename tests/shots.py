@@ -1,5 +1,6 @@
 # IMP-307 (בדיקת רוחב ב): צילומי מסך קבועים להשוואה – מוצאים שינוי שלא תוכנן.
 # python3 tests/shots.py <index.html> <תיקייה>   – מצלם את כל המסכים לתיקייה (השעה קבועה: 08/12/2026 10:00)
+# python3 tests/shots.py <index.html> <תיקייה> --sequential – המסלול הישן, רוחב אחרי רוחב (לבדיקה/השוואה)
 # python3 tests/shots.py <index.html> --update    – מעדכן את tests/baseline (רק אחרי שינוי מתוכנן שאושר)
 import asyncio,os,sys
 from playwright.async_api import async_playwright
@@ -60,28 +61,36 @@ SCREENS=SCREENS+[('task-'+c,efold(c)) for c in ('fa','fc','fl','fr','ff')]+[('ca
     ('card-add',card_add),('card-files',card_files),('contact-acts',contact_acts),('fix-home',fixmode),('fix-task',fix_task),('toast',toast_on),
     ('dark-home',None,DARK),('dark-all',lambda pg:tab(pg,'כל הפתוחות'),DARK),('dark-task',open_task,DARK),('dark-contact-form',edit_contact,DARK)]
 WIDTHS=(390,600,768,1024,1280,1800)  # IMP-347: שישה רוחבים (טלפון, טלפון גדול, טאבלט לאורך ולרוחב, מחשב קטן ורחב)
-async def shoot(path,out,ws=WIDTHS):
+async def _shoot_width(b,H,out,w,errs):
+    for sc in SCREENS:
+        name,act=sc[0],sc[1]; opt=sc[2] if len(sc)>2 else {}
+        pg=await b.new_page(viewport={'width':w,'height':900},**opt)
+        await pg.clock.set_fixed_time('2026-12-08T10:00:00+02:00')
+        await pg.add_init_script(CHG_OFF)
+        pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.route('**/*', lambda r: r.fulfill(body=H,content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
+        await pg.goto('https://t.test/app'); await pg.wait_for_timeout(700)
+        await pg.add_style_tag(content=HIDE)
+        try:
+            if act: await act(pg)
+        except Exception as e: errs.append(f'{name}-{w}: {e}')
+        await pg.wait_for_timeout(200)
+        await pg.screenshot(path=os.path.join(out,f'{name}-{w}.png'))
+        await pg.close()
+async def shoot(path,out,ws=WIDTHS,sequential=False):
     H=html(path); os.makedirs(out,exist_ok=True); errs=[]
     async with async_playwright() as p:
         kw={'executable_path':'/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') and not os.environ.get('PW_BUNDLED') else {}
         b=await p.chromium.launch(**kw)
-        for w in ws:
-            for sc in SCREENS:
-                name,act=sc[0],sc[1]; opt=sc[2] if len(sc)>2 else {}
-                pg=await b.new_page(viewport={'width':w,'height':900},**opt)
-                await pg.clock.set_fixed_time('2026-12-08T10:00:00+02:00')
-                await pg.add_init_script(CHG_OFF)
-                pg.on('pageerror',lambda e:errs.append(str(e)))
-                await pg.route('**/*', lambda r: r.fulfill(body=H,content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
-                await pg.goto('https://t.test/app'); await pg.wait_for_timeout(700)
-                await pg.add_style_tag(content=HIDE)
-                try:
-                    if act: await act(pg)
-                except Exception as e: errs.append(f'{name}-{w}: {e}')
-                await pg.wait_for_timeout(200)
-                await pg.screenshot(path=os.path.join(out,f'{name}-{w}.png'))
-                await pg.close()
-        await b.close()
+        try:
+            # כל רוחב הוא צילום עצמאי (עמוד חדש, שעה קבועה); שישה רוחבים במקביל במקום שישה ברצף.
+            # --sequential משאיר את המסלול הישן לבדיקה/השוואה.
+            if sequential:
+                for w in ws: await _shoot_width(b,H,out,w,errs)
+            else:
+                await asyncio.gather(*(_shoot_width(b,H,out,w,errs) for w in ws))
+        finally:
+            await b.close()
     return errs
 def diff(a,b):
     from PIL import Image,ImageChops
@@ -90,6 +99,7 @@ def diff(a,b):
     r,g,b=ImageChops.difference(A,B).split(); d=ImageChops.lighter(ImageChops.lighter(r,g),b).point(lambda v:255 if v>16 else 0)  # הערוץ שהשתנה הכי הרבה
     return sum(1 for v in d.getdata() if v)/(A.size[0]*A.size[1])
 if __name__=='__main__':
-    path=sys.argv[1]; up='--update' in sys.argv
-    out=os.path.join(D,'baseline') if up else sys.argv[2]
-    print(asyncio.run(shoot(path,out)) or 'נשמר: '+out)
+    flags={a for a in sys.argv[1:] if a.startswith('--')}; args=[a for a in sys.argv[1:] if not a.startswith('--')]
+    path=args[0]; up='--update' in flags
+    out=os.path.join(D,'baseline') if up else args[1]
+    print(asyncio.run(shoot(path,out,sequential='--sequential' in flags)) or 'נשמר: '+out)
