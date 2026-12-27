@@ -59,6 +59,9 @@ jobs:
         # רץ בכל מסלול, גם במהיר: בלי דפדפן, פחות משנייה, ולא תלוי בשינוי ב-src/ (סקירת המבנה, #14 7993505575;
         # תנאי Muse ב-7993985995). הבדיקה העצמית שמה טלאי על עותק של src/ ומוודאת שהמדד עולה ואז חוזר.
         run: python -I tests/structure_guard.py && python -I tests/structure_guard.py --selftest
+      - name: בדיקת אופי Esc – מלאי 22 מקומות וארבעת שומרי הסדר, בלי דפדפן (tests/esc_characterization.py, שלב 6)
+        # רץ בכל מסלול, גם במהיר: פחות משנייה, לא תלוי בדפדפן וב-src/. הבדיקה העצמית מוכיחה מוטציה אדומה.
+        run: python -I tests/esc_characterization.py && python -I tests/esc_characterization.py --selftest
       - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
         env:
           REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}
@@ -151,6 +154,9 @@ jobs:
       - name: מעבר הלחיצות הכתוב – 390 ו-1280, בהיר וכהה, גלילה, תפריטים ומקלדת טלפון (tests/flow.py)
         if: always() && steps.route.outputs.fast != 'true'
         run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
+      - name: בדיקת אופי Esc – שמונה מצבים ב-1280 וב-390, עם מוטציה אדומה (tests/esc_behavior.py, שלב 6)
+        if: always() && steps.route.outputs.fast != 'true'
+        run: python tests/esc_behavior.py index.html && python tests/esc_behavior.py --selftest index.html
       - name: עותק הדגמה
         if: steps.route.outputs.fast != 'true'
         run: python tools/make_demo.py
