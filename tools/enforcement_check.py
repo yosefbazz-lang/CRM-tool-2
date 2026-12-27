@@ -7,7 +7,7 @@ import json,sys,datetime,re
 if "--self-test" in sys.argv:
     print(json.dumps({"violations":["NO-EVIDENCE SELF-TEST"]})); sys.exit(1)
 now=datetime.datetime.now(datetime.timezone.utc)
-items=sorted(json.load(sys.stdin),key=lambda c:c["created_at"])
+items=sorted(json.load(open(sys.argv[1])) if len(sys.argv)>1 else json.load(sys.stdin),key=lambda c:c["created_at"])
 def t(c): return datetime.datetime.fromisoformat(c["created_at"].replace("Z","+00:00"))
 own={};ev={};verdicts=[];blocked=[]
 for c in items:
