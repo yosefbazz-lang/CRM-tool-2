@@ -131,7 +131,7 @@ function render(){
 }
 /* IMP-253, WIN-10 (Issue #1): משימה פתוחה – בחלון מעל הרשימה. הרשימה נשארת במקומה (הכרטיס עצמו נשאר בה, סגור), והדף לא זז.
    היזם 01/12/2026: "כאשר לוחצים על משימה כל המסך נגלל במקום לפתוח חלון"; על ההצעה: "כן, בחלון". */
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('.xask'))return; {const d=document.querySelector('.fdd.open'); if(d&&d._close){e.preventDefault(); d._close(); return}} if(document.querySelector('#view .twin.is-min'))return; const x=document.querySelector('#view .twin li.item.editing>.xclose'); if(x){e.preventDefault(); x.click(); return} const px=document.querySelector('#view .twin.tpeek .tw-x'); if(px){e.preventDefault(); px.click()}}); /* IMP-340: גם חלון הכרטיס */ /* IMP-253, WIN-10: Escape סוגר את החלון (עם "לשמור?" אם שונה משהו) */
+escBubble(5,e=>{if(e.defaultPrevented||document.querySelector('.xask'))return; {const d=document.querySelector('.fdd.open'); if(d&&d._close){e.preventDefault(); d._close(); return}} if(document.querySelector('#view .twin.is-min'))return; const x=document.querySelector('#view .twin li.item.editing>.xclose'); if(x){e.preventDefault(); x.click(); return} const px=document.querySelector('#view .twin.tpeek .tw-x'); if(px){e.preventDefault(); px.click()}}); /* IMP-340: גם חלון הכרטיס */ /* IMP-253, WIN-10: Escape סוגר את החלון (עם "לשמור?" אם שונה משהו) */
 /* IMP-254, WIN-11: חלון "כמו בווינדוס" – פס כותרת עם שם המשימה ו-─ ☐ ✕; גוררים את הפס להזזה, מושכים את הפינה לשינוי גודל; בטלפון – מסך מלא.
    היזם, 01/12/2026: "זה נפתח במקום אבל 'זה לא זה'... זה לא נפתח כמו בווינדוס"; בחירה: "א. חלון עם פס כותרת". */
 const twS={x:null,y:null,w:null,h:null,max:false,min:false};
