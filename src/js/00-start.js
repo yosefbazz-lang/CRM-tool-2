@@ -83,4 +83,15 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[
 /* 292 (עיצוב "כיוון ב", בקשה 19): סמל ההורדה – תמיד אותו חץ אל קו, בצבע הטקסט של הכפתור. במקום ⬇️, שנראה אחרת בכל מכשיר */
 const icoDown=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','i-down'); s.setAttribute('aria-hidden','true'); s.setAttribute('focusable','false');
   s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
+/* שלב 7 (Esc dispatcher): מפזר אחד למטפלי Esc בשלב bubble. כל קובץ רושם handler עם עדיפות;
+   המאזין נרשם ברישום הראשון, ולכן מקומו בסדר המאזינים נשמר מול מטפלים שעוד לא הועברו. */
+const ESC_BUBBLE=[];
+let escBubbleOn=null;
+function escBubble(order,fn){
+  ESC_BUBBLE.push({order,fn}); ESC_BUBBLE.sort((a,b)=>a.order-b.order);
+  if(!escBubbleOn){
+    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of ESC_BUBBLE) h.fn(e)};
+    document.addEventListener('keydown',escBubbleOn);
+  }
+}
 

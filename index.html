@@ -1599,6 +1599,17 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[
 /* 292 (עיצוב "כיוון ב", בקשה 19): סמל ההורדה – תמיד אותו חץ אל קו, בצבע הטקסט של הכפתור. במקום ⬇️, שנראה אחרת בכל מכשיר */
 const icoDown=()=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','i-down'); s.setAttribute('aria-hidden','true'); s.setAttribute('focusable','false');
   s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
+/* שלב 7 (Esc dispatcher): מפזר אחד למטפלי Esc בשלב bubble. כל קובץ רושם handler עם עדיפות;
+   המאזין נרשם ברישום הראשון, ולכן מקומו בסדר המאזינים נשמר מול מטפלים שעוד לא הועברו. */
+const ESC_BUBBLE=[];
+let escBubbleOn=null;
+function escBubble(order,fn){
+  ESC_BUBBLE.push({order,fn}); ESC_BUBBLE.sort((a,b)=>a.order-b.order);
+  if(!escBubbleOn){
+    escBubbleOn=e=>{if(e.key!=='Escape')return; for(const h of ESC_BUBBLE) h.fn(e)};
+    document.addEventListener('keydown',escBubbleOn);
+  }
+}
 
 /* ---------- text matching ---------- */
 const norm=s=>(s||'').toLowerCase().replace(/["'״׳`]/g,'').replace(/\s+/g,' ').trim();
@@ -4402,10 +4413,10 @@ function cidText(e){const inst=cidInstance(e);return '['+e.dataset.cid+'] '+e.da
  mb.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; e.stopPropagation(); setMore(mp.hidden)});
  mp.addEventListener('click',e=>{if(document.body.classList.contains('fixmode')) return; if(e.target.closest('button')) setMore(false)});
  document.addEventListener('click',e=>{if(!mp.hidden&&!e.target.closest('.moremenu')) setMore(false)});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}});
+ escBubble(10,e=>{if(!mp.hidden){setMore(false);mb.focus()}});
  const cw=document.getElementById('codewin'), cb=document.getElementById('codebox');
  document.getElementById('codewin-x').addEventListener('click',()=>{cw.hidden=true});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cw.hidden)cw.hidden=true});
+ escBubble(20,e=>{if(!cw.hidden)cw.hidden=true});
  /* S-186: אותו קוד בדיוק משמש להעתקה ולהורדה – בלי משימות, והשמות ביומן מוחלפים */
  /* IMP-213 (HDR-45, HDR-49): לא מעתיקים ולא מורידים לפני שאנשי הקשר נטענו – אחרת השמות לא מוסתרים (ביקורת GPT 2.3) */
  const NOT_READY='אנשי הקשר עוד נטענים, ולכן עוד אי אפשר להסתיר את השמות בקוד. נסה שוב בעוד רגע.';
@@ -4604,7 +4615,7 @@ function cidText(e){const inst=cidInstance(e);return '['+e.dataset.cid+'] '+e.da
  rno.addEventListener('click',rclose);
  document.getElementById('restwin-x').addEventListener('click',rclose);
  rw.addEventListener('click',e=>{if(e.target===rw) rclose()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!rw.hidden) rclose()});
+ escBubble(30,e=>{if(!rw.hidden) rclose()});
 })();
 
 /* ---------- מצב תיקון: מזהה קבוע לכל סוג רכיב (RMG, לוח המחקרים הודעה 28) ---------- */

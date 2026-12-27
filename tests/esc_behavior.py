@@ -64,7 +64,7 @@ MUTATIONS = (
         ("if(x){e.preventDefault(); x.click(); return}",
          "if(false){e.preventDefault(); x.click(); return}"))),
     ('תפריט "עוד"', 'more_menu', (
-        ("if(e.key==='Escape'&&!mp.hidden){setMore(false);mb.focus()}",
+        ("if(!mp.hidden){setMore(false);mb.focus()}",
          "if(false){setMore(false);mb.focus()}"),)),
     ('גרסאות', 'versions_over_editor', (
         ("const esc=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};",
