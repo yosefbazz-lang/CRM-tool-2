@@ -1211,7 +1211,7 @@ html:has(#view .cform .cf-acts){scroll-padding-bottom:64px}
   #view li.item.cardrow.tile .thead .txt{font-size:15px}
   #view li.item.cardrow.tile .cfoot{margin-inline:-10px;padding-inline:10px}
   #view li.item.cardrow.tile .bends{gap:4px}
-  #view li.item.cardrow.tile .bdone{padding:3px 8px;font-size:12.5px}
+  #view li.item.cardrow.tile .bdone{padding:12px 14px;font-size:14px;line-height:1.4}
   #view li.item.cardrow.tile .bopen{font-size:13px;padding:2px 4px}
   #view li.item.cardrow.tile .blastl{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 }
@@ -1313,12 +1313,6 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .cform.flab :is(#c-name,#c-last,#c-company,#c-dept,#c-role,#c-site-title,#c-kind){field-sizing:content;width:auto;min-width:min(100%,300px);max-width:100%;box-sizing:border-box}
   .cbar .csearch{flex:0 1 auto}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
-}
-
-/* #104 (איחוד 103–106): אריח בטלפון — כפתור "✓ השלב בוצע" בגובה מטרה ללחיצה (~44) וטקסט 14.
-   הסלקטור חייב להיות ספציפי כמו הכלל הקיים `#view li.item.cardrow.tile .bdone`, אחרת הוא לא גובר. */
-@media (max-width:560px){
-  #view li.item.cardrow.tile .bdone{font-size:14px;padding:12px 14px;line-height:1.4}
 }
 </style>
 
