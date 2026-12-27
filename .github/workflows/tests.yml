@@ -155,13 +155,15 @@ jobs:
         shell: bash
         run: |
           : > /tmp/flow-summary.md
-          python test.py ../index.html > /tmp/tests-main.log 2>&1 & p1=$!
-          python flow.py ../index.html /tmp/flow-summary.md > /tmp/flow.log 2>&1 & p2=$!
-          (python esc_behavior.py ../index.html && python esc_behavior.py --selftest ../index.html) > /tmp/esc.log 2>&1 & p3=$!
+          : > /tmp/times.log
+          (t0=$(date +%s); python test.py ../index.html; rc=$?; echo "test.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/tests-main.log 2>&1 & p1=$!
+          (t0=$(date +%s); python flow.py ../index.html /tmp/flow-summary.md; rc=$?; echo "flow.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/flow.log 2>&1 & p2=$!
+          (t0=$(date +%s); python esc_behavior.py ../index.html && python esc_behavior.py --selftest ../index.html; rc=$?; echo "esc_behavior.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/esc.log 2>&1 & p3=$!
           s1=0; s2=0; s3=0
           wait $p1 || s1=$?
           wait $p2 || s2=$?
           wait $p3 || s3=$?
+          cat /tmp/times.log
           for f in /tmp/tests-main.log /tmp/flow.log /tmp/esc.log; do
             echo "::group::$f"; cat "$f"; echo "::endgroup::"
           done
