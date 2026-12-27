@@ -1,0 +1,21 @@
+name: Enforcement
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  enforcement:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/yosefbazz-lang/research-hub/issues/1/comments?per_page=100 --jq '[.[]|{body,created_at}]' > /tmp/board.json && python3 tools/enforcement_check.py /tmp/board.json
