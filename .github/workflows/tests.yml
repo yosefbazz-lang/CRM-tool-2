@@ -147,16 +147,29 @@ jobs:
           else
             echo "T80_APPROVED=0" >> "$GITHUB_ENV"; echo "אין PR ממוזג עם התווית – T80 בודק בלי אישור"
           fi
-      - name: כל הבדיקות הקבועות (tests/test.py)
+      - name: כל הבדיקות הקבועות במקביל – tests/test.py, flow.py ו-esc_behavior.py
+        # שלוש בדיקות בלתי תלויות: כל אחת פותחת דפדפן משלה וקוראת את אותו index.html.
+        # במקום 27+6+1 דקות ברצף, הן רצות יחד; אותו כיסוי, אותה בדיקה, אותו כשל.
         if: steps.route.outputs.fast != 'true'
         working-directory: tests
-        run: python test.py ../index.html
-      - name: מעבר הלחיצות הכתוב – 390 ו-1280, בהיר וכהה, גלילה, תפריטים ומקלדת טלפון (tests/flow.py)
-        if: always() && steps.route.outputs.fast != 'true'
-        run: python tests/flow.py index.html "$GITHUB_STEP_SUMMARY"
-      - name: בדיקת אופי Esc – שמונה מצבים ב-1280 וב-390, עם מוטציה אדומה (tests/esc_behavior.py, שלב 6)
-        if: always() && steps.route.outputs.fast != 'true'
-        run: python tests/esc_behavior.py index.html && python tests/esc_behavior.py --selftest index.html
+        shell: bash
+        run: |
+          : > /tmp/flow-summary.md
+          : > /tmp/times.log
+          (t0=$(date +%s); python test.py ../index.html; rc=$?; echo "test.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/tests-main.log 2>&1 & p1=$!
+          (t0=$(date +%s); python flow.py ../index.html /tmp/flow-summary.md; rc=$?; echo "flow.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/flow.log 2>&1 & p2=$!
+          (t0=$(date +%s); python esc_behavior.py ../index.html && python esc_behavior.py --selftest ../index.html; rc=$?; echo "esc_behavior.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/esc.log 2>&1 & p3=$!
+          s1=0; s2=0; s3=0
+          wait $p1 || s1=$?
+          wait $p2 || s2=$?
+          wait $p3 || s3=$?
+          cat /tmp/times.log
+          for f in /tmp/tests-main.log /tmp/flow.log /tmp/esc.log; do
+            echo "::group::$f"; cat "$f"; echo "::endgroup::"
+          done
+          cat /tmp/flow-summary.md >> "$GITHUB_STEP_SUMMARY"
+          echo "תוצאות: test.py=$s1 flow.py=$s2 esc_behavior.py=$s3"
+          [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ] && [ "$s3" -eq 0 ]
       - name: עותק הדגמה
         if: steps.route.outputs.fast != 'true'
         run: python tools/make_demo.py
