@@ -208,8 +208,10 @@ CHECK = r"""()=>{
 }"""
 
 
-async def run(path, out, workers=2):
-    # OPENHANDS-LAYOUT-WIDTH-PARALLEL-001: הרוחבים רצים במקביל (ברירת מחדל 2), ולא בזה אחר זה.
+async def run(path, out, workers=3):
+    # OPENHANDS-LAYOUT-WIDTH-PARALLEL-001: הרוחבים רצים במקביל (ברירת מחדל 3), ולא בזה אחר זה.
+    # 3 ולא 6: לרץ יש 4 ליבות, ו-2 כבר הוכח (ריצה 52269573576: 4:51 לאודיט). שלושה ממלא את הליבות
+    # בלי לרעב את הצילום והמדידה – ראו docs/WIDTH-PARALLEL.md.
     # התוצאה זהה: כל רוחב נכתב לאותה תיקייה ובאותו סדר, ו-rep נבנה לפי סדר WIDTHS כמו קודם.
     H = html(path); os.makedirs(out, exist_ok=True); rep = []
     async with async_playwright() as p:
