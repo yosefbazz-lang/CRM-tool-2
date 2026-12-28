@@ -90,6 +90,7 @@ import session_t131
 import session_t133
 import session_t135
 async def main(path):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     H=html(path); res={}
     async with async_playwright() as p:
         b=await p.chromium.launch()
