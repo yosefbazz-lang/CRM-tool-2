@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T117 (CNT-2, היזם 16/12/2026: "זה רק כותב את מס' המשימות ללא הנושא שלהם... זה צריך להיות כמו [HDR-4]"): בכרטיס איש קשר, מתחת ל"N משימות" –
     # שורה לכל משימה פתוחה, עם המספר והנושא שלה (כמו רשימת התוצאות של שדה היצירה / החיפוש), ומספר השורות שווה ל-N. לחיצה על שורה מציגה את המשימה.
     try:
