@@ -14,9 +14,14 @@ concurrency:
   group: tests-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  tests:
+  static:
+    # עבודה 1 מתוך 2 (OPENHANDS-TESTS-SPLIT-001): כל מה שלא צריך דפדפן. 12 שניות במדידה על main
+    # (ריצה 52186146610), ולכן כשל כאן מדווח מיד ולא אחרי 25 דקות של עבודת הדפדפן.
+    # אין כאן שום בדיקה חדשה ואין כאן בדיקה שהוסרה: אותן פקודות בדיוק, אותה שורה.
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
+    outputs:
+      fast: ${{ steps.route.outputs.fast }}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -95,13 +100,24 @@ jobs:
       - name: הבדיקה העצמית של שער הבנייה – חמישה מצבים ומקרה #102 (tools/build_sync.py --selftest)
         # רצה בכל מסלול, גם במהיר: בלי דפדפן, פחות משנייה, ולא תלויה בשינוי של ה-PR.
         run: python -I tools/build_sync.py --selftest
+
+  browser:
+    # עבודה 2 מתוך 2: כל מה שצריך דפדפן. כמעט כפי שהיה – אותן פקודות ואותן השוואות;
+    # רק תנאי המסלול המהיר עבר לרמת העבודה (needs.static.outputs.fast), ולכן אין כאן if כפול בכל שלב.
+    needs: static
+    if: needs.static.outputs.fast != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
-        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
+        if: github.event_name == 'pull_request'
         run: python tools/build.py
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
-        if: steps.route.outputs.fast != 'true'
       - name: צילומי בסיס ל-T80 על המחשב הזה – תמיד מהגרסה הקודמת (IMP-347)
-        if: steps.route.outputs.fast != 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -150,7 +166,6 @@ jobs:
       - name: כל הבדיקות הקבועות במקביל – tests/test.py, flow.py ו-esc_behavior.py
         # שלוש בדיקות בלתי תלויות: כל אחת פותחת דפדפן משלה וקוראת את אותו index.html.
         # במקום 27+6+1 דקות ברצף, הן רצות יחד; אותו כיסוי, אותה בדיקה, אותו כשל.
-        if: steps.route.outputs.fast != 'true'
         working-directory: tests
         shell: bash
         run: |
@@ -171,10 +186,9 @@ jobs:
           echo "תוצאות: test.py=$s1 flow.py=$s2 esc_behavior.py=$s3"
           [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ] && [ "$s3" -eq 0 ]
       - name: עותק הדגמה
-        if: steps.route.outputs.fast != 'true'
         run: python tools/make_demo.py
       - uses: actions/upload-artifact@v4
-        if: always() && steps.route.outputs.fast != 'true'
+        if: always()
         with:
           name: demo-and-screenshots
           retention-days: ${{ github.ref == 'refs/heads/main' && 3 || 1 }}  # חיסכון באחסון (#14): יום אחד ב-PR, 3 ימים ב-main
@@ -182,3 +196,42 @@ jobs:
             demo/demo.html
             tests/*.png
             /tmp/t80
+
+  tests:
+    # שער סופי (OPENHANDS-TESTS-SPLIT-001). שם העבודה נשאר "tests" בכוונה: זה שם בדיקת החובה
+    # בהגנת main (D-007), והוא חייב להמשיך לדווח. שני התנאים יחד – static הצליח, ו-browser הצליח
+    # או דולג רק כשהמסלול המהיר התיר זאת. מסלול מהיר לא מכשיר דילוג של עבודה שנכשלה:
+    # fast=true נכתב רק אחרי שהמסלול עצמו עבר, וגם אז static חייב להיות success.
+    # כל בדיקה שנפלה בעבודה אחת מורידה את "tests" לאדום, ולכן אין מיזוג.
+    needs: [static, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: שער – שתי העבודות עברו (או מסלול מהיר תקין ומדווח)
+        env:
+          STATIC: ${{ needs.static.result }}
+          BROWSER: ${{ needs.browser.result }}
+          FAST: ${{ needs.static.outputs.fast }}
+        run: |
+          echo "static=$STATIC browser=$BROWSER fast=$FAST"
+          ok=1
+          if [ "$STATIC" = success ]; then echo "✓ העבודה הסטטית עברה"; else
+            echo "::error::העבודה הסטטית לא עברה ($STATIC) – ראו את השלב שנכשל בעבודה static"
+            ok=0
+          fi
+          if [ "$FAST" = true ]; then
+            if [ "$BROWSER" = skipped ] || [ "$BROWSER" = success ]; then
+              echo "✓ מסלול מהיר (מסמכים בלבד): עבודת הדפדפן דולגה מרצון, והמסלול עצמו עבר"
+            else
+              echo "::error::מסלול מהיר, אבל עבודת הדפדפן הסתיימה ב-$BROWSER ולא בדילוג – לא מאשרים"
+              ok=0
+            fi
+          elif [ "$BROWSER" = success ]; then
+            echo "✓ עבודת הדפדפן עברה – כל הבדיקות רצו"
+          else
+            echo "::error::עבודת הדפדפן הסתיימה ב-$BROWSER לאחד מהשלבים שלה, ולכן הבדיקה לא עברה"
+            ok=0
+          fi
+          [ "$ok" = 1 ] || exit 1
+          echo "✓ שני החלקים עברו – 'בדיקות קבועות' ירוק"

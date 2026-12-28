@@ -40,7 +40,7 @@ ID = r"[A-Z][A-Z0-9]+(?:-[A-Z0-9]+)+"
 OWN_RE = re.compile(r"בעלות(?:\s+הבאה)?\s*[:\-]?\s+(" + ID + r")")
 EV_RE = re.compile(r"ראי[הת]\s*[:\-]?\s+(" + ID + r")")
 HEAD_RE = re.compile(r"^#{1,6}\s*(.*)$", re.M)
-AUTHOR_RE = re.compile(r"מאת:\s*([A-Za-z]+)")
+AUTHOR_RE = re.compile(r"מאת:\s*([A-Za-z]+(?:\s*\([^)]*\))?)")
 REVIEWER_RE = re.compile(r"מבקר:\s*([A-Za-z]+)")
 
 
@@ -124,8 +124,19 @@ for c in items:
                 own.setdefault(k, (c, author(c)))
         is_ev = hs.startswith(("ראיה", "ראית", "תוצאה"))
         is_verdict = hs.startswith(("פסק", "פסיקת", "פסיקה"))
+        # Combined "בעלות ופסק ID" heading: verdict counts as evidence
+        # for the named ID, without creating a no-stop (false positive
+        # in schedule run 52212537458, QUEUE-CLAUDE-TRICK-REVIEW-001).
+        # Strict combined form only: "בעלות ופסק ID" at heading start.
+        # An ownership heading merely mentioning פסק (e.g. ממתין לפסק)
+        # is NOT evidence. Combined verdict counts only IDs named in
+        # the heading itself, not IDs mentioned in the body.
+        is_combined_verdict = bool(re.match(
+            r"בעלות\s+ופסק\s+" + ID, hs))
         is_blocked = hs.startswith("חסם") or "חסם מדויק" in hs
-        if is_ev or is_verdict or is_blocked:
+        if is_combined_verdict:
+            ev.update(ids)
+        elif is_ev or is_verdict or is_blocked:
             ev.update(ids)
             ev.update(k for k in re.findall(ID, b) if "RULE" not in k)
         if is_verdict:
@@ -181,7 +192,45 @@ except Exception as e:  # recording must not mask the verdict
     print(json.dumps({"record_error": str(e)}, ensure_ascii=False),
           file=sys.stderr)
 
+
+# --- Focus rule (SIDE-FOCUS-ENFORCE-001) ---
+# Max 3 counted board writes/hour/owner. Gate/blocked/escalation writes
+# are exempt. A repeated status write for the same ID within the hour
+# counts double. Exceeding the cap flags FOCUS-CAP: no new status slice,
+# next slice must be a closing slice.
+def _is_exempt(b):
+    # Only a heading that IS a gate/blocked/escalation write is exempt;
+    # merely mentioning שער/חסם in body text does not exempt (Claude
+    # finding 8145388601).
+    for h in HEAD_RE.findall(b):
+        hs = h.strip()
+        if hs.startswith(("שער", "חסם", "הסלמה", "NO-STOP-VIOLATION")):
+            return True
+    return False
+def _status_ids(b):
+    return [k for k in re.findall(ID, b) if "RULE" not in k]
+hour_ago = now - datetime.timedelta(hours=1)
+counts, seen_status = {}, {}
+for c in items:
+    if t(c) < hour_ago:
+        continue
+    o = author(c)
+    if o == "unknown" or _is_exempt(c["body"]):
+        continue
+    w = 1
+    for k in _status_ids(c["body"]):
+        if (o, k) in seen_status:
+            w = 2
+        seen_status[(o, k)] = True
+    counts[o] = counts.get(o, 0) + w
+for o, n in sorted(counts.items()):
+    if n > 3:
+        v.append(f"FOCUS-CAP owner={o} counted={n} cap=3")
+        keys.append(f"FOCUS-CAP:{o}:{now.strftime('%Y-%m-%dT%H')}")
+        owners.add(o)
+
 advisory = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
 print(json.dumps({"violations": v, "scanned": len(items),
-                  "advisory": advisory}, ensure_ascii=False))
+                  "advisory": advisory,
+                  "warning": "ADVISORY-ONLY: PR run does not block" if advisory else None}, ensure_ascii=False))
 sys.exit(0 if advisory or not v else 1)
