@@ -40,7 +40,7 @@ ID = r"[A-Z][A-Z0-9]+(?:-[A-Z0-9]+)+"
 OWN_RE = re.compile(r"בעלות(?:\s+הבאה)?\s*[:\-]?\s+(" + ID + r")")
 EV_RE = re.compile(r"ראי[הת]\s*[:\-]?\s+(" + ID + r")")
 HEAD_RE = re.compile(r"^#{1,6}\s*(.*)$", re.M)
-AUTHOR_RE = re.compile(r"מאת:\s*([A-Za-z]+)")
+AUTHOR_RE = re.compile(r"מאת:\s*([A-Za-z]+(?:\s*\([^)]*\))?)")
 REVIEWER_RE = re.compile(r"מבקר:\s*([A-Za-z]+)")
 
 
@@ -231,5 +231,6 @@ for o, n in sorted(counts.items()):
 
 advisory = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
 print(json.dumps({"violations": v, "scanned": len(items),
-                  "advisory": advisory}, ensure_ascii=False))
+                  "advisory": advisory,
+                  "warning": "ADVISORY-ONLY: PR run does not block" if advisory else None}, ensure_ascii=False))
 sys.exit(0 if advisory or not v else 1)
