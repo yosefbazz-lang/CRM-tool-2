@@ -76,6 +76,12 @@ import session_t124
 import session_t119
 import session_t120
 import session_t121
+import session_t125
+import session_t126
+import session_t127
+import session_t128
+import session_t129
+import session_t130
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -697,249 +703,11 @@ async def main(path):
     await session_t119.run(H,res)
     await session_t120.run(H,res)
     await session_t121.run(H,res)
-    # T125 (שלב 2, משימה א, Issue #5, D-009; דיווח היזם 18/12/2026 במשימה 54): מה שהקלדת ועוד לא שמרת לא נמחק כשמגיע עדכון ברקע (מהמייל או ממכשיר אחר),
-    # גם כשהסמן כבר לא בשדה (למשל אחרי לחיצה על כפתור אחר בחלון). ביקורת: כשהסמן בשדה – כבר עובד היום. אחרי "שמור" נשמרים גם מה שהקלדת וגם העדכון שהגיע ברקע.
-    # הכללה (חוות דעת בטיחות נתונים 7910793509): גם טופס איש קשר. מקומות נוספים (איש קשר חדש מתוך משימה, הוספת קישור, הערה בשלב) רשומים ב-PR. 1400 ו-390.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            GET="([i,k])=>(window.__get('tasks',i)||{})[k]"
-            BLUR="()=>{const a=document.activeElement;if(a&&a.blur)a.blur();return document.activeElement===document.body}"
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-                async def open_edit():
-                    await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
-                # א. ביקורת: הסמן בשדה – הטקסט נשאר (כך זה היום)
-                await open_edit(); await pg.fill('#edit-text','טיוטה בפוקוס')
-                await pg.evaluate("()=>window.__remote('tasks','t1',{details:'עדכון ברקע 1'})"); await pg.wait_for_timeout(400)
-                v=await pg.evaluate("()=>{const e=document.getElementById('edit-text');return e?e.value:null}")
-                r[f'{w}: ביקורת – הסמן בשדה, הטקסט נשאר']= v=='טיוטה בפוקוס'
-                await pg.focus('#edit-text'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-                # ב. הסמן יצא מהשדה – הטקסט צריך להישאר, החלון פתוח, ו"שמור" שומר את שניהם
-                await open_edit(); await pg.fill('#edit-text','טיוטה שלא נשמרה')
-                blurred=await pg.evaluate(BLUR)
-                await pg.evaluate("()=>window.__remote('tasks','t1',{details:'עדכון ברקע 2'})"); await pg.wait_for_timeout(400)
-                st=await pg.evaluate("()=>{const e=document.getElementById('edit-text');return {open:!!e,val:e?e.value:null}}")
-                if not st['val']=='טיוטה שלא נשמרה': await failshot(pg,f'T125_{w}_task')
-                r[f'{w}: הסמן יצא מהשדה (תנאי הבדיקה)']= blurred
-                r[f'{w}: חלון העריכה עדיין פתוח אחרי העדכון ברקע']= st['open']
-                r[f'{w}: הטקסט שהוקלד נשאר אחרי העדכון ברקע (היה: {st["val"]!r})']= st['val']=='טיוטה שלא נשמרה'
-                if st['open']:
-                    await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(500)
-                r[f'{w}: אחרי "שמור" – הנושא שהוקלד נשמר']= await pg.evaluate(GET,['t1','text'])=='טיוטה שלא נשמרה'
-                r[f'{w}: אחרי "שמור" – העדכון ברקע לא נדרס']= await pg.evaluate(GET,['t1','details'])=='עדכון ברקע 2'
-                # ב2. (T111, חוות דעת בטיחות נתונים 7910793509) אותו שדה השתנה גם ברקע, והסמן לא בשדה: לא נשמר כלום, הודעה, ומה שהוקלד עדיין בחלון
-                UPD="()=>(window.__w||[]).filter(x=>x[0]==='update'&&x[1]==='tasks'&&x[2]==='t1').length"
-                await open_edit(); await pg.fill('#edit-text','נושא שלי בלי סמן'); await pg.evaluate(BLUR)
-                n1=await pg.evaluate(UPD)
-                await pg.evaluate("()=>window.__remote('tasks','t1',{text:'נושא מהרקע'})"); await pg.wait_for_timeout(400)
-                kept=await pg.evaluate("()=>{const e=document.getElementById('edit-text');return e?e.value:null}")
-                if await has(pg,'.twin .ebar .btn.primary'):
-                    await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(400)
-                r[f'{w}: התנגשות באותו שדה בלי סמן – מה שהוקלד נשאר בחלון (היה: {kept!r})']= kept=='נושא שלי בלי סמן'
-                r[f'{w}: התנגשות באותו שדה בלי סמן – לא נשמר כלום']= await pg.evaluate(UPD)==n1 and await pg.evaluate(GET,['t1','text'])=='נושא מהרקע'
-                r[f'{w}: התנגשות באותו שדה בלי סמן – הודעה גלויה']= await pg.evaluate("()=>[...document.querySelectorAll('.banner[role=alert]')].some(e=>!e.hidden&&e.textContent.includes('באותו שדה'))")
-                if await has(pg,'#edit-text'):
-                    await pg.focus('#edit-text'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-                # ג. הכללה: טופס איש קשר חדש באנשי קשר
-                await tab(pg,'אנשי קשר'); await cnew(pg); await pg.wait_for_timeout(300)
-                ok=await has(pg,'.cform #c-name')
-                r[f'{w}: טופס איש קשר נפתח (תנאי הבדיקה)']= ok
-                if ok:
-                    await pg.fill('.cform #c-name','שם שלא נשמר'); await pg.evaluate(BLUR)
-                    await pg.evaluate("()=>window.__remote('contacts','c1',{role:'עדכון ברקע'})"); await pg.wait_for_timeout(400)
-                    cv=await pg.evaluate("()=>{const e=document.querySelector('.cform #c-name');return e?e.value:null}")
-                    if cv!='שם שלא נשמר': await failshot(pg,f'T125_{w}_contact')
-                    r[f'{w}: טופס איש קשר – השם שהוקלד נשאר אחרי העדכון ברקע (היה: {cv!r})']= cv=='שם שלא נשמר'
-                VAL="(s)=>{const e=document.querySelector(s);return e?e.value:null}"
-                async def keep(nm,sel,txt,remote):
-                    # ממלאים, מוציאים את הסמן, עדכון ברקע, ובודקים שמה שהוקלד נשאר
-                    ok=await has(pg,sel); r[f'{w}: {nm} – השדה נפתח (תנאי הבדיקה)']= ok
-                    if not ok: await failshot(pg,f'T125_{w}_{len(r)}'); return
-                    await pg.fill(sel,txt); await pg.evaluate(BLUR)
-                    await pg.evaluate(remote); await pg.wait_for_timeout(400)
-                    v=await pg.evaluate(VAL,sel)
-                    if v!=txt: await failshot(pg,f'T125_{w}_{len(r)}')
-                    r[f'{w}: {nm} – מה שהוקלד נשאר אחרי העדכון ברקע (היה: {v!r})']= v==txt
-                RC="()=>window.__remote('contacts','c1',{role:'עדכון ברקע '+Date.now()})"
-                RT="()=>window.__remote('tasks','t1',{details:'עדכון ברקע '+Date.now()})"
-                if ok: await pg.click('.cform .cf-cancel'); await pg.wait_for_timeout(300)
-                # ה. טופס עריכה של איש קשר קיים (אותו .cform, מסלול פתיחה אחר)
-                await csel(pg,'c2')
-                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)  # "ערוך" נמצא בתיבת הפעולות
-                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(300)
-                await keep('עריכת איש קשר קיים','.cform #c-name','שם בעריכה שלא נשמר',RC)
-                if await has(pg,'.cform .cf-cancel'): await pg.click('.cform .cf-cancel'); await pg.wait_for_timeout(300)
-                # ז. טיוטת משימה חדשה בכרטיס איש קשר (cDraft, IMP-217)
-                await csel(pg,'c2')
-                if await has(pg,'#view #ccard-c2 .foldbtn.ft[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
-                if await has(pg,'#view #ccard-c2 .ct-tadd'): await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
-                if await has(pg,'#view #ccard-c2 .addpop .cnewbtn'): await pg.click('#view #ccard-c2 .addpop .cnewbtn'); await pg.wait_for_timeout(250)
-                await keep('טיוטת משימה בכרטיס איש קשר','#cnew-c2','טיוטת משימה שלא נשמרה',RC)
-                # ד. איש קשר חדש מתוך חלון העריכה (nc-name)
-                await tab(pg,'כל הפתוחות'); await open_edit()
-                for sel in ('.twin .efold .foldbtn.fc','.twin .ctside.ed .ct-add','.twin .ctside.ed .addpop #ct-new'):
-                    if await has(pg,sel): await pg.click(sel); await pg.wait_for_timeout(250)
-                await keep('איש קשר חדש מתוך חלון העריכה','.twin #nc-name','שם חדש שלא נשמר',RT)
-                if await has(pg,'#edit-text'): await pg.focus('#edit-text'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-                # ו. הוספת קישור בכרטיס המשימה (לא בחלון העריכה)
-                await peek(pg,'t1')
-                for sel in (C+' .foldbtn.fl',C+' .lkbox .addmenu-btn','.addpop-item:has-text("קישור חדש")'):
-                    if await has(pg,sel): await pg.locator(sel).first.click(); await pg.wait_for_timeout(200)
-                await keep('הוספת קישור בכרטיס','[id^=clk-title-]','קישור שלא נשמר',RT)
-                r[f'{w}: בלי שגיאות']= not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T125 נכשל:',bad)
-            res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T125 קרס:',str(e)[:400]); res['T125 מה שהקלדת ועוד לא שמרת לא נמחק בעדכון ברקע, גם כשהסמן לא בשדה (שלב 2, Issue #5)']=False
-    # T126 (בטיחות ב, חוות דעת 7910793509; עדיפות היזם 22/12: "שתי תקלות הבטיחות"): קישור במשימה עם כתובת מסוכנת
-    # (javascript:, data:, vbscript:, גם באותיות מעורבות, עם רווח בהתחלה או עם טאב באמצע) לא נהיה קישור לחיץ – בשום מקום שמוצג בו קישור:
-    # שורת הקישורים בכרטיס ברשימה, וריבוע "🔗 קישורים" בחלון המשימה. השם או הכתובת עדיין מוצגים כטקסט, כדי שלא ייעלם מידע.
-    # קישורים רגילים (https, כתובת בלי סוג, mailto, tel) נשארים לחיצים. כתובת כזו יכולה להגיע מגיבוי, ממכשיר אחר או מנתונים ישנים,
-    # כי ההוספה בטופס כבר מוסיפה https:// (normUrl, getLinks).
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            BAD=['javascript:alert(1)','JaVaScRiPt:alert(2)',' javascript:alert(3)','java\tscript:alert(4)','data:text/html,<b>x</b>','vbscript:msgbox(5)']
-            GOOD=[('https://ok.example/a','https://ok.example/a'),('ok2.example/b','https://ok2.example/b'),('mailto:a@example.com','mailto:a@example.com'),('tel:+97250000000','tel:+97250000000')]
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                tid=await pg.evaluate("""([bad,good])=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox')[0];
-                  window.__remote('tasks',T.id,{links:[...bad.map((u,i)=>({title:'מסוכן '+i,url:u})),...good.map((g,i)=>({title:'רגיל '+i,url:g[0]}))]});return T.id}""",[BAD,GOOD])
-                await pg.wait_for_timeout(500); await tab(pg,'כל הפתוחות')
-                chk="""(good)=>{const A=[...document.querySelectorAll('a')];const hrefs=A.map(a=>a.getAttribute('href')).filter(h=>h!=null);
-                  const bad=hrefs.filter(h=>/^(javascript|data|vbscript):/i.test(h.replace(/[\u0000-\u0020]/g,'')));
-                  const shown=t=>[...document.querySelectorAll('.lnk,.lrow')].some(e=>(e.textContent||'').includes(t));
-                  return {bad,okHref:good.filter(g=>hrefs.includes(g[1])).length,shownBad:[0,1,2,3,4,5].filter(i=>shown('מסוכן '+i)).length,
-                          shownGood:[0,1,2,3].filter(i=>shown('רגיל '+i)).length}}"""
-                await peek(pg,tid); await pg.wait_for_timeout(400)
-                fl=pg.locator(C+' .foldbtn.fl')
-                if await fl.count(): await fl.first.click(); await pg.wait_for_timeout(400)
-                v=await pg.evaluate(chk,GOOD)
-                r[f'{w}: בחלון המשימה, ריבוע הקישורים: אין קישור לחיץ מסוכן (נמצאו: {v["bad"] or "אין"})']=not v['bad']
-                r[f'{w}: בחלון המשימה: ארבעת הקישורים הרגילים לחיצים, עם הכתובת הנכונה ({v["okHref"]}/4)']=v['okHref']==4
-                r[f'{w}: בחלון המשימה: שמות כל ששת הקישורים המסוכנים עדיין מוצגים ({v["shownBad"]}/6)']=v['shownBad']==6
-                if v['bad'] or v['okHref']<4: await failshot(pg,f'T126_win_{w}')
-                await pg.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(300)
-                # שורת הקישורים בכרטיס ברשימה (06-task-card.js): בתצוגת כל הפתוחות
-                await tab(pg,'כל הפתוחות'); await pg.wait_for_timeout(400)
-                v2=await pg.evaluate(chk,GOOD)
-                r[f'{w}: בכל מקום אחר בדף: אין קישור לחיץ מסוכן (נמצאו: {v2["bad"] or "אין"})']=not v2['bad']
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T126 נכשל:',bad)
-            res['T126 קישור עם כתובת מסוכנת (javascript:, data: ועוד) לא נהיה לחיץ, ושמו עדיין מוצג (בטיחות ב)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T126 קרס:',str(e)[:400]); res['T126 קישור עם כתובת מסוכנת (javascript:, data: ועוד) לא נהיה לחיץ, ושמו עדיין מוצג (בטיחות ב)']=False
-    # T127 (בטיחות ד, חוות דעת 7910793509; עדיפות היזם 22/12): מחיקת איש קשר מנתקת אותו מכל המקומות שמשימה מפנה אליו –
-    # contact_ids, "מול מי" (vs_id), ו"עבור מי" בענף (branches[].for_id), לפי src/schema.md. קודם נוקה רק contact_ids, ונשארו מזהים שבורים.
-    # ו"בטל" מחזיר את שלושתם. (מוגן ד. removeContact ומוגן א. undo – השינוי ברכיבים רק באישור היזם.)
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                ids=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox');
-                  for(const t of window.__all('tasks')) window.__remote('tasks',t.id,{contact_ids:(t.contact_ids||[]).filter(i=>i!=='c2'),vs_id:t.vs_id==='c2'?null:(t.vs_id||null),
-                    branches:(t.branches||[]).map(x=>x&&x.for_id==='c2'?{...x,for_id:null}:x)});
-                  window.__remote('contacts','c2',{name:'נטע מחיקה'});
-                  window.__remote('tasks',T[0].id,{contact_ids:['c2']});
-                  window.__remote('tasks',T[1].id,{vs_id:'c2'});
-                  window.__remote('tasks',T[2].id,{branches:[{id:'bt127',title:'ענף בדיקה',for:'נטע מחיקה',for_id:'c2'}]});
-                  return [T[0].id,T[1].id,T[2].id]}""")
-                await pg.wait_for_timeout(400)
-                refs="""(ids)=>{const g=i=>window.__get('tasks',i)||{};return {ci:(g(ids[0]).contact_ids||[]).includes('c2'),vs:g(ids[1]).vs_id==='c2',
-                  br:(g(ids[2]).branches||[]).some(x=>x&&x.for_id==='c2'),any:window.__all('tasks').filter(t=>(t.contact_ids||[]).includes('c2')||t.vs_id==='c2'||(t.branches||[]).some(x=>x&&x.for_id==='c2')).map(t=>'#'+t.num),
-                  c:!!window.__get('contacts','c2'),brTitle:(g(ids[2]).branches||[]).some(x=>x&&x.title==='ענף בדיקה')}}"""
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
-                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
-                d=pg.locator('#view #ccard-c2 .trash')
-                r[f'{w}: כפתור "מחק" של איש הקשר']=await d.count()>0
-                if await d.count():
-                    await d.first.click(); await pg.wait_for_timeout(900)
-                    v=await pg.evaluate(refs,ids)
-                    r[f'{w}: איש הקשר נמחק']=not v['c']
-                    r[f'{w}: אחרי המחיקה – אין משימה שמפנה אליו (נשארו: {v["any"] or "אין"})']=not v['any']
-                    r[f'{w}: הענף עצמו נשאר במשימה']=v['brTitle']
-                    if v['any']: await failshot(pg,f'T127_del_{w}')
-                    u=pg.locator('#toast-undo')
-                    r[f'{w}: "בטל" מופיע']=await u.count()>0 and await u.is_visible()
-                    if await u.count(): await u.click(); await pg.wait_for_timeout(1200)
-                    v=await pg.evaluate(refs,ids)
-                    r[f'{w}: אחרי "בטל" – איש הקשר חזר']=v['c']
-                    r[f'{w}: אחרי "בטל" – חזר לאנשי הקשר של המשימה']=v['ci']
-                    r[f'{w}: אחרי "בטל" – חזר ל"מול מי"']=v['vs']
-                    r[f'{w}: אחרי "בטל" – חזר ל"עבור מי" בענף']=v['br']
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T127 נכשל:',bad)
-            res['T127 מחיקת איש קשר מנתקת אותו מכל ההפניות (אנשי קשר, מול מי, עבור מי בענף), ו"בטל" מחזיר את כולן (בטיחות ד)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T127 קרס:',str(e)[:400]); res['T127 מחיקת איש קשר מנתקת אותו מכל ההפניות (אנשי קשר, מול מי, עבור מי בענף), ו"בטל" מחזיר את כולן (בטיחות ד)']=False
-    # T128 (דוח הקבלה של 286, תקלה 1, #14 7929227019; תור הכלי ב1): "שמור" בטופס איש קשר קיים לא דורס שדה שהמשתמש לא שינה והשתנה בינתיים מבחוץ.
-    # קודם הטופס כתב את כל השדות שלו, ולכן שדה שהגיע מהמייל בזמן העריכה (למשל תפקיד) נדרס בערך הישן. כמו בחלון המשימה (IMP-345).
-    # בשני הנתיבים: הטופס ברשימת אנשי הקשר, והטופס שנפתח מתוך חלון העריכה של משימה (opts.onDone).
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                await pg.evaluate("()=>window.__remote('contacts','c2',{role:null})"); await pg.wait_for_timeout(300)
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
-                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'): await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
-                if await has(pg,'#view #ccard-c2 .edbtn'): await pg.click('#view #ccard-c2 .edbtn'); await pg.wait_for_timeout(400)
-                ok=await has(pg,'.cform #c-name'); r[f'{w}: טופס איש הקשר נפתח (תנאי הבדיקה)']=ok
-                if ok:
-                    await pg.fill('.cform #c-name','שם חדש לבדיקה'); await pg.evaluate("()=>{const a=document.activeElement;if(a&&a.blur)a.blur()}")
-                    await pg.evaluate("()=>window.__remote('contacts','c2',{role:'תפקיד שהגיע מהמייל',department:'מחלקה שהגיעה מהמייל'})"); await pg.wait_for_timeout(600)
-                    await pg.locator('.cform .cf-save').first.click(); await pg.wait_for_timeout(700)
-                    c=await pg.evaluate("()=>window.__get('contacts','c2')")
-                    r[f'{w}: השם החדש נשמר (היה: {c.get("name")!r})']=c.get('name')=='שם חדש לבדיקה'
-                    r[f'{w}: התפקיד שהגיע מהמייל לא נדרס (היה: {c.get("role")!r})']=c.get('role')=='תפקיד שהגיע מהמייל'
-                    r[f'{w}: המחלקה שהגיעה מהמייל לא נדרסה (היה: {c.get("department")!r})']=c.get('department')=='מחלקה שהגיעה מהמייל'
-                    if c.get('role')!='תפקיד שהגיע מהמייל': await failshot(pg,f'T128_{w}')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T128 נכשל:',bad)
-            res['T128 "שמור" בטופס איש קשר לא דורס שדה שהגיע מהמייל בזמן העריכה (ב1)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T128 קרס:',str(e)[:400]); res['T128 "שמור" בטופס איש קשר לא דורס שדה שהגיע מהמייל בזמן העריכה (ב1)']=False
-    # T129 (דוח הקבלה של 286, תקלה 2, #14 7929227019; תור הכלי ב2): כשאותו שדה השתנה גם ברקע ו"שמור" לא שומר,
-    # ההודעה שמסבירה את זה נראית על המסך: בתוך החלון הנראה, ולא מתחת לקצה (קודם: כ-1,950 פיקסלים מלמעלה בטלפון, והמסך לא גלל אליה).
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            BLUR="()=>{const a=document.activeElement;if(a&&a.blur)a.blur();return document.activeElement===document.body}"
-            VIS="""()=>{const e=[...document.querySelectorAll('.banner[role=alert]')].find(x=>!x.hidden&&(x.textContent||'').includes('באותו שדה'));
-              if(!e) return {found:false};const r=e.getBoundingClientRect();const cx=r.left+r.width/2, cy=r.top+Math.min(r.height/2,20);
-              const top=document.elementFromPoint(cx,cy);return {found:true,top:Math.round(r.top),bottom:Math.round(r.bottom),h:innerHeight,inView:r.top>=0&&r.top<innerHeight-10,
-                notCovered:!!top&&(top===e||e.contains(top))}}"""
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
-                ok=await has(pg,'#edit-text'); r[f'{w}: חלון העריכה נפתח (תנאי הבדיקה)']=ok
-                if ok:
-                    await pg.fill('#edit-text','נושא שלי'); await pg.evaluate(BLUR)
-                    await pg.evaluate("()=>window.__remote('tasks','t1',{text:'נושא שהגיע מהמייל'})"); await pg.wait_for_timeout(400)
-                    await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(700)
-                    v=await pg.evaluate(VIS)
-                    r[f'{w}: ההודעה "באותו שדה" קיימת']=v['found']
-                    if v['found']:
-                        r[f'{w}: ההודעה בתוך המסך (למעלה ב-{v["top"]}, גובה המסך {v["h"]})']=v['inView']
-                        r[f'{w}: ההודעה לא מוסתרת מאחורי רכיב אחר']=v['notCovered']
-                        if not (v['inView'] and v['notCovered']): await failshot(pg,f'T129_{w}')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T129 נכשל:',bad)
-            res['T129 ההודעה על עדכון באותו שדה נראית על המסך אחרי "שמור" (ב2)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T129 קרס:',str(e)[:400]); res['T129 ההודעה על עדכון באותו שדה נראית על המסך אחרי "שמור" (ב2)']=False
+    await session_t125.run(H,res)
+    await session_t126.run(H,res)
+    await session_t127.run(H,res)
+    await session_t128.run(H,res)
+    await session_t129.run(H,res)
     # T132 (דיווח היזם 18/12, תור הכלי ב4): משימה שנוצרת מכרטיס איש קשר – "מול מי" הוא איש הקשר הזה, לא ריק.
     # הכללה: "➕ משימה קשורה חדשה" עם "אנשי הקשר" מסומן מעתיקה גם את "מול מי" של המשימה המקורית.
     try:
@@ -1203,29 +971,7 @@ async def main(path):
             await b.close()
     except Exception as e:
         print('T134 קרס:',str(e)[:400]); res['T134 במצב תיקון לכל רכיב מסומן יש מזהה ושם, גם לשם איש קשר בריבוע אנשי הקשר של משימה (TSK-5, EDT-72)']=False
-    # T130 (בקשת היזם 17/12, 21/12 ו-22/12: "לבטל את כפתור כבה סימון", ו-22/12 01:17: "אני לא צריך גם את התיבה מה השתנה, אני לא עוקב אחרי זה,
-    # ממילא הכל נמצא במאגר"; תור הכלי ו1): אין סימון שינויים בכלי – לא התיבה "בגרסה N השתנו" (BOX-1), לא הכפתור "כבה סימון" (HDR-39),
-    # לא המסגרות המקווקוות ולא התגיות סביב רכיבים שהשתנו. מספר הגרסה נשאר במקום צנוע, בתפריט "⚙️ עוד", כדי שאפשר יהיה לבדוק איזו גרסה רצה.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w); await pg.wait_for_timeout(400)
-                v=await pg.evaluate("""()=>{const bar=document.getElementById('chg-banner');
-                  return {bar:!!bar&&!bar.hidden&&bar.offsetParent!==null,btn:[...document.querySelectorAll('button')].some(x=>(x.textContent||'').includes('כבה סימון')),
-                    mark:document.querySelectorAll('.cid-chg').length,tags:document.querySelectorAll('.chgtag').length,
-                    ver:[...document.querySelectorAll('#more-pop *')].some(x=>/גרסה \\d+/.test(x.textContent||''))}}""")
-                r[f'{w}: אין את התיבה "בגרסה N השתנו"']=not v['bar']
-                r[f'{w}: אין כפתור "כבה סימון"']=not v['btn']
-                r[f'{w}: אין מסגרות ותגיות סביב רכיבים ({v["mark"]}, {v["tags"]})']=v['mark']==0 and v['tags']==0
-                r[f'{w}: מספר הגרסה מופיע בתפריט "⚙️ עוד"']=v['ver']
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T130 נכשל:',bad)
-            res['T130 אין סימון שינויים בכלי (BOX-1, HDR-39, מסגרות), ומספר הגרסה בתפריט "עוד" (ו1)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T130 קרס:',str(e)[:400]); res['T130 אין סימון שינויים בכלי (BOX-1, HDR-39, מסגרות), ומספר הגרסה בתפריט "עוד" (ו1)']=False
+    await session_t130.run(H,res)
     # T131 (בקשת היזם 22/12 01:19: "כל יומן השיפורים לא צריך להיות בכלי בשבילי כי אני לא קורא ולא מבין מה כתוב, התיעוד צריך להיות
     # במאגר/קוד"; תור הכלי ו2): אין בכלי מסך "יומן שיפורים" (WIN-7) ואין כפתור שפותח אותו (HDR-44). היומן עצמו נשאר בקוד (implog-src,
     # מתוך src/implog.md), כי T67 ו-T93 בודקות אותו והעתקת הקוד מסתירה בו שמות.
