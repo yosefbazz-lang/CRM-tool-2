@@ -4,6 +4,13 @@ import argparse, json, sys
 from datetime import datetime, timezone
 
 PROTECTED = {"tests/protected.json", "src/js/01-store.js"}
+BOARDS = {1, 14, 21}
+def load_config(path="tools/cleanup_config.json"):
+    import pathlib
+    try:
+        return json.loads(pathlib.Path(path).read_text())
+    except Exception:
+        return {"yellow_days":3,"red_days":10,"protected":sorted(PROTECTED),"report_issue":14,"delete_enabled":False,"dry_run":True}
 
 def age_days(updated_at, now):
     dt = datetime.fromisoformat(updated_at.replace("Z", "+00:00"))
@@ -11,7 +18,9 @@ def age_days(updated_at, now):
 
 def classify(item, now, yellow=3, red=10):
     path = item.get("path", "")
-    if path in PROTECTED or item.get("protected"):
+    if path in PROTECTED or item.get("protected") or item.get("number") in BOARDS:
+        return None
+    if not item.get("updated_at"):
         return None
     age = age_days(item["updated_at"], now)
     if age > red:
@@ -88,10 +97,13 @@ def self_test():
         raise AssertionError("delete should block")
     except SystemExit as e:
         assert "blocked" in str(e)
-    payload={"pull_requests":[{"number":1,"title":"old","updated_at":"2026-12-24T00:00:00Z"}],"issues":[{"number":2,"title":"older","updated_at":"2026-12-17T00:00:00Z"}],"branches":[{"name":"fresh","commit":{"committer":{"date":"2026-12-27T00:00:00Z"}}},{"name":"oldbranch","commit":{"committer":{"date":"2026-12-17T00:00:00Z"}}}]}
+    payload={"pull_requests":[{"number":101,"title":"old","updated_at":"2026-12-24T00:00:00Z"}],"issues":[{"number":2,"title":"older","updated_at":"2026-12-17T00:00:00Z"}],"branches":[{"name":"fresh","commit":{"committer":{"date":"2026-12-27T00:00:00Z"}}},{"name":"oldbranch","commit":{"committer":{"date":"2026-12-17T00:00:00Z"}}}]}
     md=markdown_report(normalize(payload),now)
-    assert "yellow: pull_request 1" in md and "red: issue 2" in md and "fresh" not in md and "red: branch oldbranch" in md
+    assert "yellow: pull_request 101" in md and "red: issue 2" in md and "fresh" not in md and "red: branch oldbranch" in md
     assert "DUPLICATE: skip posting" in markdown_report(normalize(payload),now,existing_comments=[md])
+    assert classify({"number":14,"updated_at":"2026-12-01T00:00:00Z"},now) is None
+    assert classify({"id":"nodate"},now) is None
+    assert load_config()["dry_run"] is True and load_config()["report_issue"]==14
     assert "DUPLICATE: skip posting" in weekly_report(normalize(payload),now,existing_comments=[weekly_report(normalize(payload),now)])
     print("cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, protected excluded")
 
