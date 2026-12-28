@@ -53,12 +53,22 @@ def markdown_report(items, now, repo="CRM-tool-2", existing_comments=()):
     r=report(items,now,repo,existing_keys=[c for c in existing_comments if isinstance(c,str)])
     # existing_comments may contain bodies containing dedupe key
     if any(r["dedupe_key"] in str(c) for c in existing_comments):
-        return f"<!-- {r['dedupe_key']} -->\nduplicate: no new report\n"
+        return f"<!-- {r['dedupe_key']} -->\nDUPLICATE: skip posting\n"
     lines=[f"<!-- {r['dedupe_key']} -->",f"## Cleanup marking {repo} {now.date()}",f"dedupe: {r['dedupe_key']}"]
     for m in r["marked"]:
         lines.append(f"- {m['level']}: {m.get('kind','item')} {m.get('number',m.get('id',m.get('name','')))} {m.get('title','')} updated {m.get('updated_at')}")
     if not r["marked"]:
         lines.append("- none")
+    return "\n".join(lines)+"\n"
+
+def weekly_report(items, now, repo="CRM-tool-2", existing_comments=()):
+    # one concentrated weekly report, dedupe by ISO week
+    key=f"cleanup-weekly:{repo}:{now.isocalendar().year}-W{now.isocalendar().week:02d}"
+    if any(key in str(c) for c in existing_comments):
+        return f"<!-- {key} -->\nDUPLICATE: skip posting\n"
+    r=report(items,now,repo)
+    lines=[f"<!-- {key} -->",f"## Cleanup weekly {repo}",f"dedupe: {key}"]
+    lines += [f"- {m['level']}: {m.get('kind','item')} {m.get('number',m.get('id',m.get('name','')))}" for m in r["marked"]] or ["- none"]
     return "\n".join(lines)+"\n"
 
 def self_test():
@@ -81,7 +91,8 @@ def self_test():
     payload={"pull_requests":[{"number":1,"title":"old","updated_at":"2026-12-24T00:00:00Z"}],"issues":[{"number":2,"title":"older","updated_at":"2026-12-17T00:00:00Z"}],"branches":[{"name":"fresh","commit":{"committer":{"date":"2026-12-27T00:00:00Z"}}},{"name":"oldbranch","commit":{"committer":{"date":"2026-12-17T00:00:00Z"}}}]}
     md=markdown_report(normalize(payload),now)
     assert "yellow: pull_request 1" in md and "red: issue 2" in md and "fresh" not in md and "red: branch oldbranch" in md
-    assert "duplicate" in markdown_report(normalize(payload),now,existing_comments=[md])
+    assert "DUPLICATE: skip posting" in markdown_report(normalize(payload),now,existing_comments=[md])
+    assert "DUPLICATE: skip posting" in weekly_report(normalize(payload),now,existing_comments=[weekly_report(normalize(payload),now)])
     print("cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, protected excluded")
 
 if __name__ == "__main__":
