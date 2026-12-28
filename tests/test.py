@@ -12,14 +12,6 @@ import session_editor
 import session_toast
 import session_t33,session_t34,session_t35,session_t36,session_t37,session_t38,session_t39,session_t40
 async def main(path):
-    await session_t33.run(H,res)
-    await session_t34.run(H,res)
-    await session_t35.run(H,res)
-    await session_t36.run(H,res)
-    await session_t37.run(H,res)
-    await session_t38.run(H,res)
-    await session_t39.run(H,res)
-    await session_t40.run(H,res)
     H=html(path); res={}
     async with async_playwright() as p:
         b=await p.chromium.launch()
@@ -28,27 +20,15 @@ async def main(path):
         await session_editor.run(b,H,res)
         await session_toast.run(b,H,res)
         await b.close()
-    # T33: חלון "כמו בווינדוס" – עם פס גלילה אמיתי הדף לא זז הצידה; פס כותרת עם ─ ☐ ✕; גרירה מזיזה; ✕ סוגר
-    async with async_playwright() as p:
-        b=await p.chromium.launch(ignore_default_args=['--hide-scrollbars']); r33={}
-        pw,ew=await page(b,H,w=1400); await tab(pw,'כל הפתוחות'); await pw.evaluate("scrollTo(0,500)")
-        q="()=>{const e=[...document.querySelectorAll('#view section.group li.item.cardrow')][3].getBoundingClientRect();return [e.left,e.top,e.width]}"
-        a=await pw.evaluate(q); await edit(pw,'#view section.group li.item.cardrow',2); await pw.wait_for_timeout(400); c=await pw.evaluate(q)
-        r33['nojump']=a==c
-        r33['bar']=await pw.evaluate("()=>['.tw-min','.tw-max','.tw-x'].every(s=>document.querySelector('#view .twin-bar '+s))&&/#\\d/.test(document.querySelector('#view .twin-ttl').textContent)")
-        bb=await pw.locator('#view .twin-ttl').bounding_box(); b0=await pw.locator('#view .twin-box').bounding_box()
-        await pw.mouse.move(bb['x']+40,bb['y']+10); await pw.mouse.down(); await pw.mouse.move(bb['x']-60,bb['y']+70,steps=5); await pw.mouse.up(); await pw.wait_for_timeout(150)
-        b1=await pw.locator('#view .twin-box').bounding_box(); r33['drag']=abs(b1['x']-b0['x']+100)<3 and abs(b1['y']-b0['y']-60)<3
-        r33['drag_size']=abs(b1['width']-b0['width'])<1 and abs(b1['height']-b0['height'])<1  # גרירה לא מגדילה (דיווח היזם, v192)
-        for k in range(3):
-            bb=await pw.locator('#view .twin-ttl').bounding_box(); await pw.mouse.move(bb['x']+40,bb['y']+10); await pw.mouse.down(); await pw.mouse.move(bb['x']+70,bb['y']+20,steps=8); await pw.mouse.up()
-        b2=await pw.locator('#view .twin-box').bounding_box(); r33['drag_size3']=abs(b2['width']-b0['width'])<1 and abs(b2['height']-b0['height'])<1
-        bb=await pw.locator('#view .twin-ttl').bounding_box(); await pw.mouse.move(bb['x']+40,bb['y']+10); await pw.mouse.down(); await pw.mouse.move(bb['x']+40,bb['y']-110,steps=6); await pw.mouse.up()
-        b2=await pw.locator('#view .twin-box').bounding_box()
-        g=await pw.locator('#view .twin-g.g-se').bounding_box(); await pw.mouse.move(g['x']+7,g['y']+7); await pw.mouse.down(); await pw.mouse.move(g['x']-193,g['y']-143,steps=6); await pw.mouse.up(); await pw.wait_for_timeout(100)
-        b3=await pw.locator('#view .twin-box').bounding_box(); r33['shrink']=abs(b3['width']-(b2['width']-200))<3 and abs(b3['height']-(b2['height']-150))<3 and abs(b3['x']-b2['x'])<1
-        g=await pw.locator('#view .twin-g.g-nw').bounding_box(); await pw.mouse.move(g['x']+7,g['y']+7); await pw.mouse.down(); await pw.mouse.move(g['x']-93,g['y']-43,steps=6); await pw.mouse.up(); await pw.wait_for_timeout(100)
-        b4=await pw.locator('#view .twin-box').bounding_box(); r33['grow_nw']=abs(b4['width']-(b3['width']+100))<3 and abs(b4['height']-(b3['height']+50))<3 and abs((b4['x']+b4['width'])-(b3['x']+b3['width']))<2
+    # T33–T40: הועברו ל-tests/session_t33.py עד tests/session_t40.py (PR161). כל אחת רצה פעם אחת, כאן, באותו סדר כמו קודם
+    await session_t33.run(H,res)
+    await session_t34.run(H,res)
+    await session_t35.run(H,res)
+    await session_t36.run(H,res)
+    await session_t37.run(H,res)
+    await session_t38.run(H,res)
+    await session_t39.run(H,res)
+    await session_t40.run(H,res)
     # T42 (IMP-265, Issue #15): לשוניות כמו בדפדפן – השורה מתחת לכותרת, אזור התוכן בגובה קבוע, "📌 הצעד הבא" מחזיר את גוף הכרטיס
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
