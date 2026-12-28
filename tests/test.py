@@ -12,6 +12,14 @@ import session_editor
 import session_toast
 import session_t33,session_t34,session_t35,session_t36,session_t37,session_t38,session_t39,session_t40
 async def main(path):
+    await session_t33.run(H,res)
+    await session_t34.run(H,res)
+    await session_t35.run(H,res)
+    await session_t36.run(H,res)
+    await session_t37.run(H,res)
+    await session_t38.run(H,res)
+    await session_t39.run(H,res)
+    await session_t40.run(H,res)
     H=html(path); res={}
     async with async_playwright() as p:
         b=await p.chromium.launch()
