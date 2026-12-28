@@ -1,0 +1,56 @@
+# CLEANUP-AUTO-001: marking only. Never deletes, closes, or merges anything.
+name: Cleanup marking only
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  cleanup-marking:
+    name: Mark stale items and report to Issue 14
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Collect open pull requests, issues, and existing Issue 14 comments
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --paginate \
+            | jq -s 'add // [] | map({number, title, updated_at, html_url})' > /tmp/pull_requests.json
+          gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --paginate \
+            | jq -s 'add // [] | map(select(.pull_request == null) | {number, title, updated_at, html_url})' > /tmp/issues.json
+          gh api "repos/${GITHUB_REPOSITORY}/issues/14/comments?per_page=100" --paginate \
+            | jq -s 'add // [] | map(.body)' > /tmp/existing_comments.json
+          jq -n --slurpfile prs /tmp/pull_requests.json --slurpfile issues /tmp/issues.json \
+            '{pull_requests: $prs[0], issues: $issues[0], branches: []}' > /tmp/cleanup_input.json
+
+      - name: Run marking-only cleanup check
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/cleanup_check.py \
+            --input /tmp/cleanup_input.json \
+            --existing-comments /tmp/existing_comments.json \
+            > /tmp/cleanup_report.md
+          cat /tmp/cleanup_report.md >> "${GITHUB_STEP_SUMMARY}"
+          cat /tmp/cleanup_report.md
+
+      - name: Report to Issue 14 (skip duplicates)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -q "DUPLICATE: skip posting" /tmp/cleanup_report.md; then
+            echo "Duplicate report for today; skipping Issue 14 comment."
+          else
+            gh issue comment 14 --repo "${GITHUB_REPOSITORY}" --body-file /tmp/cleanup_report.md
+          fi
