@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T127 (בטיחות ד, חוות דעת 7910793509; עדיפות היזם 22/12): מחיקת איש קשר מנתקת אותו מכל המקומות שמשימה מפנה אליו –
     # contact_ids, "מול מי" (vs_id), ו"עבור מי" בענף (branches[].for_id), לפי src/schema.md. קודם נוקה רק contact_ids, ונשארו מזהים שבורים.
     # ו"בטל" מחזיר את שלושתם. (מוגן ד. removeContact ומוגן א. undo – השינוי ברכיבים רק באישור היזם.)
