@@ -62,7 +62,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python tools/build.py
-      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: בדיקה עצמית – שדה צר, כפתור מכוסה ורכיב מחוץ למסך שהוכנסו בכוונה חייבים להיתפס
         continue-on-error: ${{ github.event_name == 'push' }}
         run: python tests/layout.py index.html --selftest
@@ -79,7 +85,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python tools/build.py
-      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: הגרסה הקודמת (בסיס ההשוואה)
         continue-on-error: true
         env:
@@ -105,7 +117,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: python tools/build.py
-      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: הגרסה הזו
         continue-on-error: true
         run: python tests/layout.py index.html /tmp/audit/after
