@@ -71,6 +71,11 @@ import session_t114
 import session_t115
 import session_t116
 import session_t117
+import session_t118
+import session_t124
+import session_t119
+import session_t120
+import session_t121
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -687,187 +692,11 @@ async def main(path):
     await session_t115.run(H,res)
     await session_t116.run(H,res)
     await session_t117.run(H,res)
-    # T118 (HDR-4, היזם 16/12/2026: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש לפי שם של איש קשר בשדה היצירה / החיפוש
-    # מציג גם את המשימות שמקושרות אליו – ברשימת אנשי הקשר של המשימה או ב"מול מי" – ו"N משימות" פותח רשימה של אותן משימות בדיוק.
-    # כמו בשאר החיפוש: גם משימה שהסתיימה מופיעה, בסוף ועם "בוצעה". הנתונים: איש קשר עם שם שלא מופיע באף משימה, ושתי משימות מקושרות אליו.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                ids=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox');
-                  for(const t of window.__all('tasks')) window.__remote('tasks',t.id,{contact_ids:(t.contact_ids||[]).filter(i=>i!=='c2'),vs_id:t.vs_id==='c2'?null:(t.vs_id||null)});
-                  window.__remote('contacts','c2',{name:'נטע חיפושית'});
-                  window.__remote('tasks',T[0].id,{contact_ids:['c2']}); window.__remote('tasks',T[1].id,{contact_ids:['c1'],vs_id:'c2'});
-                  return [T[0].id,T[1].id]}""")
-                await pg.wait_for_timeout(400)
-                await pg.fill('#capture','נטע חיפושית'); await pg.wait_for_timeout(600)
-                v=await pg.evaluate("""(ids)=>{const T=ids.map(i=>window.__get('tasks',i)); const box=document.getElementById('cmd-res');
-                  const it=box&&!box.hidden?[...box.querySelectorAll('.ritem')].map(e=>e.textContent.trim()):[]; const hd=box&&box.querySelector('.rhead')?box.querySelector('.rhead').textContent:'';
-                  return {hd,miss:T.filter(t=>!it.some(s=>s.startsWith('#'+t.num+' '))).map(t=>'#'+t.num), c:it.some(s=>s.includes('נטע חיפושית'))}}""",ids)
-                r[f'{w}: בתוצאות שתי המשימות של איש הקשר (חסרות: {v["miss"] or "אין"}; כותרת: {v["hd"]})']=not v['miss'] and '2 משימות' in v['hd']
-                r[f'{w}: וגם איש הקשר עצמו']=v['c']
-                if v['miss']: await failshot(pg,f'T118_{w}')
-                if await has(pg,'#cmd-res .rhead .tlink:has-text("משימות")'):
-                    await pg.click('#cmd-res .rhead .tlink:has-text("משימות")'); await pg.wait_for_timeout(600)
-                    L=await pg.evaluate("()=>[...document.querySelectorAll('#view section.group li.item')].map(e=>e.id)")
-                    r[f'{w}: "2 משימות" פותח רשימה של אותן שתיים ({len(L)} ברשימה)']=sorted(L)==sorted('task-'+i for i in ids)
-                else: r[f'{w}: "2 משימות" פותח רשימה של אותן שתיים (אין קישור)']=False
-                # דוח המבקר על 285: חיפוש של ספרות הביא את המשימות של כל איש קשר שהטלפון שלו מכיל אותן. ההרחבה רק לפי שם איש הקשר.
-                await pg.evaluate("()=>{const c=document.getElementById('capture'); if(c){c.value='';c.dispatchEvent(new Event('input',{bubbles:true}))}}"); await pg.wait_for_timeout(300)
-                q=await pg.evaluate("""(ids)=>{const T=ids.map(i=>window.__get('tasks',i)); const own=T.map(t=>String(t.num)+' '+String(t.text||'')+' '+String(t.notes||'')).join(' ');
-                  const X=window.__all('tasks').find(t=>!ids.includes(t.id)&&t.num&&!own.includes(String(t.num)));
-                  const d=[...'0123456789'].find(ch=>!own.includes(ch));
-                  window.__remote('contacts','c2',{phone:'05'+(X?X.num:'')+(d||'')+'7'});
-                  return {n:X?String(X.num):'',d:d||''}}""",ids)
-                await pg.wait_for_timeout(300)
-                for nm,val in (('מספר משימה',q['n']),('ספרה אחת',q['d'])):
-                    if not val: r[f'{w}: חיפוש {nm} – אין ערך מתאים בנתונים']=False; continue
-                    await pg.fill('#capture',val); await pg.wait_for_timeout(600)
-                    bad_=await pg.evaluate("""(ids)=>{const T=ids.map(i=>window.__get('tasks',i)); const box=document.getElementById('cmd-res');
-                      const it=box&&!box.hidden?[...box.querySelectorAll('.ritem')].map(e=>e.textContent.trim()):[];
-                      return T.filter(t=>it.some(s=>s.startsWith('#'+t.num+' '))).map(t=>'#'+t.num)}""",ids)
-                    r[f'{w}: חיפוש {nm} ("{val}") לא מביא משימות של איש קשר רק בגלל הטלפון שלו (הופיעו: {bad_ or "אין"})']=not bad_
-                    if bad_: await failshot(pg,f'T118_{w}_{nm}')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T118 נכשל:',bad)
-            res['T118 חיפוש לפי שם איש קשר בשדה היצירה מציג גם את המשימות שלו (HDR-4)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T118 קרס:',str(e)[:400]); res['T118 חיפוש לפי שם איש קשר בשדה היצירה מציג גם את המשימות שלו (HDR-4)']=False
-    # T124 (HDR-4, דוח הבודק הנוסף על 285, 17/12/2026): גם החיפוש הראשי – המסך שנפתח בלחיצה על איש קשר בתוצאות של שדה היצירה –
-    # מציג את המשימות שמקושרות לאיש הקשר לפי השם שלו (ברשימת אנשי הקשר של המשימה או ב"מול מי"). קודם הוצג שם רק איש הקשר ("תוצאות חיפוש: 1").
-    # וכמו בשדה היצירה: התאמה לטלפון של איש קשר לא מביאה את המשימות שלו.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                ids=await pg.evaluate("""()=>{const T=window.__all('tasks').filter(t=>t.status!=='done'&&t.status!=='inbox');
-                  for(const t of window.__all('tasks')) window.__remote('tasks',t.id,{contact_ids:(t.contact_ids||[]).filter(i=>i!=='c2'),vs_id:t.vs_id==='c2'?null:(t.vs_id||null)});
-                  window.__remote('contacts','c2',{name:'נטע חיפושית'});
-                  window.__remote('tasks',T[0].id,{contact_ids:['c2']}); window.__remote('tasks',T[1].id,{contact_ids:['c1'],vs_id:'c2'});
-                  return [T[0].id,T[1].id]}""")
-                await pg.wait_for_timeout(400)
-                await pg.fill('#capture','נטע חיפושית'); await pg.wait_for_timeout(600)
-                ok=await has(pg,'#cmd-res .ritem:has-text("👤 נטע חיפושית")')
-                r[f'{w}: איש הקשר בתוצאות של שדה היצירה']=ok
-                if ok:
-                    await pg.click('#cmd-res .ritem:has-text("👤 נטע חיפושית")'); await pg.wait_for_timeout(600)
-                    v=await pg.evaluate("""(ids)=>{const L=[...document.querySelectorAll('#view section.group li.item')].map(e=>e.id);
-                      const hd=(document.querySelector('#view .results-head')||{}).textContent||'';
-                      return {miss:ids.filter(i=>!L.includes('task-'+i)).map(i=>'#'+window.__get('tasks',i).num),hd,c:!!document.querySelector('#view .sgroup #ccard-c2')}}""",ids)
-                    r[f'{w}: בחיפוש הראשי שתי המשימות של איש הקשר (חסרות: {v["miss"] or "אין"}; {v["hd"].strip()[:30]})']=not v['miss']
-                    r[f'{w}: וגם כרטיס איש הקשר']=v['c']
-                    if v['miss']: await failshot(pg,f'T124_{w}')
-                    # טלפון: ספרה שלא מופיעה בשתי המשימות נכנסת לטלפון של איש הקשר, והחיפוש שלה בחיפוש הראשי לא מביא אותן
-                    d=await pg.evaluate("""(ids)=>{const own=ids.map(i=>{const t=window.__get('tasks',i);return String(t.num)+' '+String(t.text||'')+' '+String(t.notes||'')}).join(' ');
-                      const d=[...'0123456789'].find(ch=>!own.includes(ch)); if(d) window.__remote('contacts','c2',{phone:'05'+d+'7'}); return d||''}""",ids)
-                    if d:
-                        await pg.evaluate("(q)=>{const s=document.getElementById('search');s.value=q;s.dispatchEvent(new Event('input',{bubbles:true}))}",d); await pg.wait_for_timeout(500)
-                        bad_=await pg.evaluate("(ids)=>{const L=[...document.querySelectorAll('#view section.group li.item')].map(e=>e.id);return ids.filter(i=>L.includes('task-'+i)).map(i=>'#'+window.__get('tasks',i).num)}",ids)
-                        r[f'{w}: חיפוש ספרה ("{d}") בחיפוש הראשי לא מביא משימות של איש קשר רק בגלל הטלפון (הופיעו: {bad_ or "אין"})']=not bad_
-                    else: r[f'{w}: אין ספרה מתאימה בנתונים']=False
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T124 נכשל:',bad)
-            res['T124 החיפוש הראשי לפי שם איש קשר מציג גם את המשימות שלו (HDR-4)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T124 קרס:',str(e)[:400]); res['T124 החיפוש הראשי לפי שם איש קשר מציג גם את המשימות שלו (HDR-4)']=False
-    # T119–T121 (היזם 16/12/2026, צילומים ברוחב של מחשב צר: "מרוח בלי הגיון ... הX של הסגירה לא נמצא בתוך הכרטיס"). בכל ששת הרוחבים.
-    W6=(390,600,768,1024,1280,1800)
-    # T119: שורת הלשוניות – בלי גלילה הצידה, וכל לשונית שלמה בתוך השורה ובתוך המסך (קודם: גלילה ו"ה מחכה לך" חתוך). בדף הבית ובאנשי קשר.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            NAV="""()=>{const n=document.getElementById('tabs'), q=n.getBoundingClientRect(), out=[];
-              if(n.scrollWidth>n.clientWidth+1) out.push('גלילה הצידה ('+(n.scrollWidth-n.clientWidth)+')');
-              for(const t of n.querySelectorAll('button')){const r=t.getBoundingClientRect(); const nm=t.textContent.trim().slice(0,14);
-                if(r.left<q.left-1||r.right>q.right+1||r.left<-1||r.right>innerWidth+1) out.push(nm+': מחוץ לשורה');
-                else if(t.scrollWidth>t.clientWidth+1) out.push(nm+': טקסט חתוך')}
-              return out.join(' | ')}"""
-            for w in W6:
-                pg,eq=await page(b,H,w=w)
-                for nm in ('מה מחכה לך','אנשי קשר'):
-                    await tab(pg,nm); v=await pg.evaluate(NAV); r[f'{w} {nm}: שורת הלשוניות שלמה{(" – "+v) if v else ""}']=not v
-                    if v: await failshot(pg,f'T119_{w}')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T119 נכשל:',bad)
-            res['T119 שורת הלשוניות בלי גלילה הצידה ובלי לשונית חתוכה, בכל ששת הרוחבים']= not bad
-            await b.close()
-    except Exception as e:
-        print('T119 קרס:',str(e)[:400]); res['T119 שורת הלשוניות בלי גלילה הצידה ובלי לשונית חתוכה, בכל ששת הרוחבים']=False
-    # T120: כל כפתור סגירה (✕) שמוצג – בתוך גבולות החלון שלו ובתוך המסך. החלון: לכרטיס איש קשר – הכרטיס; לחלון משימה – החלון; אחרת – הרכיב שמכיל את ה-✕.
-    # בכרטיס איש קשר, בחלון כרטיס משימה, בחלון העריכה, בעריכת איש קשר ובאיש קשר חדש.
-    XIN="""()=>{const vis=e=>{const s=getComputedStyle(e);const q=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&q.width>0&&q.height>0};
-      const out=[]; for(const x of document.querySelectorAll('.xclose,.tw-x')){ if(!vis(x)) continue;
-        const p=x.parentElement; const win=x.classList.contains('tw-x')?x.closest('.twin-box'):(p.classList.contains('cpane')?p.querySelector(':scope>.ccard'):p);
-        if(!win) continue; const a=x.getBoundingClientRect(), q=win.getBoundingClientRect();
-        if(a.left<q.left-1||a.right>q.right+1||a.top<q.top-1||a.bottom>q.bottom+1) out.push((x.getAttribute('aria-label')||'✕')+' מחוץ ל-'+(win.className||win.tagName).toString().split(' ')[0]);
-        else if(a.left<-1||a.right>innerWidth+1||a.top<-1) out.push((x.getAttribute('aria-label')||'✕')+' מחוץ למסך')}
-      return out.join(' | ')}"""
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in W6:
-                pg,eq=await page(b,H,w=w)
-                async def ck(nm):
-                    v=await pg.evaluate(XIN); r[f'{w} {nm}{(" – "+v) if v else ""}']=not v
-                    if v: await failshot(pg,f'T120_{w}_{len(r)}')
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2'); await ck('כרטיס איש קשר')
-                if await has(pg,'#view #ccard-c2 .edbtn'):
-                    await pg.evaluate("()=>{const b=document.querySelector('#view #ccard-c2 .edbtn');if(b)b.click()}"); await pg.wait_for_timeout(400); await ck('עריכת איש קשר')
-                await tab(pg,'אנשי קשר'); await cnew(pg); await pg.wait_for_timeout(400); await ck('איש קשר חדש')
-                await tab(pg,'כל הפתוחות'); await peek(pg); await ck('חלון כרטיס משימה')
-                await tab(pg,'כל הפתוחות')
-                await edit(pg,'#view section.group li.item.cardrow.tile'); await pg.wait_for_timeout(600); await ck('חלון העריכה')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T120 נכשל:',bad)
-            res['T120 כל כפתור סגירה (✕) בתוך גבולות החלון שלו, בכל ששת הרוחבים']= not bad
-            await b.close()
-    except Exception as e:
-        print('T120 קרס:',str(e)[:400]); res['T120 כל כפתור סגירה (✕) בתוך גבולות החלון שלו, בכל ששת הרוחבים']=False
-    # T121: בלי רוחב מוגזם. שורה ברשימת אנשי הקשר – עד 520 נקודות (קודם: לכל הרוחב, השם בצד אחד והמונה בצד השני);
-    # כרטיס איש קשר שנפתח כחלון (עד 899) – עד 760; וכל כפתור עם מסגרת או רקע – לא רחב מ-420 כשהוא יותר מפי 3 מהטקסט שבו
-    # (קודם: "ערוך" ו"מחק" נמתחו לכל השורה). בדף הבית, ב"כל הפתוחות", באנשי קשר עם כרטיס פתוח ובחלון העריכה.
-    WID=r"""(m)=>{const vis=e=>{const s=getComputedStyle(e);const q=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&q.width>0&&q.height>0&&q.bottom>0&&q.top<innerHeight};
-      const out=[]; for(const e of document.querySelectorAll('#view .crow')) if(vis(e)&&e.getBoundingClientRect().width>520) out.push('שורת איש קשר ברוחב '+Math.round(e.getBoundingClientRect().width));
-      if(innerWidth<=899) for(const e of document.querySelectorAll('#view .csplit.open .cpane>.ccard')) if(vis(e)&&e.getBoundingClientRect().width>760) out.push('כרטיס איש קשר ברוחב '+Math.round(e.getBoundingClientRect().width));
-      const clear=c=>!c||c==='transparent'||/rgba\([^)]*,\s*0\)$/.test(c);
-      for(const e of document.querySelectorAll('#view button, #view .btn')){ if(!vis(e)) continue; const s=getComputedStyle(e);
-        const framed=(parseFloat(s.borderLeftWidth)>0&&!clear(s.borderLeftColor)&&parseFloat(s.borderRightWidth)>0&&!clear(s.borderRightColor))||!clear(s.backgroundColor);
-        if(!framed) continue; const w=e.getBoundingClientRect().width; if(w<=420) continue;
-        const rg=document.createRange(); rg.selectNodeContents(e); const tw=rg.getBoundingClientRect().width;
-        if(w>3*tw) out.push('כפתור "'+e.textContent.trim().slice(0,16)+'" ברוחב '+Math.round(w)+' לטקסט של '+Math.round(tw))}
-      return [...new Set(out)].slice(0,6).join(' | ')}"""
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in W6:
-                pg,eq=await page(b,H,w=w)
-                async def ck(nm):
-                    v=await pg.evaluate(WID,0); r[f'{w} {nm}{(" – "+v) if v else ""}']=not v
-                    if v: await failshot(pg,f'T121_{w}_{len(r)}')
-                await ck('דף הבית')
-                await tab(pg,'כל הפתוחות'); await ck('כל הפתוחות')
-                await tab(pg,'אנשי קשר'); await ck('רשימת אנשי הקשר')
-                await csel(pg,'c2')
-                if await has(pg,'#view #ccard-c2 .foldbtn.fa[aria-expanded="false"]'):
-                    await pg.click('#view #ccard-c2 .foldbtn.fa'); await pg.wait_for_timeout(250)
-                await ck('כרטיס איש קשר, פעולות')
-                await tab(pg,'כל הפתוחות')
-                await edit(pg,'#view section.group li.item.cardrow.tile'); await pg.wait_for_timeout(600); await ck('חלון העריכה')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T121 נכשל:',bad)
-            res['T121 בלי רוחב מוגזם: שורות אנשי קשר, כרטיס איש קשר וכפתורים, בכל ששת הרוחבים']= not bad
-            await b.close()
-    except Exception as e:
-        print('T121 קרס:',str(e)[:400]); res['T121 בלי רוחב מוגזם: שורות אנשי קשר, כרטיס איש קשר וכפתורים, בכל ששת הרוחבים']=False
+    await session_t118.run(H,res)
+    await session_t124.run(H,res)
+    await session_t119.run(H,res)
+    await session_t120.run(H,res)
+    await session_t121.run(H,res)
     # T125 (שלב 2, משימה א, Issue #5, D-009; דיווח היזם 18/12/2026 במשימה 54): מה שהקלדת ועוד לא שמרת לא נמחק כשמגיע עדכון ברקע (מהמייל או ממכשיר אחר),
     # גם כשהסמן כבר לא בשדה (למשל אחרי לחיצה על כפתור אחר בחלון). ביקורת: כשהסמן בשדה – כבר עובד היום. אחרי "שמור" נשמרים גם מה שהקלדת וגם העדכון שהגיע ברקע.
     # הכללה (חוות דעת בטיחות נתונים 7910793509): גם טופס איש קשר. מקומות נוספים (איש קשר חדש מתוך משימה, הוספת קישור, הערה בשלב) רשומים ב-PR. 1400 ו-390.
