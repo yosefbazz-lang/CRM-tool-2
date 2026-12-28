@@ -59,6 +59,7 @@ import session_t100
 import session_t102
 import session_t103
 import session_t104
+import session_t105
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -117,23 +118,7 @@ async def main(path):
     await session_t102.run(H,res)
     await session_t103.run(H,res)
     await session_t104.run(H,res)
-    # T105 (IMP-338): פינות אחידות 12px – כרטיס משימה ברשימה, כרטיס איש קשר, כרטיס וריבוע במסך הראשון (1800 ו-390)
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        RAD="(s)=>{const e=document.querySelector(s);return e?getComputedStyle(e).borderTopRightRadius:null}"
-        for w in (1800,390):
-            pg,eq=await page(b,H,w=w)
-            v={'bcard':await pg.evaluate(RAD,'#brief .bcard'),'btile':await pg.evaluate(RAD,'#brief .btile')}
-            await tab(pg,'כל הפתוחות'); v['task']=await pg.evaluate(RAD,'#view li.item.cardrow')
-            await tab(pg,'אנשי קשר'); await csel(pg,'c2'); v['contact']=await pg.evaluate(RAD,'#view .cpane>.ccard')
-            for k,x in v.items(): r[f'{w}: {k} 12px']=x=='12px'
-            r[f'{w}: בלי שגיאות']=not eq
-            if not all(r.values()): print('T105',w,v)
-            await pg.close()
-        bad=[k for k,x in r.items() if not x]
-        if bad: print('T105 נכשל:',bad)
-        res['T105 פינות אחידות 12px בכל הכרטיסים (IMP-338)']= not bad
-        await b.close()
+    await session_t105.run(H,res)
     # T106 (IMP-340): משימות ברשימה – אריחים: המועד גלוי, בלי לשוניות; לחיצה פותחת חלון עם הכרטיס המלא והאריח לא גדל; ✕ / Escape / לחיצה בחוץ סוגרים; "פתיחה ←" – עריכה
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
