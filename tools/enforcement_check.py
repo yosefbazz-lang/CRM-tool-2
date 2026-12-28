@@ -124,8 +124,12 @@ for c in items:
                 own.setdefault(k, (c, author(c)))
         is_ev = hs.startswith(("ראיה", "ראית", "תוצאה"))
         is_verdict = hs.startswith(("פסק", "פסיקת", "פסיקה"))
+        # Combined "בעלות ופסק ID" heading: verdict counts as evidence
+        # for the named ID, without creating a no-stop (false positive
+        # in schedule run 52212537458, QUEUE-CLAUDE-TRICK-REVIEW-001).
+        is_combined_verdict = "בעלות" in hs and "פסק" in hs
         is_blocked = hs.startswith("חסם") or "חסם מדויק" in hs
-        if is_ev or is_verdict or is_blocked:
+        if is_ev or is_verdict or is_blocked or is_combined_verdict:
             ev.update(ids)
             ev.update(k for k in re.findall(ID, b) if "RULE" not in k)
         if is_verdict:
