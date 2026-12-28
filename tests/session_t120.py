@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    W6=(390,600,768,1024,1280,1800)
     # T120: כל כפתור סגירה (✕) שמוצג – בתוך גבולות החלון שלו ובתוך המסך. החלון: לכרטיס איש קשר – הכרטיס; לחלון משימה – החלון; אחרת – הרכיב שמכיל את ה-✕.
     # בכרטיס איש קשר, בחלון כרטיס משימה, בחלון העריכה, בעריכת איש קשר ובאיש קשר חדש.
     XIN="""()=>{const vis=e=>{const s=getComputedStyle(e);const q=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&q.width>0&&q.height>0};
