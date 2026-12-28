@@ -68,6 +68,9 @@ import session_t111
 import session_t112
 import session_t113
 import session_t114
+import session_t115
+import session_t116
+import session_t117
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -681,154 +684,9 @@ async def main(path):
     await session_t112.run(H,res)
     await session_t113.run(H,res)
     await session_t114.run(H,res)
-    # T115 (BOX-63, דיווח היזם 16/12/2026): משימה חדשה מכרטיס איש קשר; בחלון העריכה "➕ איש קשר חדש" ו"צור ושייך", ובחירה שלו ב"מול מי".
-    # השמירה של איש הקשר החדש מעדכנת את רשימת אנשי הקשר (באחסון האמיתי – מיד; כאן מדומה ב-__remote). עובר: אחרי "שמור" איש הקשר החדש
-    # נשאר במשימה (contact_ids) יחד עם מי שממנו נוצרה, הנושא ששונה לפני כן לא אבד, ובכרטיס של איש הקשר החדש ובשורה שלו ברשימה – "משימה אחת".
-    # ובנוסף, כמו המשימה שכבר נשמרה אצל היזם: איש קשר שהוא רק "מול מי" (לא ב-contact_ids) – המשימה מופיעה בכרטיס שלו, במונה ובסינון "N משימות".
-    # כל צעד נבדק לפני הלחיצה, כך שבגרסה עם התקלה הבדיקה נכשלת בצעד הנכון (ולא נתקעת), ומצלמת את כרטיס איש הקשר.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w); NM='גוף בדיקה '+str(w); TX='משימה מכרטיס איש קשר '+str(w)
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
-                await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
-                await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
-                await pg.click('#view #ccard-c2 .addpop .cnewbtn'); await pg.wait_for_timeout(250)
-                await pg.fill('#cnew-c2',TX); await pg.press('#cnew-c2','Enter'); await pg.wait_for_timeout(700)
-                tid=await pg.evaluate("(x)=>{const t=window.__all('tasks').find(t=>t.text===x);return t?t.id:null}",TX)
-                r[f'{w}: המשימה נוצרה ונפתח חלון העריכה']=bool(tid) and await pg.locator('.twin #edit-text').count()==1
-                await pg.fill('.twin #edit-text',TX+' שונה')
-                await pg.click('.twin .efold .foldbtn.fc'); await pg.wait_for_timeout(250)
-                await pg.click('.twin .ctside.ed .ct-add'); await pg.wait_for_timeout(200)
-                await pg.click('.twin .ctside.ed .addpop #ct-new'); await pg.wait_for_timeout(250)
-                await pg.fill('.twin #nc-name',NM)
-                await pg.click('.twin .ctside.ed .lnrow button:has-text("צור ושייך")'); await pg.wait_for_timeout(300)
-                cid=await pg.evaluate("(n)=>{const c=window.__all('contacts').find(c=>c.name===n);return c?c.id:null}",NM)
-                r[f'{w}: איש הקשר החדש נשמר']=bool(cid)
-                # האחסון מודיע על השינוי באנשי הקשר (כמו האחסון האמיתי אחרי ref.set)
-                await pg.evaluate("()=>window.__remote('contacts','__none__',{})"); await pg.wait_for_timeout(400)
-                r[f'{w}: איש הקשר החדש עדיין בחלון אחרי העדכון']=await pg.evaluate("(n)=>[...document.querySelectorAll('.twin .ctside.ed .ctlinked .lnbtn')].some(b=>b.textContent.includes(n))",NM)
-                if await has(pg,'.twin .vsrow .fdd-btn'):
-                    await pg.click('.twin .vsrow .fdd-btn'); await pg.wait_for_timeout(250)
-                ok=await has(pg,f'.twin .vsrow .fdd-o:has-text("{NM}")'); r[f'{w}: איש הקשר החדש ברשימת "מול מי"']=ok
-                if ok: await pg.click(f'.twin .vsrow .fdd-o:has-text("{NM}")'); await pg.wait_for_timeout(250)
-                else: await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
-                await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(600)
-                t=await pg.evaluate("(i)=>window.__get('tasks',i)",tid) or {}
-                r[f'{w}: אחרי "שמור" איש הקשר החדש במשימה, יחד עם המקורי']=bool(cid) and cid in (t.get('contact_ids') or []) and 'c2' in (t.get('contact_ids') or [])
-                r[f'{w}: "מול מי" נשמר']=bool(cid) and t.get('vs_id')==cid
-                r[f'{w}: הנושא ששונה לפני כן נשמר']=t.get('text')==TX+' שונה'
-                if not cid:
-                    await failshot(pg,f'T115_{w}'); r[f'{w}: בלי שגיאות']=not eq; await pg.close(); continue
-                await tab(pg,'אנשי קשר'); await csel(pg,cid)
-                CNT="(i)=>{const k=document.querySelector('#view #ccard-'+CSS.escape(i)+' .ctasks, #view #ccard-'+CSS.escape(i)+' .cnone');const n=document.querySelector('#view #crow-'+CSS.escape(i)+' .crc');return [k?k.textContent:'',n?n.textContent:'']}"
-                if await has(pg,f'#view #ccard-{cid} .foldbtn.ft'):
-                    await pg.click(f'#view #ccard-{cid} .foldbtn.ft'); await pg.wait_for_timeout(250)
-                v=await pg.evaluate(CNT,cid)
-                r[f'{w}: בכרטיס איש הקשר החדש – משימה אחת (נמצא: {v[0] or "כלום"}, במונה: {v[1] or "כלום"})']=v[0]=='משימה אחת' and v[1]=='1'
-                if not (v[0]=='משימה אחת' and v[1]=='1'): await failshot(pg,f'T115_{w}_new_contact_card')
-                # כמו המשימה שכבר נשמרה אצל היזם: איש הקשר רק ב"מול מי", לא ברשימת אנשי הקשר של המשימה
-                await pg.evaluate("([t,c])=>window.__remote('tasks',t,{contact_ids:['c2'],vs_id:c})",[tid,cid]); await pg.wait_for_timeout(400)
-                await csel(pg,cid)
-                if not await has(pg,f'#view #ccard-{cid} .ctasks, #view #ccard-{cid} .cnone'):
-                    await pg.click(f'#view #ccard-{cid} .foldbtn.ft'); await pg.wait_for_timeout(250)
-                v=await pg.evaluate(CNT,cid)
-                ok=v[0]=='משימה אחת' and v[1]=='1'
-                r[f'{w}: רק "מול מי" – בכרטיס משימה אחת (נמצא: {v[0] or "כלום"}, במונה: {v[1] or "כלום"})']=ok
-                if not ok: await failshot(pg,f'T115_{w}_vs_only_card')
-                if await has(pg,f'#view #ccard-{cid} .ctasks'):
-                    await pg.click(f'#view #ccard-{cid} .ctasks'); await pg.wait_for_timeout(400)
-                    r[f'{w}: "משימה אחת" מציג את המשימה']=await pg.evaluate("(i)=>{const L=[...document.querySelectorAll('#view li.item')];return L.some(e=>e.id==='task-'+i)&&L.every(e=>e.id==='task-'+i)}",tid)
-                else: r[f'{w}: "משימה אחת" מציג את המשימה (אין קישור למשימות בכרטיס)']=False
-                r[f'{w}: הנתונים לא השתנו בתצוגה']=(await pg.evaluate("(i)=>window.__get('tasks',i).contact_ids",tid))==['c2']
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T115 נכשל:',bad)
-            res['T115 איש קשר חדש מחלון העריכה נשאר במשימה, ו"מול מי" נספר בכרטיס איש הקשר (BOX-63)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T115 קרס:',str(e)[:400]); res['T115 איש קשר חדש מחלון העריכה נשאר במשימה, ו"מול מי" נספר בכרטיס איש הקשר (BOX-63)']=False
-    # T116 (היזם 16/12/2026: "יש טקסט מתחת הרשימה הנפתחת"): כל רשימה נפתחת – למעלה מכל מה שמתחתיה, על כל השטח שלה, עם רקע אטום.
-    # הבדיקה דוגמת 49 נקודות בתוך הרשימה ובודקת שהרכיב העליון בכל נקודה שייך לרשימה. שמות שדות (תוויות) לא מקבלים לחיצות (pointer-events:none),
-    # ולכן לפני הדגימה כל הרכיבים מקבלים לחיצות – אחרת תווית שמצוירת מעל הרשימה לא הייתה נתפסת. בחלון העריכה ובכרטיס איש קשר, במחשב ובטלפון.
-    # חלון העריכה נפתח כמו אצל המשתמש: "כל הפתוחות" ← "פתח" באריח הראשון. כשרשימה מכוסה – צילום מסך שלה.
-    TOP=r"""(sel)=>{const p=document.querySelector(sel); if(!p) return 'הרשימה לא נפתחה';
-      const bg=getComputedStyle(p).backgroundColor, m=bg.match(/rgba?\(([^)]+)\)/), a=m?(m[1].split(',').length<4?1:parseFloat(m[1].split(',')[3])):0;
-      if(a<1) return 'רקע לא אטום: '+bg;
-      const rad=parseFloat(getComputedStyle(p).borderTopLeftRadius)||0, ins=3+Math.ceil(rad*0.3); /* הפינות המעוגלות: נקודה 3px מהפינה של עיגול ברדיוס 10 נופלת על קו העיגול עצמו, ו-Chrome מחזיר את מה שמתחת. מרחיקים מהפינה לפי הרדיוס */
-      const r=p.getBoundingClientRect(), x0=Math.max(r.left,0)+ins, x1=Math.min(r.right,innerWidth)-ins, y0=Math.max(r.top,0)+ins, y1=Math.min(r.bottom,innerHeight)-ins;
-      if(x1<=x0||y1<=y0) return 'הרשימה מחוץ למסך';
-      const st=document.createElement('style'); st.textContent='*{pointer-events:auto!important}'; document.head.append(st);
-      const bad=[]; for(let i=0;i<=6;i++) for(let j=0;j<=6;j++){const e=document.elementFromPoint(x0+(x1-x0)*i/6,y0+(y1-y0)*j/6); if(!e||!p.contains(e)) bad.push(e?(e.tagName+'.'+String(e.className||'')+' '+String(e.textContent||'').trim().slice(0,20)):'כלום')}
-      const chain=n=>{const o=[];for(let x=n;x&&x!==document.documentElement;x=x.parentElement){const c=getComputedStyle(x);if(c.zIndex!=='auto'||c.position==='fixed'||c.position==='sticky'||c.transform!=='none'||c.contain!=='none'||c.isolation==='isolate')o.push(x.tagName+'.'+String(x.className||'').trim().split(/\s+/).slice(0,2).join('.')+'['+c.position+' z'+c.zIndex+']')}return o.slice(0,5).join('<')};
-      let why=''; if(bad.length){for(let i=0;i<=6&&!why;i++)for(let j=0;j<=6&&!why;j++){const x=x0+(x1-x0)*i/6,y=y0+(y1-y0)*j/6,e=document.elementFromPoint(x,y);if(e&&!p.contains(e))why=' @'+Math.round(x)+','+Math.round(y)+' רשימה '+Math.round(r.left)+','+Math.round(r.top)+','+Math.round(r.width)+'x'+Math.round(r.height)+' מסך '+innerWidth+'x'+innerHeight+' | מעל: '+chain(e)+' | הרשימה: '+chain(p)}}
-      st.remove(); return bad.length?'מכוסה ב-'+bad.length+' נקודות: '+[...new Set(bad)].slice(0,3).join(' | ')+why:''}"""
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                async def chk(nm,sel):
-                    v=await pg.evaluate(TOP,sel); r[f'{w}: {nm}{(" – "+v) if v else ""}']=not v
-                    if v and v!='הרשימה לא נפתחה': await failshot(pg,f'T116_{w}_{len(r)}')
-                await tab(pg,'כל הפתוחות')
-                await edit(pg,'#view section.group li.item.cardrow.tile'); await pg.wait_for_timeout(600)
-                r[f'{w}: חלון העריכה נפתח']=await has(pg,'.twin .vsrow')
-                for nm,btn,pop in (('חלון העריכה, "מול מי"','.twin .vsrow .fdd-btn','.twin .vsrow .fdd-pop'),('חלון העריכה, "עבור מי"','.twin .forpick .fdd-btn','.twin .forpick .fdd-pop')):
-                    if await has(pg,btn): await pg.click(btn); await pg.wait_for_timeout(250)
-                    await chk(nm,pop)
-                    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
-                if await has(pg,'.twin .efold .foldbtn.fc'): await pg.click('.twin .efold .foldbtn.fc'); await pg.wait_for_timeout(250)
-                if await has(pg,'.twin .ctside.ed .ct-add'): await pg.click('.twin .ctside.ed .ct-add'); await pg.wait_for_timeout(200)
-                await chk('חלון העריכה, "＋ הוסף" באנשי קשר','.twin .ctside.ed .addpop')
-                if await has(pg,'.twin .ctside.ed .addpop button:has-text("שייך איש קשר קיים")'):
-                    await pg.click('.twin .ctside.ed .addpop button:has-text("שייך איש קשר קיים")'); await pg.wait_for_timeout(250)
-                await chk('חלון העריכה, רשימת אנשי הקשר לשיוך','.twin .ctside.ed .addpop')
-                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
-                await pg.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x');if(x)x.click()}"); await pg.wait_for_timeout(250)
-                await pg.evaluate("()=>{const x=document.querySelector('.xask .xa-drop');if(x)x.click()}"); await pg.wait_for_timeout(200)
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
-                if not await has(pg,'#view #ccard-c2 .ct-tadd'):
-                    await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
-                await pg.click('#view #ccard-c2 .ct-tadd'); await pg.wait_for_timeout(200)
-                await chk('כרטיס איש קשר, "＋ הוסף"','#view #ccard-c2 .addpop')
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T116 נכשל:',bad)
-            res['T116 כל רשימה נפתחת מעל מה שמתחתיה, עם רקע אטום (בלי טקסט שחודר)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T116 קרס:',str(e)[:400]); res['T116 כל רשימה נפתחת מעל מה שמתחתיה, עם רקע אטום (בלי טקסט שחודר)']=False
-    # T117 (CNT-2, היזם 16/12/2026: "זה רק כותב את מס' המשימות ללא הנושא שלהם... זה צריך להיות כמו [HDR-4]"): בכרטיס איש קשר, מתחת ל"N משימות" –
-    # שורה לכל משימה פתוחה, עם המספר והנושא שלה (כמו רשימת התוצאות של שדה היצירה / החיפוש), ומספר השורות שווה ל-N. לחיצה על שורה מציגה את המשימה.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            for w in (1400,390):
-                pg,eq=await page(b,H,w=w)
-                await tab(pg,'אנשי קשר'); await csel(pg,'c2')
-                if not await has(pg,'#view #ccard-c2 .ctasks'):
-                    await pg.click('#view #ccard-c2 .foldbtn.ft'); await pg.wait_for_timeout(250)
-                v=await pg.evaluate("""()=>{const k=document.querySelector('#view #ccard-c2 .ctasks'); const n=k?(k.textContent==='משימה אחת'?1:parseInt(k.textContent)):0;
-                  const it=[...document.querySelectorAll('#view #ccard-c2 .ctlist .ritem')].map(e=>e.textContent.trim());
-                  const T=window.__all('tasks'); const ok=it.length>0&&it.every(s=>T.some(t=>s==='#'+t.num+' '+t.text&&((t.contact_ids||[]).includes('c2')||t.vs_id==='c2')));
-                  return {n,c:it.length,ok,vis:it.length?getComputedStyle(document.querySelector('#view #ccard-c2 .ctlist')).display!=='none':false}}""")
-                r[f'{w}: שורה לכל משימה ({v["c"]} שורות, ובכרטיס כתוב {v["n"]})']=v['n']>=2 and v['c']==v['n'] and v['vis']
-                r[f'{w}: בכל שורה המספר והנושא של משימה של איש הקשר']=v['ok']
-                if not v['c']: await failshot(pg,f'T117_{w}')
-                if await has(pg,'#view #ccard-c2 .ctlist .ritem'):
-                    tid=await pg.evaluate("()=>{const e=document.querySelector('#view #ccard-c2 .ctlist .ritem');const m=e&&e.textContent.match(/^#(\\d+)/);const t=m&&window.__all('tasks').find(t=>String(t.num)===m[1]);return t?t.id:null}")
-                    await pg.click('#view #ccard-c2 .ctlist .ritem >> nth=0'); await pg.wait_for_timeout(700)
-                    r[f'{w}: לחיצה על שורה מציגה את המשימה']=bool(tid) and await pg.evaluate("(i)=>{const e=document.getElementById('task-'+i);if(!e)return false;const q=e.getBoundingClientRect();return q.height>0&&q.bottom>0&&q.top<innerHeight}",tid)
-                else: r[f'{w}: לחיצה על שורה מציגה את המשימה (אין שורות)']=False
-                r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T117 נכשל:',bad)
-            res['T117 בכרטיס איש קשר – רשימת המשימות עם המספר והנושא, כמו HDR-4 (CNT-2)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T117 קרס:',str(e)[:400]); res['T117 בכרטיס איש קשר – רשימת המשימות עם המספר והנושא, כמו HDR-4 (CNT-2)']=False
+    await session_t115.run(H,res)
+    await session_t116.run(H,res)
+    await session_t117.run(H,res)
     # T118 (HDR-4, היזם 16/12/2026: "הקלדתי ... זה כותב לי נמצא איש קשר, למרות שזה מקושר למשימה"): חיפוש לפי שם של איש קשר בשדה היצירה / החיפוש
     # מציג גם את המשימות שמקושרות אליו – ברשימת אנשי הקשר של המשימה או ב"מול מי" – ו"N משימות" פותח רשימה של אותן משימות בדיוק.
     # כמו בשאר החיפוש: גם משימה שהסתיימה מופיעה, בסוף ועם "בוצעה". הנתונים: איש קשר עם שם שלא מופיע באף משימה, ושתי משימות מקושרות אליו.
