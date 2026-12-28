@@ -158,7 +158,7 @@ def self_test():
     # one negative test per protected file: an old PR touching only that file is never marked
     prot = sorted(PROTECTED | marked_protected())
     if (REPO_ROOT / "src").is_dir():
-        expected = {"src/js/01-store.js","src/js/02-data.js","src/js/03-stages.js","src/js/11-mail.js","src/template.html","tests/protected.json"}
+        expected = {"src/js/01-store.js","src/js/02-data.js","src/js/03-stages.js","src/js/11-mail.js","src/js/11-versions.js","src/template.html","tests/protected.json"}
         assert expected <= set(prot), sorted(expected - set(prot))
     for i, f in enumerate(prot):
         assert classify({"number":900+i,"updated_at":"2026-12-10T00:00:00Z","files":[f]},now) is None, f"protected file marked: {f}"
