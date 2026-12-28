@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T129 (דוח הקבלה של 286, תקלה 2, #14 7929227019; תור הכלי ב2): כשאותו שדה השתנה גם ברקע ו"שמור" לא שומר,
     # ההודעה שמסבירה את זה נראית על המסך: בתוך החלון הנראה, ולא מתחת לקצה (קודם: כ-1,950 פיקסלים מלמעלה בטלפון, והמסך לא גלל אליה).
     try:
