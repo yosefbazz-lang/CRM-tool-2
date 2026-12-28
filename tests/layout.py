@@ -208,36 +208,46 @@ CHECK = r"""()=>{
 }"""
 
 
-async def run(path, out):
+async def run(path, out, workers=2):
+    # OPENHANDS-LAYOUT-WIDTH-PARALLEL-001: הרוחבים רצים במקביל (ברירת מחדל 2), ולא בזה אחר זה.
+    # התוצאה זהה: כל רוחב נכתב לאותה תיקייה ובאותו סדר, ו-rep נבנה לפי סדר WIDTHS כמו קודם.
     H = html(path); os.makedirs(out, exist_ok=True); rep = []
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        for w, h, label in WIDTHS:
-            os.makedirs(os.path.join(out, str(w)), exist_ok=True)
-            for sc in SCREENS:
-                name, act, title = sc[:3]; opt = sc[3] if len(sc) > 3 else {}
-                pg = await b.new_page(viewport={'width': w, 'height': h}, is_mobile=w <= 600, has_touch=w <= 1024, **opt)
-                await pg.clock.set_fixed_time('2026-12-08T10:00:00+02:00')
-                errs = []
-                pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
-                await pg.add_init_script(CHG_OFF)
-                await pg.route('**/*', lambda r: r.fulfill(body=H, content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
-                await pg.goto('https://t.test/app'); await pg.wait_for_timeout(800)
-                await pg.add_style_tag(content=HIDE)
-                issues = []
-                try:
-                    await act(pg)
-                    await pg.wait_for_timeout(300)
-                    issues = await pg.evaluate(CHECK)
-                except Exception as e:
-                    issues.append(['error', 'המסך לא נפתח', str(e)[:200]])
-                for e in errs:
-                    issues.append(['error', 'שגיאה בדף', e])
-                shot = os.path.join(str(w), name + '.png')
-                full = name in ('tasks', 'contacts', 'home', 'today', 'done', 'search', 'dark-tasks')
-                await pg.screenshot(path=os.path.join(out, shot), full_page=full)
-                rep.append({'width': w, 'device': label, 'screen': name, 'title': title, 'shot': shot, 'issues': issues})
-                await pg.close()
+        sem = asyncio.Semaphore(workers)
+
+        async def width_run(w, h, label):
+            async with sem:
+                recs = []
+                os.makedirs(os.path.join(out, str(w)), exist_ok=True)
+                for sc in SCREENS:
+                    name, act, title = sc[:3]; opt = sc[3] if len(sc) > 3 else {}
+                    pg = await b.new_page(viewport={'width': w, 'height': h}, is_mobile=w <= 600, has_touch=w <= 1024, **opt)
+                    await pg.clock.set_fixed_time('2026-12-08T10:00:00+02:00')
+                    errs = []
+                    pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+                    await pg.add_init_script(CHG_OFF)
+                    await pg.route('**/*', lambda r: r.fulfill(body=H, content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
+                    await pg.goto('https://t.test/app'); await pg.wait_for_timeout(800)
+                    await pg.add_style_tag(content=HIDE)
+                    issues = []
+                    try:
+                        await act(pg)
+                        await pg.wait_for_timeout(300)
+                        issues = await pg.evaluate(CHECK)
+                    except Exception as e:
+                        issues.append(['error', 'המסך לא נפתח', str(e)[:200]])
+                    for e in errs:
+                        issues.append(['error', 'שגיאה בדף', e])
+                    shot = os.path.join(str(w), name + '.png')
+                    full = name in ('tasks', 'contacts', 'home', 'today', 'done', 'search', 'dark-tasks')
+                    await pg.screenshot(path=os.path.join(out, shot), full_page=full)
+                    recs.append({'width': w, 'device': label, 'screen': name, 'title': title, 'shot': shot, 'issues': issues})
+                    await pg.close()
+                return recs
+
+        for recs in await asyncio.gather(*(width_run(*x) for x in WIDTHS)):
+            rep.extend(recs)
         await b.close()
     json.dump(rep, open(os.path.join(out, 'report.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     n_err = sum(1 for r in rep for i in r['issues'] if i[0] == 'error')
