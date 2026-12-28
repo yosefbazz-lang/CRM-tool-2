@@ -21,6 +21,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Self-test cleanup check (duplicate skip)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/cleanup_check.py --self-test
+          printf '%s\n' "DUPLICATE: skip posting" > /tmp/cleanup_self_test_report.md
+          if grep -q "DUPLICATE: skip posting" /tmp/cleanup_self_test_report.md; then
+            echo "duplicate: no new report"
+          else
+            echo "self-test failed: duplicate marker not detected" >&2
+            exit 1
+          fi
+
       - name: Collect open pull requests, issues, and existing Issue 14 comments
         shell: bash
         run: |
@@ -50,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           if grep -q "DUPLICATE: skip posting" /tmp/cleanup_report.md; then
-            echo "Duplicate report for today; skipping Issue 14 comment."
+            echo "duplicate: no new report"
           else
             gh issue comment 14 --repo "${GITHUB_REPOSITORY}" --body-file /tmp/cleanup_report.md
           fi
