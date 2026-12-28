@@ -22,6 +22,7 @@ import session_t42
 import session_t43
 import session_t44
 import session_t45
+import session_t46
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -43,18 +44,7 @@ async def main(path):
     await session_t43.run(H,res)
     await session_t44.run(H,res)
     await session_t45.run(H,res)
-    # T46 (IMP-270, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא; במסך רחב – כמה בשורה, כמו קודם
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="()=>{const c=[...document.querySelectorAll('#brief .bcards')];return c.length?Math.max(...c.map(x=>getComputedStyle(x).gridTemplateColumns.split(' ').length)):0}"
-        for w,want in [(600,'one'),(680,'one'),(400,'one'),(1400,'many')]:
-            pf,ef=await page(b,H,w=w); await pf.wait_for_timeout(300); n=await pf.evaluate(Q)
-            r[f'{w}']=(n==1) if want=='one' else (n>1)
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T46 נכשל:',bad)
-        res['T46 המסך הראשון במסך צר (עד 680): כרטיס אחד בשורה; במסך רחב – כמו קודם (IMP-270)']= not bad
-        await b.close()
+    await session_t46.run(H,res)
     # T47 (IMP-272, TAB-12, Issue #4; שונה ב-IMP-358): שורת הלשוניות – בכל רוחב כל הלשוניות גלויות במלואן, בלי גלילה הצידה ובלי דהייה בקצה.
     # קודם (IMP-272): במסך צר הלשוניות נגללו הצידה עם דהייה בקצה השמאלי. היזם 16/12/2026 (צילום ברוחב של מחשב צר): הלשונית הראשונה נחתכה
     # ("ה מחכה לך") ופס הגלילה נראה. עכשיו מה שלא נכנס בשורה אחת יורד לשורה נוספת. הבדיקה המלאה בששת הרוחבים – T119.
