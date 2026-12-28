@@ -127,9 +127,16 @@ for c in items:
         # Combined "בעלות ופסק ID" heading: verdict counts as evidence
         # for the named ID, without creating a no-stop (false positive
         # in schedule run 52212537458, QUEUE-CLAUDE-TRICK-REVIEW-001).
-        is_combined_verdict = "בעלות" in hs and "פסק" in hs
+        # Strict combined form only: "בעלות ופסק ID" at heading start.
+        # An ownership heading merely mentioning פסק (e.g. ממתין לפסק)
+        # is NOT evidence. Combined verdict counts only IDs named in
+        # the heading itself, not IDs mentioned in the body.
+        is_combined_verdict = bool(re.match(
+            r"בעלות\s+ופסק\s+" + ID, hs))
         is_blocked = hs.startswith("חסם") or "חסם מדויק" in hs
-        if is_ev or is_verdict or is_blocked or is_combined_verdict:
+        if is_combined_verdict:
+            ev.update(ids)
+        elif is_ev or is_verdict or is_blocked:
             ev.update(ids)
             ev.update(k for k in re.findall(ID, b) if "RULE" not in k)
         if is_verdict:
