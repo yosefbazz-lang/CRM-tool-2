@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T115 (BOX-63, דיווח היזם 16/12/2026): משימה חדשה מכרטיס איש קשר; בחלון העריכה "➕ איש קשר חדש" ו"צור ושייך", ובחירה שלו ב"מול מי".
     # השמירה של איש הקשר החדש מעדכנת את רשימת אנשי הקשר (באחסון האמיתי – מיד; כאן מדומה ב-__remote). עובר: אחרי "שמור" איש הקשר החדש
     # נשאר במשימה (contact_ids) יחד עם מי שממנו נוצרה, הנושא ששונה לפני כן לא אבד, ובכרטיס של איש הקשר החדש ובשורה שלו ברשימה – "משימה אחת".
