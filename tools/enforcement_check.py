@@ -199,7 +199,14 @@ except Exception as e:  # recording must not mask the verdict
 # counts double. Exceeding the cap flags FOCUS-CAP: no new status slice,
 # next slice must be a closing slice.
 def _is_exempt(b):
-    return any(k in b for k in ("שער", "חסם", "הסלמה", "NO-STOP-VIOLATION"))
+    # Only a heading that IS a gate/blocked/escalation write is exempt;
+    # merely mentioning שער/חסם in body text does not exempt (Claude
+    # finding 8145388601).
+    for h in HEAD_RE.findall(b):
+        hs = h.strip()
+        if hs.startswith(("שער", "חסם", "הסלמה", "NO-STOP-VIOLATION")):
+            return True
+    return False
 def _status_ids(b):
     return [k for k in re.findall(ID, b) if "RULE" not in k]
 hour_ago = now - datetime.timedelta(hours=1)
