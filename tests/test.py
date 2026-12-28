@@ -65,6 +65,9 @@ import session_t108
 import session_t109
 import session_t110
 import session_t111
+import session_t112
+import session_t113
+import session_t114
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -675,149 +678,9 @@ async def main(path):
         await b.close()
     await session_t110.run(H,res)
     await session_t111.run(H,res)
-    # T112 (IMP-346, שלב 5): שחזור מגיבוי – רשומות לא תקינות לא נכנסות ומוצגות; קובץ חלקי – אזהרה; מה שהורדת ממנו את הסימון לא נוסף;
-    # משימה קיימת שסימנת חוזרת למצב שבגיבוי, נשמרת לפניה גרסה קודמת, ושדה שנראה כמו סיסמה נשאר כמו עכשיו; כשל בשמירת המספר הגבוה לא נספר כרשומה
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        BK="""()=>{const T=['t0','t1','t2','t3','t4','t5','t6','t7','t8','t9','t10','t11','tin'].map(i=>window.__get('tasks',i)), C=['c1','c2','c3'].map(i=>window.__get('contacts',i));
-          T[1].text='טקסט ישן מהגיבוי'; T[2].text='נושא ישן 2'; T[2].details='קוד כניסה Qz7test9Xk';
-          T.push({id:'tz',num:30,text:'משימה שנמחקה',status:'open',contact_ids:['cz']},{id:'bad one',text:'x'},{id:'tb2',num:-3,text:'y'},{id:'tb3',text:'z',stages:'abc'},5,{id:'tz',num:31,text:'כפול'},{id:'tw',num:30,text:'מספר כפול בקובץ'});
-          C.push({id:'cz',name:'איש קשר שנמחק'});
-          return JSON.stringify({kind:'CRM backup',schema_version:1,made:new Date().toISOString(),counts:{tasks:99,contacts:4},meta:{last_num:40},tasks:T,contacts:C})}"""
-        PICK="(k)=>{const l=[...document.querySelectorAll('#restbody .rpick')].find(x=>x.textContent.includes(k)); const i=l&&l.querySelector('input'); if(!i) return false; i.click(); return i.checked}"
-        for w in (1400,390):
-            pg,eq=await page(b,H,w=w)
-            bk=(await pg.evaluate(BK)).encode()
-            await pg.evaluate("()=>{window.__w=[]}")
-            await pg.set_input_files('#restore-in',files=[{'name':'b.json','mimeType':'application/json','buffer':bk}]); await pg.wait_for_timeout(300)
-            txt=await pg.inner_text('#restbody')
-            r[f'{w}: אזהרה על קובץ חלקי']='ייתכן שהקובץ לא נשמר עד הסוף' in txt
-            r[f'{w}: 5 רשומות לא תקינות מוצגות']='5 רשומות בקובץ לא תקינות ולא יתווספו' in txt and 'מזהה לא תקין' in txt and 'מופיע פעמיים בקובץ' in txt
-            r[f'{w}: מספר שכפול בקובץ לא נוסף']='מספר כפול בקובץ' in await pg.text_content('#restbody') and '1 משימות לא יתווספו' in txt  # הרשימה סגורה – inner_text לא כולל אותה
-            r[f'{w}: ליד משימה ששונתה כתוב מה שונה']='שונה: נושא' in txt
-            r[f'{w}: כפתור מתחיל עם 2']=(await pg.inner_text('#rest-go')).strip()=='➕ הוסף את החסרים (2)'
-            r[f'{w}: לכל סימון יש מזהה']=await pg.evaluate("()=>[...document.querySelectorAll('#restbody input')].every(x=>/^HDR-7[12]$/.test(x.dataset.cid||''))")
-            r[f'{w}: הסרת סימון מאיש הקשר']=await pg.evaluate(PICK,'איש קשר שנמחק') is False
-            r[f'{w}: סימון משימה 2 ו-3 להחזרה']=await pg.evaluate(PICK,'#2 ') and await pg.evaluate(PICK,'#3 ')
-            r[f'{w}: הכפתור סופר את מה שסומן']=(await pg.inner_text('#rest-go')).strip()=='♻️ שחזר את מה שסימנת (3)'
-            ov=await pg.evaluate("()=>{const B=document.querySelector('#restwin .logbox').getBoundingClientRect();return B.right<=innerWidth+1&&B.left>=-1&&[...document.querySelectorAll('#restwin .logbox *')].every(e=>{const q=e.getBoundingClientRect();return !q.width||(q.left>=B.left-1&&q.right<=B.right+1)})}")
-            r[f'{w}: בלי חריגה']=ov
-            r[f'{w}: לפני האישור לא נכתב כלום']=await pg.evaluate("()=>!(window.__w||[]).length")
-            await pg.click('#rest-go'); await pg.wait_for_timeout(600)
-            W=await pg.evaluate("()=>(window.__w||[]).map(x=>[x[0],x[1],x[2],x[1]==='versions'?null:x[3]])")
-            sets=sorted((x[1],x[2]) for x in W if x[0]=='set' and x[1]!='versions')
-            r[f'{w}: נוספה רק המשימה (ואיש הקשר לא)']=sets==[('meta','numbers'),('tasks','tz')]
-            ups={x[2]:x[3] for x in W if x[0]=='update' and x[1]=='tasks'}
-            r[f'{w}: משימה 2 חזרה לנושא שבגיבוי']=ups.get('t1')=={'text':'טקסט ישן מהגיבוי'}
-            r[f'{w}: במשימה 3 שדה שנראה כמו סיסמה לא נכתב']=ups.get('t2')=={'text':'נושא ישן 2'}
-            r[f'{w}: נשמרה גרסה קודמת לפני ההחזרה']=sorted(x[2] for x in W if x[0]=='set' and x[1]=='versions')==['t1','t2']
-            r[f'{w}: שום רשומה לא תקינה לא נכתבה']=not any(x[2] in ('bad one','tb2','tb3','tw') for x in W)
-            tt=await pg.inner_text('#toast')
-            r[f'{w}: ההודעה סופרת נכון']='נוספו 1.' in tt and '2 משימות הוחזרו' in tt and 'סיסמה נשארו כמו עכשיו' in tt
-            r[f'{w}: בלי שגיאות']=not eq; await pg.close()
-        # כשל בשמירת המספר הגבוה: נוספו 2 (המשימה ואיש הקשר), והכשל מוצג לחוד ולא נספר כרשומה
-        pg,eq=await page(b,H,w=1400)
-        bk=(await pg.evaluate(BK)).encode()
-        await pg.evaluate("()=>{window.__w=[]; window.__failSet=(n)=>n==='meta'}")
-        await pg.set_input_files('#restore-in',files=[{'name':'b.json','mimeType':'application/json','buffer':bk}]); await pg.wait_for_timeout(300)
-        await pg.click('#rest-go'); await pg.wait_for_timeout(500)
-        tt=await pg.inner_text('#toast')
-        r['כשל במספר הגבוה: נוספו 2, והכשל לחוד']='נוספו 2.' in tt and 'המספר הגבוה של המשימות לא נשמר' in tt and 'חלק לא נשמרו' not in tt
-        r['כשל במספר הגבוה: בלי שגיאות']=not eq; await pg.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T112 נכשל:',bad)
-        res['T112 שחזור מגיבוי: בדיקת הקובץ, ספירה נכונה, החזרת משימה למצב שבגיבוי (IMP-346)']= not bad
-        await b.close()
-    # T113 (פער 3 בסקירה, מוגן ב. – בדיקה בלבד, בלי שינוי ברכיב): שתי לשוניות יוצרות משימות באותו זמן על אותו מונה במאגר.
-    # עובר: כל המספרים ניתנו, אין כפולים, והמונה במאגר שווה לגבוה ביותר. כשל בשמירת המונה – לא ניתן מספר (לא יוצרים משימה בלי מספר).
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}; import time as _t
-            DB={'numbers':{'last_num':20}}; LOCK={}
-            async def sdb(op,id,d):
-                now=_t.time()*1000
-                if op=='get': v=DB.get(id); return json.loads(json.dumps(v)) if v is not None else None
-                if op=='set': DB[id]=json.loads(json.dumps(d)); return None
-                if op=='update': DB.setdefault(id,{}).update(d); return None
-                if op=='delete': DB.pop(id,None); return None
-                if op=='acquire':
-                    h=LOCK.get(id)
-                    if h and h[1]>now and h[0]!=d.get('holder'): return {'acquired':False}
-                    LOCK[id]=(d.get('holder'),now+(d.get('ttlMs') or 1000)); return {'acquired':True}
-            pgs=[]
-            for w in (1400,390):
-                pg=await b.new_page(viewport={'width':w,'height':950}); errs=[]; pg.on('pageerror',lambda e,errs=errs:errs.append(str(e)))
-                await pg.expose_function('__sdb',sdb)
-                await pg.route('**/*', lambda rq: rq.fulfill(body=H,content_type='text/html') if rq.request.url.startswith('https://t.test/app') else rq.abort())
-                await pg.goto('https://t.test/app'); await pg.wait_for_timeout(500); pgs.append((pg,errs))
-            # יצירה דרך השורה הראשית (כמו המשתמש): כל לשונית יוצרת 4 משימות בזמן שהשנייה יוצרת. המספרים נקראים ממה שנשמר
-            RUN="""async(tag)=>{const sl=ms=>new Promise(r=>setTimeout(r,ms)); const o=[];
-              for(let i=0;i<4;i++){const v='משימת מונה '+tag+i; const c=document.getElementById('capture'); c.value=v; c.dispatchEvent(new Event('input',{bubbles:true}));
-                document.getElementById('capture-form').requestSubmit();
-                let x=null; for(let k=0;k<40&&!x;k++){await sl(100); x=window.__all('tasks').find(t=>t.text===v)} o.push(x?x.num:null)}
-              return o}"""
-            got=await asyncio.gather(*[pg.evaluate(RUN,'ל'+str(i)) for i,(pg,_) in enumerate(pgs)])
-            nums=[n for g in got for n in g]
-            r['כל 8 המספרים ניתנו']=len(nums)==8 and all(isinstance(n,int) for n in nums)
-            r['אין מספר כפול בין שתי הלשוניות']=len(set(nums))==len(nums)
-            r['המונה במאגר שווה לגבוה ביותר']=DB['numbers']['last_num']==max([n for n in nums if isinstance(n,int)] or [0])
-            pg,_=pgs[0]
-            await pg.evaluate("()=>{window.__failSet=(n,id)=>n==='meta'}")
-            r['כשל בשמירת המונה – לא נוצרת משימה']=await pg.evaluate("""async()=>{const n0=window.__all('tasks').length; const c=document.getElementById('capture'); c.value='משימה בכשל מונה'; c.dispatchEvent(new Event('input',{bubbles:true}));
-              document.getElementById('capture-form').requestSubmit(); await new Promise(r=>setTimeout(r,1500)); return window.__all('tasks').length===n0&&!window.__all('tasks').some(t=>t.text==='משימה בכשל מונה')}""")
-            r['אין שגיאות בדף']=not any(e for _,e in pgs)
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T113 נכשל:',bad,nums)
-            res['T113 שתי לשוניות על אותו מונה: אין מספר כפול, כשל בשמירה – לא נוצרת משימה (פער 3)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T113 קרס:',str(e)[:300]); res['T113 שתי לשוניות על אותו מונה: אין מספר כפול, כשל בשמירה – לא נוצרת משימה (פער 3)']=False
-    # T114 (פער 1 בסקירה): תרגיל שחזור מלא – גיבוי מכלי עם נתונים בכמות אמיתית, שחזור לכלי ריק, והשוואה של כל ערך בכל רשומה.
-    # עובר: כל המשימות ואנשי הקשר נכנסו, אין אף שדה שונה או חסר (חוץ מרשימה כתובה של שדות שלא נשמרים בגיבוי), והמונה לא ירד.
-    try:
-        async with async_playwright() as p:
-            b=await p.chromium.launch(); r={}
-            HH=H.replace('<script>'+STUB,'<script>window.__heavy=1</script><script>'+STUB,1)
-            pa,ea=await page(b,HH,w=1400); await pa.evaluate("()=>{window.__dlOn=true}")
-            await pa.evaluate("()=>{const m=document.getElementById('more-btn');m&&m.click()}"); await pa.wait_for_timeout(200)
-            await pa.evaluate("()=>document.getElementById('backup-btn').click()"); await pa.wait_for_timeout(600)
-            raw=await pa.evaluate("()=>{const d=(window.__dl||[]).at(-1);return d?d.data:null}")
-            j=json.loads(raw) if raw else None
-            r['הגיבוי נוצר']=bool(j) and len(j.get('tasks',[]))>30 and len(j.get('contacts',[]))>20
-            HE=H.replace('<script>'+STUB,'<script>window.__emptyDB=1</script><script>'+STUB,1)
-            pb,eb=await page(b,HE,w=1400)
-            r['הכלי הריק ריק']=await pb.evaluate("()=>document.querySelectorAll('#view li.item').length")==0
-            if j:
-                await pb.set_input_files('#restore-in',files=[{'name':'b.json','mimeType':'application/json','buffer':raw.encode()}]); await pb.wait_for_timeout(400)
-                await pb.click('#rest-go'); await pb.wait_for_timeout(1500)
-                SKIP={'files'}  # תוכן קבצים מצורפים לא נשמר בקובץ הגיבוי (נשמר בנפרד בדרייב, IMP-327); מטא-דאטה של הקבצים כן נבדקת למטה
-                diffs=[]
-                for coll in ('tasks','contacts'):
-                    for rec in j[coll]:
-                        got=await pb.evaluate("([c,i])=>window.__get(c,i)",[coll,rec['id']])
-                        if got is None: diffs.append(coll+':'+rec['id']+' חסר'); continue
-                        for k in set(rec)|set(got):
-                            if k in SKIP: continue
-                            if json.dumps(rec.get(k),sort_keys=True,ensure_ascii=False)!=json.dumps(got.get(k),sort_keys=True,ensure_ascii=False): diffs.append(coll+':'+rec['id']+'.'+k)
-                        if 'files' in rec:
-                            meta=lambda L:[{x:f.get(x) for x in ('name','size','type')} for f in (L or [])]
-                            if meta(rec['files'])!=meta(got.get('files')): diffs.append(coll+':'+rec['id']+'.files(שם/גודל)')
-                r['אין הבדל באף ערך ('+str(len(diffs))+')']=not diffs
-                if diffs: print('T114 הבדלים:',diffs[:15])
-                nn=await pb.evaluate("async()=>{const r=await claude.use('db'); const d=await r.collection('meta').doc('numbers').get(); return d.exists?d.data().last_num:null}")
-                r['המונה לא ירד']=isinstance(nn,int) and nn>=int((j.get('meta') or {}).get('last_num') or 0)
-            r['אין שגיאות בדף']=not ea and not eb
-            bad=[k for k,v in r.items() if not v]
-            if bad: print('T114 נכשל:',bad)
-            res['T114 תרגיל שחזור: גיבוי מלא לכלי ריק, כל ערך זהה (פער 1)']= not bad
-            await b.close()
-    except Exception as e:
-        print('T114 קרס:',str(e)[:300]); res['T114 תרגיל שחזור: גיבוי מלא לכלי ריק, כל ערך זהה (פער 1)']=False
-    # צילום מסך כשבדיקה נכשלת: נשמר בתיקיית tests ועולה עם תוצאות הריצה (demo-and-screenshots), כדי לראות את הכשל ולא רק לקרוא עליו
-    async def failshot(pg,name):
-        try: await pg.screenshot(path=f'fail_{name}.png')
-        except Exception: pass
-    async def has(pg,sel): return await pg.locator(sel).count()>0
+    await session_t112.run(H,res)
+    await session_t113.run(H,res)
+    await session_t114.run(H,res)
     # T115 (BOX-63, דיווח היזם 16/12/2026): משימה חדשה מכרטיס איש קשר; בחלון העריכה "➕ איש קשר חדש" ו"צור ושייך", ובחירה שלו ב"מול מי".
     # השמירה של איש הקשר החדש מעדכנת את רשימת אנשי הקשר (באחסון האמיתי – מיד; כאן מדומה ב-__remote). עובר: אחרי "שמור" איש הקשר החדש
     # נשאר במשימה (contact_ids) יחד עם מי שממנו נוצרה, הנושא ששונה לפני כן לא אבד, ובכרטיס של איש הקשר החדש ובשורה שלו ברשימה – "משימה אחת".
