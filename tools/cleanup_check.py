@@ -39,6 +39,28 @@ def delete(items, approved=False):
         raise SystemExit("delete blocked: no approval")
     raise SystemExit("delete not implemented: marking only")
 
+def normalize(payload):
+    """Accept {pull_requests:[],issues:[],branches:[]} or list."""
+    if isinstance(payload, list):
+        return payload
+    items=[]
+    for kind in ("pull_requests","issues","branches"):
+        for it in payload.get(kind,[]):
+            x=dict(it); x.setdefault("kind",kind[:-1]); x.setdefault("updated_at", x.get("pushed_at") or x.get("created_at")); items.append(x)
+    return items
+
+def markdown_report(items, now, repo="CRM-tool-2", existing_comments=()):
+    r=report(items,now,repo,existing_keys=[c for c in existing_comments if isinstance(c,str)])
+    # existing_comments may contain bodies containing dedupe key
+    if any(r["dedupe_key"] in str(c) for c in existing_comments):
+        return f"<!-- {r['dedupe_key']} -->\nduplicate: no new report\n"
+    lines=[f"<!-- {r['dedupe_key']} -->",f"## Cleanup marking {repo} {now.date()}",f"dedupe: {r['dedupe_key']}"]
+    for m in r["marked"]:
+        lines.append(f"- {m['level']}: {m.get('kind','item')} {m.get('number',m.get('id',m.get('name','')))} {m.get('title','')} updated {m.get('updated_at')}")
+    if not r["marked"]:
+        lines.append("- none")
+    return "\n".join(lines)+"\n"
+
 def self_test():
     now = datetime(2026, 12, 28, tzinfo=timezone.utc)
     items = [
@@ -56,14 +78,23 @@ def self_test():
         raise AssertionError("delete should block")
     except SystemExit as e:
         assert "blocked" in str(e)
+    payload={"pull_requests":[{"number":1,"title":"old","updated_at":"2026-12-24T00:00:00Z"}],"issues":[{"number":2,"title":"older","updated_at":"2026-12-17T00:00:00Z"}],"branches":[{"name":"fresh","updated_at":"2026-12-27T00:00:00Z"}]}
+    md=markdown_report(normalize(payload),now)
+    assert "yellow: pull_request 1" in md and "red: issue 2" in md and "fresh" not in md
+    assert "duplicate" in markdown_report(normalize(payload),now,existing_comments=[md])
     print("cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, protected excluded")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--dry-run", action="store_true", default=True)
+    ap.add_argument("--input", help="JSON file with pull_requests/issues/branches")
+    ap.add_argument("--existing-comments", help="JSON list of existing comment bodies")
     args = ap.parse_args()
     if args.self_test:
         self_test()
     else:
-        print(json.dumps({"dry_run": True, "marked": []}))
+        import pathlib
+        payload=json.loads(pathlib.Path(args.input).read_text()) if args.input else []
+        existing=json.loads(pathlib.Path(args.existing_comments).read_text()) if args.existing_comments else []
+        print(markdown_report(normalize(payload), datetime.now(timezone.utc), existing_comments=existing), end="")
