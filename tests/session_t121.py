@@ -3,6 +3,8 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
+    async def failshot(*a,**k): pass
     W6=(390,600,768,1024,1280,1800)
     # T121: בלי רוחב מוגזם. שורה ברשימת אנשי הקשר – עד 520 נקודות (קודם: לכל הרוחב, השם בצד אחד והמונה בצד השני);
     # כרטיס איש קשר שנפתח כחלון (עד 899) – עד 760; וכל כפתור עם מסגרת או רקע – לא רחב מ-420 כשהוא יותר מפי 3 מהטקסט שבו
