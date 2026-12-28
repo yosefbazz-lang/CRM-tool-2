@@ -185,6 +185,36 @@ except Exception as e:  # recording must not mask the verdict
     print(json.dumps({"record_error": str(e)}, ensure_ascii=False),
           file=sys.stderr)
 
+
+# --- Focus rule (SIDE-FOCUS-ENFORCE-001) ---
+# Max 3 counted board writes/hour/owner. Gate/blocked/escalation writes
+# are exempt. A repeated status write for the same ID within the hour
+# counts double. Exceeding the cap flags FOCUS-CAP: no new status slice,
+# next slice must be a closing slice.
+def _is_exempt(b):
+    return any(k in b for k in ("שער", "חסם", "הסלמה", "NO-STOP-VIOLATION"))
+def _status_ids(b):
+    return [k for k in re.findall(ID, b) if "RULE" not in k]
+hour_ago = now - datetime.timedelta(hours=1)
+counts, seen_status = {}, {}
+for c in items:
+    if t(c) < hour_ago:
+        continue
+    o = author(c)
+    if o == "unknown" or _is_exempt(c["body"]):
+        continue
+    w = 1
+    for k in _status_ids(c["body"]):
+        if (o, k) in seen_status:
+            w = 2
+        seen_status[(o, k)] = True
+    counts[o] = counts.get(o, 0) + w
+for o, n in sorted(counts.items()):
+    if n > 3:
+        v.append(f"FOCUS-CAP owner={o} counted={n} cap=3")
+        keys.append(f"FOCUS-CAP:{o}:{now.strftime('%Y-%m-%dT%H')}")
+        owners.add(o)
+
 advisory = os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
 print(json.dumps({"violations": v, "scanned": len(items),
                   "advisory": advisory}, ensure_ascii=False))
