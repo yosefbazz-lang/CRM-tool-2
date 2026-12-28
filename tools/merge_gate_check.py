@@ -2,7 +2,10 @@
 """SIDE-MERGE-GATE-001: block merge without reviewer verdict on exact head.
 
 Usage: merge_gate_check.py pr.json board.json
-pr.json: {number, head_sha, draft, reviews, ci_green, builder}
+pr.json: {number, head_sha, draft, ci_green, builder,
+          delta_verdict_id, gamma_release_id}
+board.json comments must carry id; free-text author alone is spoofable,
+so verdict/release comment IDs must match the allowlisted IDs in pr.json.
 board.json: [{body, created_at}] team board comments.
 Standing rule approved by YEHUDA 2026-12-28 14:32 IST: merge without a
 separate YEHUDA review each time. Pass only if: not draft, CI green, a
@@ -28,10 +31,10 @@ for c in board:
     negative = any(k in b for k in ("לא עבר", "אין פסק", "לא מוכן", "נכשל"))
     named = head and (head in b or head[:8] in b) and \
         (f"PR{pr.get('number')}" in b or f"#{pr.get('number')}" in b)
-    if author == "Delta" and pr.get("builder") != "Delta" and is_verdict_head and not negative and "עבר" in b and named:
+    if author == "Delta" and pr.get("builder") != "Delta" and is_verdict_head and not negative and "עבר" in b and named and pr.get("delta_verdict_id") and c.get("id") == pr.get("delta_verdict_id"):
         verdict = True
     is_release_head = any(h.strip().startswith("שחרור") for h in heads)
-    if author == "Gamma" and is_release_head and not negative and named:
+    if author == "Gamma" and is_release_head and not negative and named and pr.get("gamma_release_id") and c.get("id") == pr.get("gamma_release_id"):
         release = True
 if not verdict: reasons.append("no-delta-verdict-on-exact-head")
 if not release: reasons.append("no-gamma-release-on-exact-head")
