@@ -3,6 +3,11 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def pbk(b,w,init):
+        pg=await b.new_page(viewport={'width':w,'height':950}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.add_init_script(init)
+        await pg.route('**/*', lambda r: r.fulfill(body=H,content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
+        await pg.goto('https://t.test/app'); await pg.wait_for_timeout(600); return pg,errs
     # T109 (IMP-343): אנשי קשר ברשימה ארוכה – הפרטים נפתחים ליד השורה שנלחצה, לא בראש העמודה; הראשון – למעלה; בטלפון – המגירה על כל המסך
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
