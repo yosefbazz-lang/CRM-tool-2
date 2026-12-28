@@ -1,6 +1,6 @@
-import asyncio
+import asyncio,os,sys,json,tempfile
 from playwright.async_api import async_playwright
-from helpers import page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
+from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
     # T71 (IMP-298): שחזור מגיבוי – רק מוסיף. משימה ואיש קשר שחסרים נוספים עם המזהה שלהם, משימה ששונתה לא נדרסת, מספר תפוס לא נוסף, המספר הגבוה רק עולה; קובץ לא נכון – הודעה; 1800 ו-390 בלי חריגה
