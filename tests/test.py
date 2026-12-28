@@ -1,3 +1,4 @@
+import re
 import os,tempfile
 import asyncio,sys,json
 from playwright.async_api import async_playwright
