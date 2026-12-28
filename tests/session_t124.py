@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T124 (HDR-4, דוח הבודק הנוסף על 285, 17/12/2026): גם החיפוש הראשי – המסך שנפתח בלחיצה על איש קשר בתוצאות של שדה היצירה –
     # מציג את המשימות שמקושרות לאיש הקשר לפי השם שלו (ברשימת אנשי הקשר של המשימה או ב"מול מי"). קודם הוצג שם רק איש הקשר ("תוצאות חיפוש: 1").
     # וכמו בשדה היצירה: התאמה לטלפון של איש קשר לא מביאה את המשימות שלו.
