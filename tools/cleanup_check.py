@@ -46,7 +46,7 @@ def normalize(payload):
     items=[]
     for kind in ("pull_requests","issues","branches"):
         for it in payload.get(kind,[]):
-            x=dict(it); x.setdefault("kind",kind[:-1]); x.setdefault("updated_at", x.get("pushed_at") or x.get("created_at")); items.append(x)
+            x=dict(it); x.setdefault("kind",{"pull_requests":"pull_request","issues":"issue","branches":"branch"}[kind]); x.setdefault("updated_at", x.get("pushed_at") or x.get("created_at") or ((x.get("commit") or {}).get("committer") or {}).get("date") or ((x.get("commit") or {}).get("author") or {}).get("date")); items.append(x)
     return items
 
 def markdown_report(items, now, repo="CRM-tool-2", existing_comments=()):
@@ -78,9 +78,9 @@ def self_test():
         raise AssertionError("delete should block")
     except SystemExit as e:
         assert "blocked" in str(e)
-    payload={"pull_requests":[{"number":1,"title":"old","updated_at":"2026-12-24T00:00:00Z"}],"issues":[{"number":2,"title":"older","updated_at":"2026-12-17T00:00:00Z"}],"branches":[{"name":"fresh","updated_at":"2026-12-27T00:00:00Z"}]}
+    payload={"pull_requests":[{"number":1,"title":"old","updated_at":"2026-12-24T00:00:00Z"}],"issues":[{"number":2,"title":"older","updated_at":"2026-12-17T00:00:00Z"}],"branches":[{"name":"fresh","commit":{"committer":{"date":"2026-12-27T00:00:00Z"}}},{"name":"oldbranch","commit":{"committer":{"date":"2026-12-17T00:00:00Z"}}}]}
     md=markdown_report(normalize(payload),now)
-    assert "yellow: pull_request 1" in md and "red: issue 2" in md and "fresh" not in md
+    assert "yellow: pull_request 1" in md and "red: issue 2" in md and "fresh" not in md and "red: branch oldbranch" in md
     assert "duplicate" in markdown_report(normalize(payload),now,existing_comments=[md])
     print("cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, protected excluded")
 
