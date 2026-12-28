@@ -62,6 +62,9 @@ import session_t104
 import session_t105
 import session_t106
 import session_t108
+import session_t109
+import session_t110
+import session_t111
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -123,34 +126,7 @@ async def main(path):
     await session_t105.run(H,res)
     await session_t106.run(H,res)
     await session_t108.run(H,res)
-    # T109 (IMP-343): אנשי קשר ברשימה ארוכה – הפרטים נפתחים ליד השורה שנלחצה, לא בראש העמודה; הראשון – למעלה; בטלפון – המגירה על כל המסך
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        G="""()=>{const R=e=>{const x=e.getBoundingClientRect();return [x.top,x.bottom]};const p=document.querySelector('#view .cpane'),c=document.querySelector('#view .crow[aria-current=true]'),l=document.querySelector('#view .clistc');
-          return p&&c&&l?{p:R(p),c:R(c),l:R(l),pos:getComputedStyle(p).position,id:c.id,card:(p.querySelector('.ccard')||{}).id}:null}"""
-        pg,eq=await pbk(b,1800,"window.__nC=30"); await tab(pg,'אנשי קשר')
-        last=await pg.evaluate("()=>{const a=[...document.querySelectorAll('#view .crow')];return a.length>20?a[a.length-1].id:null}")
-        r['1800: רשימה ארוכה']=bool(last)
-        if last:
-            await pg.click('#'+last); await pg.wait_for_timeout(300); v=await pg.evaluate(G)
-            ok=bool(v) and v['id']==last and v['card']=='ccard-'+last[5:] and v['p'][0]<=v['c'][0]+2 and v['p'][1]>=v['c'][1]-2
-            if not ok: print('T109',v)
-            r['1800: הפרטים ליד השורה האחרונה שנלחצה']=ok
-            r['1800: הפרטים לא יורדים מתחת לרשימה']=bool(v) and v['p'][1]<=v['l'][1]+2
-            first=await pg.evaluate("()=>document.querySelector('#view .crow').id")
-            await pg.click('#'+first); await pg.wait_for_timeout(300); v=await pg.evaluate(G)
-            r['1800: לראשון – הפרטים בראש העמודה']=bool(v) and v['id']==first and abs(v['p'][0]-v['l'][0])<4
-        r['1800: בלי שגיאות']=not eq; await pg.close()
-        pg,eq=await pbk(b,390,"window.__nC=30"); await tab(pg,'אנשי קשר')
-        last=await pg.evaluate("()=>{const a=[...document.querySelectorAll('#view .crow')];return a.length?a[a.length-1].id:null}")
-        if last: await pg.click('#'+last); await pg.wait_for_timeout(300)
-        v=await pg.evaluate(G)
-        r['390: מגירה על כל המסך מלמעלה']=bool(v) and v['pos']=='fixed' and abs(v['p'][0])<2
-        r['390: בלי שגיאות']=not eq; await pg.close()
-        bad=[k for k,x in r.items() if not x]
-        if bad: print('T109 נכשל:',bad)
-        res['T109 אנשי קשר ברשימה ארוכה: הפרטים נפתחים ליד השורה שנלחצה (IMP-343)']= not bad
-        await b.close()
+    await session_t109.run(H,res)
     # T73 (IMP-300): טלפון = קידומת + מספר – מספר קיים מתפרק (050, 02), מספר מלא בלי קידומת מתפרק ביציאה מהשדה, נשמר כמחרוזת אחת ("054-1234567"), גם בטלפון נוסף ("*2323"); 1800 ו-390
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
@@ -697,101 +673,8 @@ async def main(path):
         if bad: print('T41 נכשל:',bad)
         res['T41 חלון המשימה: כל ידיות שינוי הגודל נתפסות, והקצה התחתון משנה את הגובה']= not bad
         await b.close()
-    # T110 (IMP-344, גרסאות קודמות של משימה): לפני שמירה נשמרת גרסה (אוסף versions, בלי קבצים), שמירה שנייה בתוך 5 דקות לא מוסיפה גרסה,
-    # החלון מראה את ההבדל, "החזר לגרסה הזו" מחזיר את השדה ושומר את המצב שלפני ההחזרה כגרסה חדשה, ו"בטל" זמין.
-    # שדה שנראה כמו סיסמה לא נשמר בגרסה (רק שמו, ב-hid), ובהחזרה נשאר כמו עכשיו. 1400 ו-390
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in (1400,390):
-            pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-            async def edit_details(txt):
-                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
-                await pg.evaluate("(v)=>{const e=document.querySelector('#edit-details');e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}",txt)
-                await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(500)
-            VW="()=>(window.__w||[]).filter(x=>x[1]==='versions'&&x[2]==='t1').map(x=>x[3].list)"
-            await edit_details('פרט בדיקה 1'); v1=await pg.evaluate(VW)
-            r[f'{w}: גרסה נשמרה לפני השינוי, בלי פרט חדש ובלי קבצים']= len(v1)==1 and len(v1[0])==1 and v1[0][0]['data'].get('text')=='להזמין תיקון מזגן' and 'details' not in v1[0][0]['data'] and 'files' not in v1[0][0]['data']
-            await edit_details('פרט בדיקה 2'); v2=await pg.evaluate(VW)
-            r[f'{w}: שמירה שנייה בתוך 5 דקות – בלי גרסה נוספת']= len(v2)==1
-            await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
-            r[f'{w}: כפתור "גרסאות קודמות" גלוי בחלון העריכה']= await pg.locator('.twin .ebar .verbtn').is_visible()
-            r[f'{w}: שורת השמירה לא חורגת מהחלון']= await pg.evaluate("()=>{const b=document.querySelector('.twin .ebar');const q=b.getBoundingClientRect();return [...b.children].every(c=>{const x=c.getBoundingClientRect();return x.left>=q.left-1&&x.right<=q.right+1})}")
-            await pg.locator('.twin .ebar .verbtn').click(); await pg.wait_for_timeout(400)
-            r[f'{w}: החלון נפתח עם גרסה אחת']= await pg.locator('#verwin .verrow').count()==1
-            await pg.locator('#verwin .verrow').first.click(); await pg.wait_for_timeout(200)
-            txt=await pg.locator('#verwin .verbody').inner_text()
-            r[f'{w}: ההשוואה מראה את "פרטים קבועים"']= 'פרטים קבועים' in txt and 'פרט בדיקה 2' in txt
-            await pg.locator('#verwin .vergo').click(); await pg.wait_for_timeout(600)
-            last=await pg.evaluate("()=>(window.__w||[]).filter(x=>x[1]==='tasks'&&x[2]==='t1').pop()[3]")
-            r[f'{w}: ההחזרה מחקה את הפרט החדש']= 'details' in last and last['details'] is None
-            v3=await pg.evaluate(VW)
-            r[f'{w}: המצב שלפני ההחזרה נשמר כגרסה']= len(v3)==2 and v3[-1][0]['data'].get('details')=='פרט בדיקה 2'
-            r[f'{w}: "בטל" זמין אחרי ההחזרה']= await pg.locator('#toast-undo').is_visible()
-            r[f'{w}: אין חלון גרסאות פתוח']= await pg.locator('#verwin').count()==0
-            # סיסמה (היזם: "להוסיף" 14/12): שדה שנראה כמו סיסמה לא נשמר בגרסה, ובהחזרה נשאר כמו עכשיו
-            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-            await edit_details('הסיסמה: Abc12345x')
-            async def open_top():
-                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
-                await pg.locator('.twin .ebar .verbtn').click(); await pg.wait_for_timeout(400)
-                await pg.locator('#verwin .verrow').first.click(); await pg.wait_for_timeout(200)
-            await open_top(); await pg.locator('#verwin .vergo').click(); await pg.wait_for_timeout(600)
-            v4=await pg.evaluate(VW); top=v4[-1][0]['data']
-            r[f'{w}: סיסמה לא נשמרה בגרסה']= top.get('hid')==['details'] and 'details' not in top and 'Abc12345x' not in json.dumps(v4,ensure_ascii=False)
-            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-            await open_top(); txt=await pg.locator('#verwin .verbody').inner_text()
-            r[f'{w}: בגרסה כתוב שהשדה לא נשמר, ואין מה להחזיר']= 'נראה כמו סיסמה' in txt and await pg.locator('#verwin .vergo').count()==0
-            await pg.locator('#verwin .verx').click(); await pg.wait_for_timeout(200)
-            r[f'{w}: בלי שגיאות']= not eq; await pg.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T110 נכשל:',bad)
-        res['T110 גרסאות קודמות של משימה: נשמרת לפני שינוי, נראית בחלון, וחוזרת (IMP-344)']= not bad
-    # T111 (IMP-345, שלב 4): חלון העריכה שומר רק את השדות ששינית; עדכון ממקור אחר (מדומה ב-__remote) בשדה אחר נשאר, ובאותו שדה – לא נשמר כלום והודעה.
-    # "בטל" מחזיר רק את מה שהפעולה האחרונה שינתה, ושדה שהשתנה מאז ממקור אחר נשאר. 1400 ו-390
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        UPD="()=>(window.__w||[]).filter(x=>x[0]==='update'&&x[1]==='tasks'&&x[2]==='t1').map(x=>x[3])"
-        GET="(k)=>(window.__get('tasks','t1')||{})[k]"
-        UPD4=UPD.replace("'t1'","'t4'"); GET4=GET.replace("'t1'","'t4'")
-        for w in (1400,390):
-            pg,eq=await page(b,H,w=w); await tab(pg,'כל הפתוחות')
-            async def open_edit():
-                await edit(pg,'#view #task-t1',0); await pg.wait_for_timeout(500)
-            async def set_text(v):
-                await pg.fill('#edit-text',v)  # השדה בפוקוס, כמו כשמקלידים – ולכן עדכון מבחוץ לא מצייר את החלון מחדש
-            # א. שינוי בנושא, ובינתיים עדכון ממקור אחר בפרטים הקבועים
-            await open_edit()
-            n0=len(await pg.evaluate(UPD)); await set_text('נושא חדש לבדיקה')
-            await pg.evaluate("()=>window.__remote('tasks','t1',{details:'עודכן מהמייל'})"); await pg.wait_for_timeout(300)
-            await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(500)
-            u=await pg.evaluate(UPD)
-            r[f'{w}: נשמר רק הנושא']= len(u)==n0+1 and list(u[-1].keys())==['text'] and u[-1]['text']=='נושא חדש לבדיקה'
-            r[f'{w}: העדכון מהמייל נשאר']= await pg.evaluate(GET,'details')=='עודכן מהמייל'
-            # ב. אותו שדה שונה גם ממקור אחר – לא נשמר כלום, והודעה
-            await open_edit()
-            n1=len(await pg.evaluate(UPD)); await set_text('נושא שלי')
-            await pg.evaluate("()=>window.__remote('tasks','t1',{text:'נושא מהמייל'})"); await pg.wait_for_timeout(300)
-            await pg.locator('.twin .ebar .btn.primary').click(); await pg.wait_for_timeout(400)
-            r[f'{w}: התנגשות באותו שדה – לא נשמר']= len(await pg.evaluate(UPD))==n1 and await pg.evaluate(GET,'text')=='נושא מהמייל'
-            r[f'{w}: התנגשות – הודעה גלויה']= await pg.evaluate("()=>[...document.querySelectorAll('.banner[role=alert]')].some(e=>!e.hidden&&e.textContent.includes('באותו שדה'))")
-            await pg.focus('#edit-text'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-            # ג. "בטל" מחזיר רק את השינוי האחרון
-            # משימה #5 (t4) בלי שלבים: "✓ בוצע" מסיים את כל המשימה
-            await pg.evaluate("()=>document.querySelector('#view #task-t4 .bdone').click()"); await pg.wait_for_timeout(400)
-            done=await pg.evaluate(GET4,'status')=='done'
-            await pg.evaluate("()=>window.__remote('tasks','t4',{details:'עדכון אחרי בוצע'})"); await pg.wait_for_timeout(300)
-            n2=len(await pg.evaluate(UPD4))
-            await pg.click('#toast-undo'); await pg.wait_for_timeout(400)
-            u=await pg.evaluate(UPD4); last=u[-1] if len(u)>n2 else {}
-            r[f'{w}: "סיים משימה" נשמר']= done
-            r[f'{w}: "בטל" החזיר את המשימה לפתוחות']= await pg.evaluate(GET4,'status')!='done' and last.get('status') not in (None,'done')
-            r[f'{w}: "בטל" שמר רק את שדות הפעולה']= bool(last) and 'details' not in last and 'text' not in last
-            r[f'{w}: "בטל" לא מחק את העדכון שאחרי']= await pg.evaluate(GET4,'details')=='עדכון אחרי בוצע'
-            r[f'{w}: בלי שגיאות']= not eq; await pg.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T111 נכשל:',bad)
-        res['T111 שמירה רק של מה ששינית, ו"בטל" רק לשינוי האחרון (IMP-345)']= not bad
-        await b.close()
+    await session_t110.run(H,res)
+    await session_t111.run(H,res)
     # T112 (IMP-346, שלב 5): שחזור מגיבוי – רשומות לא תקינות לא נכנסות ומוצגות; קובץ חלקי – אזהרה; מה שהורדת ממנו את הסימון לא נוסף;
     # משימה קיימת שסימנת חוזרת למצב שבגיבוי, נשמרת לפניה גרסה קודמת, ושדה שנראה כמו סיסמה נשאר כמו עכשיו; כשל בשמירת המספר הגבוה לא נספר כרשומה
     async with async_playwright() as p:
