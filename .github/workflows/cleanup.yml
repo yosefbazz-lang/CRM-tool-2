@@ -1,19 +1,27 @@
-# CLEANUP-AUTO-001: marking only. Never deletes, closes, or merges anything.
+# CLEANUP-AUTO-001: marking only. Never deletes, closes, merges, or comments.
+# PR159 fix 6 (decision a): the bot never writes to the board. The report goes to the job summary only;
+# a person copies it to Issue 14 if needed.
 name: Cleanup marking only
 
 on:
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
+  # PR159 fix 5: every PR that changes the cleanup code runs the real self-test (and fails if it is broken)
+  pull_request:
+    paths:
+      - "tools/cleanup_check.py"
+      - "tools/cleanup_config.json"
+      - ".github/workflows/cleanup.yml"
 
 permissions:
   contents: read
-  issues: write
+  issues: read
   pull-requests: read
 
 jobs:
   cleanup-marking:
-    name: Mark stale items and report to Issue 14
+    name: Mark stale items (report in the job summary only)
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -21,33 +29,50 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Self-test cleanup check (duplicate skip)
+      - name: Self-test cleanup check
         shell: bash
         run: |
           set -euo pipefail
           python3 tools/cleanup_check.py --self-test
-          printf '%s\n' "DUPLICATE: skip posting" > /tmp/cleanup_self_test_report.md
-          if grep -q "DUPLICATE: skip posting" /tmp/cleanup_self_test_report.md; then
-            echo "duplicate: no new report"
-          else
-            echo "self-test failed: duplicate marker not detected" >&2
-            exit 1
-          fi
 
-      - name: Collect open pull requests, issues, and existing Issue 14 comments
+      - name: Collect open pull requests (with their files), issues, branches, and existing Issue 14 comments
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
           gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --paginate \
             | jq -s 'add // [] | map({number, title, updated_at, html_url})' > /tmp/pull_requests.json
+          # PR159 fix 2: the files of each PR, so a PR that touches a protected file is not marked
+          echo '[]' > /tmp/pull_requests_files.json
+          for n in $(jq -r '.[].number' /tmp/pull_requests.json); do
+            gh api "repos/${GITHUB_REPOSITORY}/pulls/${n}/files?per_page=100" --paginate \
+              | jq -s --argjson n "$n" 'add // [] | {number: $n, files: map(.filename)}' > /tmp/pr_files_one.json
+            jq -s '.[0] + [.[1]]' /tmp/pull_requests_files.json /tmp/pr_files_one.json > /tmp/pr_files_acc.json
+            mv /tmp/pr_files_acc.json /tmp/pull_requests_files.json
+          done
+          jq -s '.[0] as $f | .[1] | map(. as $p | . + {files: (($f | map(select(.number == $p.number)) | .[0].files) // [])})' \
+            /tmp/pull_requests_files.json /tmp/pull_requests.json > /tmp/pull_requests_full.json
           gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --paginate \
             | jq -s 'add // [] | map(select(.pull_request == null) | {number, title, updated_at, html_url})' > /tmp/issues.json
+          # PR159 fix 2 (N6): branches, each with the date of its last commit
+          gh api "repos/${GITHUB_REPOSITORY}/branches?per_page=100" --paginate \
+            | jq -s 'add // [] | map({name, protected, sha: .commit.sha})' > /tmp/branches_raw.json
+          echo '[]' > /tmp/branches.json
+          for b in $(jq -r '.[] | @base64' /tmp/branches_raw.json); do
+            row=$(echo "$b" | base64 -d)
+            sha=$(echo "$row" | jq -r '.sha')
+            date=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}" --jq '.commit.committer.date')
+            echo "$row" | jq --arg d "$date" '. + {updated_at: $d}' > /tmp/branch_one.json
+            jq -s '.[0] + [.[1]]' /tmp/branches.json /tmp/branch_one.json > /tmp/branches_acc.json
+            mv /tmp/branches_acc.json /tmp/branches.json
+          done
           gh api "repos/${GITHUB_REPOSITORY}/issues/14/comments?per_page=100" --paginate \
             | jq -s 'add // [] | map(.body)' > /tmp/existing_comments.json
-          jq -n --slurpfile prs /tmp/pull_requests.json --slurpfile issues /tmp/issues.json \
-            '{pull_requests: $prs[0], issues: $issues[0], branches: []}' > /tmp/cleanup_input.json
+          jq -n --slurpfile prs /tmp/pull_requests_full.json --slurpfile issues /tmp/issues.json --slurpfile branches /tmp/branches.json \
+            '{pull_requests: $prs[0], issues: $issues[0], branches: $branches[0]}' > /tmp/cleanup_input.json
 
-      - name: Run marking-only cleanup check
+      - name: Run marking-only cleanup check (report to the job summary only)
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -57,13 +82,3 @@ jobs:
             > /tmp/cleanup_report.md
           cat /tmp/cleanup_report.md >> "${GITHUB_STEP_SUMMARY}"
           cat /tmp/cleanup_report.md
-
-      - name: Report to Issue 14 (skip duplicates)
-        shell: bash
-        run: |
-          set -euo pipefail
-          if grep -q "DUPLICATE: skip posting" /tmp/cleanup_report.md; then
-            echo "duplicate: no new report"
-          else
-            gh issue comment 14 --repo "${GITHUB_REPOSITORY}" --body-file /tmp/cleanup_report.md
-          fi

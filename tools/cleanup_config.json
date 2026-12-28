@@ -1,1 +1,1 @@
-{"yellow_days": 3, "red_days": 10, "protected": ["tests/protected.json", "src/js/01-store.js"], "report_issue": 14, "delete_enabled": false, "dry_run": true, "boards_excluded": [1, 14, 21]}
+{"yellow_days": 3, "red_days": 10, "protected": ["tests/protected.json", "src/js/01-store.js"], "report_issue": 14, "delete_enabled": false, "dry_run": true, "boards_excluded": [1, 11, 14, 21], "branches_excluded": ["main"]}

@@ -3,22 +3,42 @@
 import argparse, json, sys
 from datetime import datetime, timezone
 
+import pathlib
+
 PROTECTED = {"tests/protected.json", "src/js/01-store.js"}
-BOARDS = {1, 14, 21}
-def load_config(path="tools/cleanup_config.json"):
-    import pathlib
+BOARDS = {1, 11, 14, 21}
+DEFAULTS = {"yellow_days":3,"red_days":10,"protected":sorted(PROTECTED),"report_issue":14,"delete_enabled":False,"dry_run":True,"boards_excluded":sorted(BOARDS),"branches_excluded":["main"]}
+CONFIG_PATH = pathlib.Path(__file__).resolve().parent / "cleanup_config.json"
+def load_config(path=CONFIG_PATH):
+    # PR159 fix 1: the thresholds and the lists come from the config file at run time, next to this script
+    cfg = dict(DEFAULTS)
     try:
-        return json.loads(pathlib.Path(path).read_text())
+        cfg.update(json.loads(pathlib.Path(path).read_text()))
     except Exception:
-        return {"yellow_days":3,"red_days":10,"protected":sorted(PROTECTED),"report_issue":14,"delete_enabled":False,"dry_run":True}
+        pass
+    return cfg
 
 def age_days(updated_at, now):
     dt = datetime.fromisoformat(updated_at.replace("Z", "+00:00"))
     return (now - dt).total_seconds() / 86400
 
-def classify(item, now, yellow=3, red=10):
+def touched_files(item):
+    out = []
+    for f in item.get("files") or []:
+        out.append(f.get("filename", "") if isinstance(f, dict) else str(f))
+    return out
+
+def classify(item, now, yellow=3, red=10, cfg=None):
+    cfg = cfg or DEFAULTS
+    protected = set(cfg.get("protected", PROTECTED)) | PROTECTED
+    boards = set(cfg.get("boards_excluded", BOARDS)) | BOARDS
     path = item.get("path", "")
-    if path in PROTECTED or item.get("protected") or item.get("number") in BOARDS:
+    # PR159 fix 2: a PR that touches a protected file is never marked
+    if path in protected or item.get("protected") or item.get("number") in boards:
+        return None
+    if any(f in protected for f in touched_files(item)):
+        return None
+    if item.get("kind") == "branch" and item.get("name") in set(cfg.get("branches_excluded", ["main"])):
         return None
     if not item.get("updated_at"):
         return None
@@ -32,13 +52,14 @@ def classify(item, now, yellow=3, red=10):
 def dedupe_key(repo, date):
     return f"cleanup:{repo}:{date}"
 
-def report(items, now, repo="CRM-tool-2", existing_keys=()):
+def report(items, now, repo="CRM-tool-2", existing_keys=(), cfg=None):
+    cfg = cfg or DEFAULTS
     key = dedupe_key(repo, now.date().isoformat())
     if key in existing_keys:
         return {"dedupe_key": key, "duplicate": True, "marked": []}
     marked = []
     for it in items:
-        level = classify(it, now)
+        level = classify(it, now, cfg["yellow_days"], cfg["red_days"], cfg)
         if level:
             marked.append({**it, "level": level})
     return {"dedupe_key": key, "duplicate": False, "marked": marked}
@@ -58,10 +79,15 @@ def normalize(payload):
             x=dict(it); x.setdefault("kind",{"pull_requests":"pull_request","issues":"issue","branches":"branch"}[kind]); x.setdefault("updated_at", x.get("pushed_at") or x.get("created_at") or ((x.get("commit") or {}).get("committer") or {}).get("date") or ((x.get("commit") or {}).get("author") or {}).get("date")); items.append(x)
     return items
 
-def markdown_report(items, now, repo="CRM-tool-2", existing_comments=()):
-    r=report(items,now,repo,existing_keys=[c for c in existing_comments if isinstance(c,str)])
-    # existing_comments may contain bodies containing dedupe key
-    if any(r["dedupe_key"] in str(c) for c in existing_comments):
+def has_marker(key, comments):
+    # PR159 fix 4: only a comment that opens with the exact marker counts as an earlier report.
+    # A comment that quotes the key somewhere else (a person citing it) does not suppress the report.
+    m = f"<!-- {key} -->"
+    return any(isinstance(c, str) and c.lstrip().startswith(m) for c in comments)
+
+def markdown_report(items, now, repo="CRM-tool-2", existing_comments=(), cfg=None):
+    r=report(items,now,repo,cfg=cfg)
+    if has_marker(r["dedupe_key"], existing_comments):
         return f"<!-- {r['dedupe_key']} -->\nDUPLICATE: skip posting\n"
     lines=[f"<!-- {r['dedupe_key']} -->",f"## Cleanup marking {repo} {now.date()}",f"dedupe: {r['dedupe_key']}"]
     for m in r["marked"]:
@@ -70,12 +96,12 @@ def markdown_report(items, now, repo="CRM-tool-2", existing_comments=()):
         lines.append("- none")
     return "\n".join(lines)+"\n"
 
-def weekly_report(items, now, repo="CRM-tool-2", existing_comments=()):
+def weekly_report(items, now, repo="CRM-tool-2", existing_comments=(), cfg=None):
     # one concentrated weekly report, dedupe by ISO week
     key=f"cleanup-weekly:{repo}:{now.isocalendar().year}-W{now.isocalendar().week:02d}"
-    if any(key in str(c) for c in existing_comments):
+    if has_marker(key, existing_comments):
         return f"<!-- {key} -->\nDUPLICATE: skip posting\n"
-    r=report(items,now,repo)
+    r=report(items,now,repo,cfg=cfg)
     lines=[f"<!-- {key} -->",f"## Cleanup weekly {repo}",f"dedupe: {key}"]
     lines += [f"- {m['level']}: {m.get('kind','item')} {m.get('number',m.get('id',m.get('name','')))}" for m in r["marked"]] or ["- none"]
     return "\n".join(lines)+"\n"
@@ -104,6 +130,13 @@ def self_test():
     assert classify({"number":14,"updated_at":"2026-12-01T00:00:00Z"},now) is None
     assert classify({"id":"nodate"},now) is None
     assert load_config()["dry_run"] is True and load_config()["report_issue"]==14
+    assert classify({"number":11,"updated_at":"2026-12-01T00:00:00Z"},now) is None
+    assert classify({"number":140,"updated_at":"2026-12-01T00:00:00Z","files":["src/js/01-store.js"]},now) is None
+    assert classify({"number":141,"updated_at":"2026-12-01T00:00:00Z","files":[{"filename":"README.md"}]},now) == "red"
+    assert classify({"kind":"branch","name":"main","updated_at":"2026-12-01T00:00:00Z"},now) is None
+    assert classify({"id":"cfg","updated_at":"2026-12-20T00:00:00Z"},now,100,200) is None
+    quoted=markdown_report(normalize(payload),now,existing_comments=["ציטוט: "+dedupe_key("CRM-tool-2",now.date().isoformat())])
+    assert "DUPLICATE" not in quoted, "a quoted key must not suppress the report"
     assert "DUPLICATE: skip posting" in weekly_report(normalize(payload),now,existing_comments=[weekly_report(normalize(payload),now)])
     print("cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, protected excluded")
 
@@ -120,4 +153,4 @@ if __name__ == "__main__":
         import pathlib
         payload=json.loads(pathlib.Path(args.input).read_text()) if args.input else []
         existing=json.loads(pathlib.Path(args.existing_comments).read_text()) if args.existing_comments else []
-        print(markdown_report(normalize(payload), datetime.now(timezone.utc), existing_comments=existing), end="")
+        print(markdown_report(normalize(payload), datetime.now(timezone.utc), existing_comments=existing, cfg=load_config()), end="")
