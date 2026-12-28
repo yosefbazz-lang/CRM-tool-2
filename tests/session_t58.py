@@ -1,6 +1,7 @@
+import os,sys,json,tempfile
 import asyncio
 from playwright.async_api import async_playwright
-from helpers import page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
+from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
     # T58 (IMP-284, Lovable שלב 1): קובץ הגיבוי – schema_version 1, כל המשימות ואנשי הקשר, וכל שדה שבנתונים מתועד ב-src/schema.md
