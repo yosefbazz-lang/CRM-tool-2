@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cleanup marking only. No deletion. Yellow >3d, red >10d, dedupe report."""
-import argparse, json, sys
+import argparse, json, re, sys
 from datetime import datetime, timezone
 
 import pathlib
@@ -9,6 +9,26 @@ PROTECTED = {"tests/protected.json", "src/js/01-store.js"}
 BOARDS = {1, 11, 14, 21}
 DEFAULTS = {"yellow_days":3,"red_days":10,"protected":sorted(PROTECTED),"report_issue":14,"delete_enabled":False,"dry_run":True,"boards_excluded":sorted(BOARDS),"branches_excluded":["main"]}
 CONFIG_PATH = pathlib.Path(__file__).resolve().parent / "cleanup_config.json"
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+# A protected marker is "/* מוגן: ..." anywhere, or a file header comment "/* ---------- ... מוגן ... ----------".
+# A passing mention inside another comment (e.g. "create (מוגן א.) לא השתנה") is not a marker.
+MARK = re.compile(r"/\*\s*מוגן|^/\* -{3,}.*מוגן")
+def marked_protected(root=REPO_ROOT):
+    """PR159 review 8164496133: every file under src/ with a "/* ... מוגן" marker is protected.
+    Derived at run time, so the list cannot go stale. index.html is built from src/ and is not scanned."""
+    out = set()
+    src = pathlib.Path(root) / "src"
+    if not src.is_dir():
+        return out
+    for f in sorted(src.rglob("*")):
+        if f.is_file():
+            try:
+                text = f.read_text(encoding="utf-8")
+            except Exception:
+                continue
+            if any(MARK.search(line) for line in text.splitlines()):
+                out.add(f.relative_to(root).as_posix())
+    return out
 def load_config(path=CONFIG_PATH):
     # PR159 fix 1: the thresholds and the lists come from the config file at run time, next to this script
     cfg = dict(DEFAULTS)
@@ -30,7 +50,7 @@ def touched_files(item):
 
 def classify(item, now, yellow=3, red=10, cfg=None):
     cfg = cfg or DEFAULTS
-    protected = set(cfg.get("protected", PROTECTED)) | PROTECTED
+    protected = set(cfg.get("protected", PROTECTED)) | PROTECTED | marked_protected()
     boards = set(cfg.get("boards_excluded", BOARDS)) | BOARDS
     path = item.get("path", "")
     # PR159 fix 2: a PR that touches a protected file is never marked
@@ -135,10 +155,18 @@ def self_test():
     assert classify({"number":141,"updated_at":"2026-12-01T00:00:00Z","files":[{"filename":"README.md"}]},now) == "red"
     assert classify({"kind":"branch","name":"main","updated_at":"2026-12-01T00:00:00Z"},now) is None
     assert classify({"id":"cfg","updated_at":"2026-12-20T00:00:00Z"},now,100,200) is None
+    # one negative test per protected file: an old PR touching only that file is never marked
+    prot = sorted(PROTECTED | marked_protected())
+    if (REPO_ROOT / "src").is_dir():
+        expected = {"src/js/01-store.js","src/js/02-data.js","src/js/03-stages.js","src/js/11-mail.js","src/template.html","tests/protected.json"}
+        assert expected <= set(prot), sorted(expected - set(prot))
+    for i, f in enumerate(prot):
+        assert classify({"number":900+i,"updated_at":"2026-12-10T00:00:00Z","files":[f]},now) is None, f"protected file marked: {f}"
+    assert classify({"number":899,"updated_at":"2026-12-10T00:00:00Z","files":["README.md"]},now) == "red"
     quoted=markdown_report(normalize(payload),now,existing_comments=["ציטוט: "+dedupe_key("CRM-tool-2",now.date().isoformat())])
     assert "DUPLICATE" not in quoted, "a quoted key must not suppress the report"
     assert "DUPLICATE: skip posting" in weekly_report(normalize(payload),now,existing_comments=[weekly_report(normalize(payload),now)])
-    print("cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, protected excluded")
+    print(f"cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, {len(prot)} protected files excluded")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
