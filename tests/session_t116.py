@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T116 (היזם 16/12/2026: "יש טקסט מתחת הרשימה הנפתחת"): כל רשימה נפתחת – למעלה מכל מה שמתחתיה, על כל השטח שלה, עם רקע אטום.
     # הבדיקה דוגמת 49 נקודות בתוך הרשימה ובודקת שהרכיב העליון בכל נקודה שייך לרשימה. שמות שדות (תוויות) לא מקבלים לחיצות (pointer-events:none),
     # ולכן לפני הדגימה כל הרכיבים מקבלים לחיצות – אחרת תווית שמצוירת מעל הרשימה לא הייתה נתפסת. בחלון העריכה ובכרטיס איש קשר, במחשב ובטלפון.
