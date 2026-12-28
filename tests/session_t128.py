@@ -3,6 +3,7 @@ from playwright.async_api import async_playwright
 from helpers import html,page, tab, edit, csel, cnew, peek, ftile, STUB, C, R
 
 async def run(H,res):
+    async def has(pg,sel): return await pg.locator(sel).count()>0
     # T128 (דוח הקבלה של 286, תקלה 1, #14 7929227019; תור הכלי ב1): "שמור" בטופס איש קשר קיים לא דורס שדה שהמשתמש לא שינה והשתנה בינתיים מבחוץ.
     # קודם הטופס כתב את כל השדות שלו, ולכן שדה שהגיע מהמייל בזמן העריכה (למשל תפקיד) נדרס בערך הישן. כמו בחלון המשימה (IMP-345).
     # בשני הנתיבים: הטופס ברשימת אנשי הקשר, והטופס שנפתח מתוך חלון העריכה של משימה (opts.onDone).
