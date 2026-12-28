@@ -21,7 +21,12 @@ for c in board:
     m = re.search(r"מאת:\s*([A-Za-z]+)", b[:400])
     author = m.group(1) if m else "unknown"
     if author == pr.get("builder"): continue
-    if "פסק" in b and head and (head in b or head[:8] in b):
+    # Verdict must be a פסק heading naming the PR and exact head;
+    # the word פסק in body text is not approval (8145388601).
+    heads = re.findall(r"^#{1,6}\s*(.*)$", b, re.M)
+    is_verdict_head = any(h.strip().startswith(("פסק", "פסיקת")) for h in heads)
+    if is_verdict_head and head and (head in b or head[:8] in b) and \
+            (f"PR{pr.get('number')}" in b or f"#{pr.get('number')}" in b):
         verdict = True
 if not verdict: reasons.append("no-reviewer-verdict-on-exact-head")
 print(json.dumps({"pr": pr.get("number"), "head": head[:8],
