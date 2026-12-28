@@ -8,7 +8,7 @@ PR145 כבר פיצל tests ל-static/browser.
 
 קיצור נוסף בלי הורדת כיסוי:
 1. concurrency cancel-in-progress לכל workflow (ריצה ישנה לא חוסמת חדשה).
-2. paths-ignore ל-docs/** בלבד ב-tests/layout, לא ב-enforcement.
+2. אין paths-ignore: בדיקות חובה חייבות לרוץ ולדווח תמיד, מסלול מהיר במקום דילוג. תוקן לפי Claude 8145473706.
 3. cache לתלויות דפדפן ב-layout/צילומים.
 4. timeout-minutes לכל job כדי שריצה תקועה לא תתפוס שעה.
 מדידת לפני/אחרי: זמן tests+layout על PR זהה לפני ואחרי, Delta מודד.
