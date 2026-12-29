@@ -7,13 +7,14 @@
 כל מקרה נופל אם הפעולה לא השפיעה כמצופה.
 
 מה לא נבדק:
-- **תאריך 29/2** – לא הצלחתי להגיע למסלול עריכה יציב לבדיקה הזאת (העריכה נפתחת מכרטיס המשימה,
-  ולא מהשורה ב"למיון"), ולכן היא לא נכנסה. זו השורה היחידה מהמשפט המקורי שאין לה כיסוי.
 - **השם המלא של 500 תווים** – האריח מציג אותו מקוטע בכוונה, ומשימה ב"למיון" אינה נפתחת לעריכה
   (המיון קודם), ולכן אין דרך לקרוא את השם המלא מהמסך. הבדיקה מוכיחה יצירה ותצוגה, לא שמירה מלאה.
-- **חזרה חודשית ב-31** – השדה קיים, אבל המשמעות של "31 בחודש שאין בו 31" היא הכרעת מוצר ולא אמינות.
 - **קובץ מצורף מקסימלי** – דורש העלאת קובץ אמיתית, ו-tests/stub.js לא מדמה אותה.
-- **תאריך 29/2 בשנה לא מעוברת** – אותה מגבלה כמו 29/2: אין מסלול עריכה יציב מהשורה ב"למיון".
+
+תאריך 29/2 וחזרה חודשית ב-31 (OPENHANDS-QUEUE-007 פריט 5) – נכנסו: מסלול העריכה נמצא יציב דרך
+"תאריך / רשימה…" בשורת "למיון", שממנו נפתח חלון העריכה עם שדות התאריך והחזרה. שתי הבדיקות
+קובעות את התאריך מראש (2028-02-29, 2027-01-31), לוחצות "✓ בוצע" וקוראות את המועד הבא מהנתונים.
+הן בודקות את מה שהכלי עושה בפועל; אם ההתנהגות מוזרה למשתמש – זו שאלת מוצר פתוחה ב-PR, לא כשל כאן.
 
 נוספו (OPENHANDS-QUEUE-005 פריט 5): ריק לגמרי, אמוג'י וערבוב שפות, מילה ארוכה בלי רווחים,
 שני אנשי קשר עם אותו שם, וחיפוש בתווים מיוחדים. כל אחת מהן בודקת את מה שנשמר, לא רק "אין שגיאה".
@@ -55,6 +56,41 @@ async def add(pg, text):
 async def count(pg, tab_id):
     await go(pg, tab_id)
     return await pg.evaluate(COUNT)
+
+async def later(pg):
+    """משימה שמועדה רחוק יותר משבועיים יושבת תחת "בהמשך", מקופל כברירת מחדל."""
+    await pg.evaluate("()=>{const b=document.querySelector('#view .later-toggle'); if(b&&b.getAttribute('aria-expanded')!=='true') b.click()}")
+    await pg.wait_for_timeout(300)
+
+
+async def repeat_task(pg, text, due, rep):
+    """משימה עם תאריך וחזרה: יצירה → "למיון" → "תאריך / רשימה…" (פותח את חלון העריכה) → שמירה."""
+    await add(pg, text)
+    await go(pg, INBOX)
+    opened = await pg.evaluate("""(t)=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.innerText.includes(t));
+      if(!li)return 'no-row'; const b=[...li.querySelectorAll('button.btn')].find(b=>b.textContent.includes('תאריך'));
+      if(!b)return 'no-btn'; b.click(); return 'ok'}""", text)
+    await pg.wait_for_timeout(450)
+    await pg.fill('#edit-due', due)
+    await pg.select_option('#edit-kind', 'fixed')
+    await pg.select_option('#edit-repeat', rep)
+    await pg.click('.ebar .btn.primary')
+    await pg.wait_for_timeout(700)
+    return opened
+
+
+async def complete(pg, text):
+    """לוחץ "✓ בוצע" על הכרטיס ב"כל הפתוחות" (גם אם המשימה יושבת תחת "בהמשך")."""
+    await go(pg, ALL)
+    await later(pg)
+    return await pg.evaluate("""(t)=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.innerText.includes(t));
+      if(!li)return 'no-row'; const b=li.querySelector('.bdone'); if(!b)return 'no-btn'; b.click(); return 'ok'}""", text)
+
+
+async def due_of(pg, text):
+    """המועד והמצב שנשמרו, ישר מהנתונים – המשימה נשארת פתוחה עם המועד הבא."""
+    rows = await pg.evaluate("(t)=>window.__all('tasks').filter(y=>y.text===t).map(y=>[y.due,y.status,y.repeat_day])", text)
+    return rows
 
 
 async def case_empty(b, Hhtml):
@@ -181,6 +217,50 @@ async def case_search_specials(b, Hhtml):
             f'פריטים לפני: {before}, אחרי: {after}, בלי טקסט שבור: {broken}, חריגה: {over}px, שגיאות: {errs}')
 
 
+async def case_leap_year(b, Hhtml):
+    """29/2 בחזרה שנתית: 2028-02-29 → 2029-02-28 → 2030-02-28, ובשנה מעוברת חוזר ל-29/2 (2032-02-29).
+    הדרישה: אין קריסה, אין אובדן משימה, והמועד נשמר עם היום המקורי."""
+    pg, errs = await H.page(b, Hhtml)
+    opened = await repeat_task(pg, 'שנתית 29/2', '2028-02-29', 'yearly')
+    start = await due_of(pg, 'שנתית 29/2')
+    await complete(pg, 'שנתית 29/2'); await pg.wait_for_timeout(700)
+    first = await due_of(pg, 'שנתית 29/2')
+    await complete(pg, 'שנתית 29/2'); await pg.wait_for_timeout(700)
+    second = await due_of(pg, 'שנתית 29/2')
+    # שנה קדימה ל-2031 (לא מעוברת) – החזרה הבאה נופלת על שנה מעוברת וחייבת לחזור ל-29/2
+    await go(pg, ALL); await later(pg)
+    await pg.evaluate("""()=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.innerText.includes('שנתית 29/2'));
+      li.querySelector('.ccat').click()}""")
+    await pg.wait_for_timeout(400)
+    await pg.evaluate("()=>document.querySelector('#view .twin .bopen').click()")
+    await pg.wait_for_timeout(450)
+    await pg.fill('#edit-due', '2031-02-28')
+    await pg.click('.ebar .btn.primary'); await pg.wait_for_timeout(700)
+    await complete(pg, 'שנתית 29/2'); await pg.wait_for_timeout(700)
+    third = await due_of(pg, 'שנתית 29/2')
+    await pg.close()
+    want = [['2028-02-29', 'open', 29], ['2029-02-28', 'open', 29], ['2030-02-28', 'open', 29], ['2032-02-29', 'open', 29]]
+    ok = opened == 'ok' and [start, first, second, third] == [[w] for w in want] and not errs
+    return ('חזרה שנתית מתאריך 29/2: 28/2 בשנה לא מעוברת, וחזרה ל-29/2 בשנה מעוברת', ok,
+            f'עריכה: {opened}, מועדים: {[start, first, second, third]}, שגיאות: {errs}')
+
+
+async def case_monthly_31(b, Hhtml):
+    """חזרה חודשית ב-31: 2027-01-31 → 2027-02-28 → 2027-03-31 – היום המקורי לא הולך לאיבוד."""
+    pg, errs = await H.page(b, Hhtml)
+    opened = await repeat_task(pg, 'חודשית 31', '2027-01-31', 'monthly')
+    start = await due_of(pg, 'חודשית 31')
+    await complete(pg, 'חודשית 31'); await pg.wait_for_timeout(700)
+    first = await due_of(pg, 'חודשית 31')
+    await complete(pg, 'חודשית 31'); await pg.wait_for_timeout(700)
+    second = await due_of(pg, 'חודשית 31')
+    await pg.close()
+    want = [['2027-01-31', 'open', 31], ['2027-02-28', 'open', 31], ['2027-03-31', 'open', 31]]
+    ok = opened == 'ok' and [start, first, second] == [[w] for w in want] and not errs
+    return ('חזרה חודשית ב-31: פברואר מקבל 28, ומרץ חוזר ל-31', ok,
+            f'עריכה: {opened}, מועדים: {[start, first, second]}, שגיאות: {errs}')
+
+
 CASES = [
     ('שם ריק', case_empty),
     ('500 תווים', case_500),
@@ -190,6 +270,8 @@ CASES = [
     ('מילה ארוכה בלי רווחים', case_long_word),
     ('שמות כפולים', case_duplicate_contacts),
     ('חיפוש בתווים מיוחדים', case_search_specials),
+    ('29/2 בחזרה שנתית', case_leap_year),
+    ('חזרה חודשית ב-31', case_monthly_31),
 ]
 
 
