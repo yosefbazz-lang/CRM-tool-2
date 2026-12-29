@@ -3592,6 +3592,7 @@ async def main(path):
     await visual_late.run(H,res)
     await dom_drag.run(H,res)
     await visual_292b.run(H,res)
+    json.dump(list(res),open('/tmp/test-results.json','w',encoding='utf-8'),ensure_ascii=False)  # RUNCHECK-001: רשימת הבדיקות שרצו, לשלב ב של tools/runcheck.py
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
