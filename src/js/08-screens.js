@@ -9,7 +9,7 @@ function safePart(f){try{f()}catch(e){reportErr(e);showBanner(FAIL_BANNER)}}
    ב-1,000 משימות הציור המלא בבת אחת חרג מ-400 מ"ש (PR182). פריט פתוח תמיד במנה הראשונה. */
 function appendChunked(ul,items,opts){
   let i=0; const must=items.findIndex(t=>t.id===openId||t.id===peekId);
-  const step=()=>{ if(!ul.isConnected) return;
+  const step=()=>{ if(i&&!ul.isConnected) return;
     const end=Math.min(items.length,Math.max(i+80,must>=i?must+1:0));
     const frag=document.createDocumentFragment();
     for(;i<end;i++) frag.append(safeItem(items[i],opts));
