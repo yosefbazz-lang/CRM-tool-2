@@ -51,7 +51,7 @@ def build_source(src, plan, shard_id):
     tail = list(plan['tail'])
     units = (list(plan['prelude']) + list(plan['defs']) + list(plan['shards'][shard_id]) +
              tail[:-1])
-    parts = []
+    parts = ['    ' + x for x in plan.get('imports', [])]
     for i in units:
         parts.append(textwrap.indent(_dedented(src, fn, i), '    '))
     parts.append("    print('SHARD %s keys=%%d bad=%%d' %% (len(res), sum(1 for v in res.values() if not v)))" % shard_id)
@@ -134,6 +134,13 @@ def verify():
                 for al in m.names:
                     header_names.add(al.asname or al.name.split('.')[0])
     pre = set()
+    for a in list(fn.args.args) + list(fn.args.kwonlyargs) + list(fn.args.posonlyargs):
+        pre.add(a.arg)
+    for line in plan.get('imports', []):
+        for m in ast.walk(ast.parse(line)):
+            if isinstance(m, (ast.Import, ast.ImportFrom)):
+                for al in m.names:
+                    pre.add(al.asname or al.name.split('.')[0])
     for i in plan['prelude'] + plan['defs']:
         pre |= _assigned_names(fn.body[i])
     builtins = set(dir(__builtins__))
