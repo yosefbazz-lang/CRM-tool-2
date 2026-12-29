@@ -8,7 +8,9 @@ workflow משלו: .github/workflows/memory.yml.
 
 הכלל: זיכרון יכול לגדול בפעם הראשונה (מטמונים, אובייקטים שנבנים פעם אחת), אבל לא בכל חזרה.
 לכן כל מקרה מודד "אחרי סיבוב אחד" מול "אחרי 30–50 סיבובים", ודורש שההפרש יישאר בתחום.
-M1  פתיחה וסגירה של כרטיס משימה 50 פעמים: מספר הצמתים והמאזינים לא מטפסים.
+M1  פתיחה וסגירה של כרטיס משימה 200 פעמים: המדד העיקרי הוא ספירה בעץ – מספר האלמנטים ב-DOM
+    ומספר המאזינים החיים (הזרקה שעוטפת addEventListener/removeEventListener ומחזיקה WeakRef ליעד,
+    ולכן אינה תלויה במנוע). הזיכרון מ-CDP (Chromium בלבד) נמדד כמדד משני ומדווח.
 M2  מעבר בין שש לשוניות 40 פעמים: מספר המאזינים לא גדל ביותר מ-20%, והצמתים ביותר מ-15%.
 M3  יצירת 40 משימות: הזיכרון גדל באופן פרופורציוני (עד 60KB למשימה), לא יותר.
 M4  100 חיפושים בשורה העליונה: אין גדילה בצמתים ובמאזינים.
@@ -19,6 +21,33 @@ from helpers import html, page  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 TABS = ('tab-home', 'tab-today', 'tab-inbox', 'tab-all', 'tab-done', 'tab-contacts')
+
+
+# ספירה בעץ: מספר האלמנטים ב-DOM, ומספר המאזינים החיים. המעקב מחזיק WeakRef ליעד,
+# ולכן יעד שנאסף לאשפה לא נספר – כלומר נמדדת גדילה אמיתית, לא רשומות מתות.
+LS = """
+window.__lsn={total:0};
+(()=>{const add=EventTarget.prototype.addEventListener, rem=EventTarget.prototype.removeEventListener;
+ const reg=new WeakMap(), refs=[];
+ const key=(t,f,o)=>t+'|'+(o===true||(o&&o.capture)?'1':'0')+'|'+(typeof f==='function'?f.name:String(f));
+ EventTarget.prototype.addEventListener=function(t,f,o){try{
+   let set=reg.get(this); if(!set){set=new Set(); reg.set(this,set); refs.push(new WeakRef(this))}
+   set.add(key(t,f,o))}catch(e){} return add.call(this,t,f,o)};
+ EventTarget.prototype.removeEventListener=function(t,f,o){try{const set=reg.get(this); if(set) set.delete(key(t,f,o))}catch(e){} return rem.call(this,t,f,o)};
+ window.__tree=()=>{let ls=0, live=0;
+   for(const r of refs){const t=r.deref(); if(!t) continue; live++;
+     const set=reg.get(t); if(set) ls+=set.size}
+   return {nodes:document.querySelectorAll('*').length, listeners:ls, liveTargets:live}};
+})();
+"""
+
+
+async def tree(pg, c=None):
+    """מדד עיקרי: ספירה בעץ (אלמנטים ומאזינים חיים). קודם אוסף אשפה, אחרת WeakRef עדיין מחזיק יעדים מתים."""
+    if c is not None:
+        await c.send('HeapProfiler.collectGarbage')
+        await pg.wait_for_timeout(50)
+    return await pg.evaluate("()=>window.__tree()")
 
 
 async def cdp(pg):
@@ -52,20 +81,32 @@ def pct(a, b):
 
 
 async def m1_card_cycle(b, H):
+    """200 פתיחות וסגירות. הדרישה על המגמה: אחרי חימום, 200 סיבובים לא מוסיפים צמתים או מאזינים."""
     r = {}
     pg, errs = await page(b, H); c = await cdp(pg)
+    await pg.add_init_script(LS)
+    await pg.reload(); await pg.wait_for_timeout(700)
     await go(pg, 'tab-all')
     r['יש כרטיס לפתיחה'] = await open_close_card(pg, 't1')
-    base = await metrics(c)
-    for _ in range(50):
+    for _ in range(5):  # חימום: מטמונים ואובייקטים שנבנים פעם אחת
         await open_close_card(pg, 't1')
-    end = await metrics(c)
-    r['50 פתיחות וסגירות: הצמתים לא מטפסים (עד 80)'] = end['nodes'] - base['nodes'] <= 80
-    r['50 פתיחות וסגירות: המאזינים לא מטפסים (עד 40)'] = end['listeners'] - base['listeners'] <= 40
-    r['הזיכרון לא מטפס ביותר מ-8MB'] = end['heap'] - base['heap'] <= 8 * 1024 * 1024
+    base = await tree(pg, c); base_m = await metrics(c)
+    steps = []
+    for i in range(200):
+        await open_close_card(pg, 't1')
+        if (i + 1) % 50 == 0:
+            steps.append(await tree(pg, c))
+    end = await tree(pg, c); end_m = await metrics(c)
+    r['200 פתיחות וסגירות: הצמתים לא מטפסים (עד 20 מעל החימום)'] = end['nodes'] - base['nodes'] <= 20
+    r['200 פתיחות וסגירות: המאזינים לא מטפסים (עד 10 מעל החימום)'] = end['listeners'] - base['listeners'] <= 10
+    r['אין גידול קבוע: כל 50 סיבובים לא מוסיפים צמתים (השוואה לחמישים הקודמים)'] = all(
+        y['nodes'] - x['nodes'] <= 10 for x, y in zip([base] + steps, steps))
+    r['הזיכרון (מדד משני, Chromium): לא מטפס ביותר מ-16MB'] = end_m['heap'] - base_m['heap'] <= 16 * 1024 * 1024
     r['בלי שגיאות בדף'] = not errs
     await pg.close()
-    return r, {'base': base, 'end': end, 'nodes%': pct(base['nodes'], end['nodes']), 'listeners%': pct(base['listeners'], end['listeners'])}
+    return r, {'base': base, 'end': end, 'steps': [(s['nodes'], s['listeners']) for s in steps],
+               'heap_kb': round((end_m['heap'] - base_m['heap']) / 1024),
+               'nodes%': pct(base['nodes'], end['nodes']), 'listeners%': pct(base['listeners'], end['listeners'])}
 
 
 async def m2_tab_cycle(b, H):
@@ -126,7 +167,7 @@ async def m4_search_cycle(b, H):
     return r, {'base': base, 'end': end, 'nodes': end['nodes'] - base['nodes'], 'listeners': end['listeners'] - base['listeners']}
 
 
-CASES = (('M1', 'פתיחה וסגירה של כרטיס 50 פעמים', m1_card_cycle),
+CASES = (('M1', 'פתיחה וסגירה של כרטיס 200 פעמים', m1_card_cycle),
          ('M2', 'מעבר בין שש לשוניות 40 פעמים', m2_tab_cycle),
          ('M3', 'יצירת 40 משימות', m3_create_many),
          ('M4', '100 חיפושים', m4_search_cycle))
