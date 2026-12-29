@@ -100,28 +100,28 @@
    "file": "tests/session_toast.py"
   },
   "T33": {
-   "file": "tests/test.py"
+   "file": "tests/session_t33.py"
   },
   "T34": {
-   "file": "tests/test.py"
+   "file": "tests/session_t34.py"
   },
   "T35": {
-   "file": "tests/test.py"
+   "file": "tests/session_t35.py"
   },
   "T36": {
-   "file": "tests/test.py"
+   "file": "tests/session_t36.py"
   },
   "T37": {
-   "file": "tests/test.py"
+   "file": "tests/session_t37.py"
   },
   "T38": {
-   "file": "tests/test.py"
+   "file": "tests/session_t38.py"
   },
   "T39": {
-   "file": "tests/test.py"
+   "file": "tests/session_t39.py"
   },
   "T40": {
-   "file": "tests/test.py"
+   "file": "tests/session_t40.py"
   },
   "T41": {
    "file": "tests/test.py"
