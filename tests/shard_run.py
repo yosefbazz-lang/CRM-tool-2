@@ -46,10 +46,28 @@ def _header(src, fn):
     return '\n'.join(src.split('\n')[:fn.lineno - 1])
 
 
+def _shadow_units(fn, plan, units):
+    """יחידות שמקצות מחדש שם שמוגדר ב-defs/prelude (למשל has=bool מול async def has).
+
+    הן חייבות לרוץ אחרונות ברסיס שלהן, אחרת הן דורסות את ההגדרה המשותפת וכל יחידה
+    שאחריהן שקוראת לאותו שם נופלת ב-'bool' object is not callable (רסיס 6, CI 52484908408).
+    """
+    shared = set()
+    for i in list(plan['prelude']) + list(plan['defs']):
+        for m in ast.walk(fn.body[i]):
+            if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                shared.add(m.name)
+    shadow = [i for i in units if _assigned_names(fn.body[i]) & shared]
+    return shadow
+
+
 def build_source(src, plan, shard_id):
     fn = _main_fn(src)
     tail = list(plan['tail'])
-    units = (list(plan['prelude']) + list(plan['defs']) + list(plan['shards'][shard_id]) +
+    shard_units = list(plan['shards'][shard_id])
+    shadow = set(_shadow_units(fn, plan, shard_units))
+    shard_units = [i for i in shard_units if i not in shadow] + [i for i in shard_units if i in shadow]
+    units = (list(plan['prelude']) + list(plan['defs']) + shard_units +
              tail[:-1])
     parts = ['    ' + x for x in plan.get('imports', [])]
     for i in units:
