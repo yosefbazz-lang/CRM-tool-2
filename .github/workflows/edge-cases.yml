@@ -1,5 +1,6 @@
 name: מקרי קצה (EDGE-001)
-# tests/edge_cases.py: שם ריק, שם של 500 תווים ומשימה בלי תאריך. TEST-PLAN, אמינות › מקרי קצה.
+# tests/edge_cases.py: שם ריק, 500 תווים, בלי תאריך, ריק לגמרי, אמוג'י וערבוב שפות, מילה ארוכה,
+# שמות כפולים וחיפוש בתווים מיוחדים. TEST-PLAN, אמינות › מקרי קצה.
 # workflow נפרד, כמו קיבולת, נגישות ועמידות, כדי לא להאריך את "בדיקות קבועות".
 on:
   pull_request:
@@ -29,5 +30,5 @@ jobs:
           key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
       - name: התקנת דפדפן (גרסה מ-tests/playwright.lock)
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
-      - name: מקרי קצה – שם ריק, 500 תווים, בלי תאריך (tests/edge_cases.py)
+      - name: מקרי קצה – 8 מקרים (tests/edge_cases.py)
         run: python tests/edge_cases.py index.html
