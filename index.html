@@ -320,12 +320,12 @@ h1{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;line-hei
 .search:focus-within{border-color:var(--accent)}
 
 nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:-8px} /* IMP-358: כשהלשוניות לא נכנסות בשורה אחת הן יורדות לשורה נוספת – בלי גלילה הצידה ובלי לשונית חתוכה */
-.tab{border:0;border-bottom:3px solid transparent;color:var(--muted);}
-.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--tabline)}
+.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);} /* COORD-005 (PR178): לשונית ככותרת פשוטה, לא כתיקייה */
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 /* S-190: 4 מצבים בלשוניות (TAB-1 עד TAB-5): לא נבחרת + עכבר – הטקסט מתכהה וקו תחתון חלש; נבחרת + עכבר – רקע בהיר */
 .tab{font:inherit;font-size:16px;font-weight:600;background:none;padding:8px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s,color .12s}
-.tab:not([aria-selected="true"]):hover{color:var(--ink);border-bottom-color:color-mix(in srgb,var(--accent) 35%,transparent)}
-.tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.tab:not([aria-selected="true"]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
 .count{font-size:13px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--ink);border-radius:20px;padding:0 8px;min-width:22px;text-align:center}
 .count.hot{background:var(--mark);color:var(--mark-ink)}
 
@@ -942,11 +942,11 @@ html.twin-on,html.twin-on body{overflow:hidden}
 #view .twin-box>.twin-g{z-index:25}
 /* IMP-265 (TSK-57, TSK-58, BOX-52): לשוניות כמו בדפדפן בכרטיס המשימה – שורת לשוניות מתחת לכותרת, הלשונית הפתוחה מחוברת לאזור התוכן, האזור בגובה קבוע עם גלילה בפנים; שום דבר לא צף ולא זז
    (היזם 01/12: "צריך להיות כמו כרטיסיות דפדפן... רק שיהיה תקין ולא לקפוץ את כל הדף"; בחירה: "א – לשוניות למעלה") */
-#view li.item.cardrow .tstrip{display:flex;gap:3px;align-items:stretch;padding:0 4px;margin:8px 0 0;min-width:0;}
-#view li.item.cardrow .tstrip .ttab{--tc:var(--accent);font:inherit;font-size:14px;font-weight:700;width:auto;min-width:0;white-space:nowrap;text-overflow:ellipsis;text-align:center;padding:7px 10px 6px;border:1px solid color-mix(in srgb,var(--tc) 45%,transparent);border-bottom:0;border-radius:10px 10px 0 0;background:color-mix(in srgb,var(--tc) 6%,var(--surface));box-shadow:none;cursor:pointer;margin:0 0 2px}
-#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{color:var(--accent);background:var(--tbg);border:1px solid var(--tba);border-bottom:0;padding-top:7px;padding-bottom:8px} /* IMP-352: אותו עיצוב לכל לשונית פתוחה */
-#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]){color:var(--tbi);border-color:var(--tbl);background:var(--surface)} /* IMP-274: לשוניות סגורות שקטות ואחידות; רק הפתוחה בצבע שלה (LOV-003, ממצא 2) */
-#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]):hover{background:var(--tbg)}
+#view li.item.cardrow .tstrip{display:flex;gap:5px;align-items:stretch;padding:0 4px;margin:8px 0;min-width:0;}
+#view li.item.cardrow .tstrip .ttab{--tc:var(--accent);font:inherit;font-size:14px;font-weight:700;width:auto;min-width:0;white-space:nowrap;text-overflow:ellipsis;text-align:center;padding:7px 10px 6px;border:0;border-radius:999px;background:transparent;box-shadow:none;cursor:pointer;margin:0 0 2px}
+#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{color:var(--accent-ink);background:var(--accent);border:0;border-radius:999px;padding-top:7px;padding-bottom:8px} /* IMP-352: אותו עיצוב לכל לשונית פתוחה; COORD-005: רקע צבעוני מעוגל בכל הפינות */
+#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]){color:var(--muted);border:0;border-radius:999px;background:transparent} /* IMP-274: לשוניות סגורות שקטות ואחידות; רק הפתוחה בצבע שלה (LOV-003, ממצא 2) */
+#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]):hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
 #view li.item.cardrow .tarea{--tc:var(--accent);overflow:visible;border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
 #view li.item.cardrow .tarea>*{margin-top:0;margin-bottom:0;flex:none}
 #view li.item.cardrow .tarea>.cpanel{margin:0;padding:0;border:0;box-shadow:none;background:none}
@@ -955,7 +955,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 #view li.item.cardrow .tarea .acts>.trash{color:var(--late)}
 #view li.item.cardrow .tarea>.blastl{font-size:13px;color:var(--muted,#666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #view li.item.cardrow .cfoot{row-gap:8px;justify-content:flex-end}
-@media (max-width:600px){#view li.item.cardrow .tstrip{gap:2px;padding:0}#view li.item.cardrow .tstrip .ttab{padding:7px 6px 6px;font-size:13px}#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{padding:7px 6px 8px;}}
+@media (max-width:600px){/* COORD-005: בטלפון פינות של 12px ולא 999px – גלולה מלאה קשה לזיהוי כפתור בלשונית צרה */#view li.item.cardrow .tstrip{gap:2px;padding:0}#view li.item.cardrow .tstrip .ttab{padding:7px 6px 6px;font-size:13px;border-radius:12px}#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{padding:7px 6px 8px;border-radius:12px}}
 /* IMP-348: כשהחלון צר מכל הלשוניות (עד 720) – לשונית סגורה מציגה רק סמל (השם בריחוף ובקורא מסך), כדי שכולן ייכנסו בשורה אחת בלי גלילה */
 /* IMP-352: מצב צר של החלון מסומן במחלקה tw-narrow (ResizeObserver ב-08-screens.js) ולא ב-container – container הופך כל רשימה צפה בתוך החלון (＋ הוסף, בחירת איש קשר) ליחסית לחלון, והיא נחתכה ונעלמה */
 /* IMP-350: בחלון הכרטיס הקו מעל הכפתורים ברוחב הכרטיס, לא יוצא ממנו */
@@ -973,7 +973,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 #view li.item.cardrow .tstrip .ttab,#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{flex:1 1 0;justify-content:center;display:flex;align-items:center;gap:5px;overflow:visible;max-width:none}
 #view li.item.cardrow .tstrip .ttab[aria-selected="true"]{justify-content:center;margin-bottom:0}
 #view li.item.cardrow .tstrip .ttab>span:first-child{min-width:0;text-overflow:ellipsis;overflow:visible}
-#view li.item.cardrow .tarea{height:auto;margin-top:-1px;position:relative;z-index:0} /* IMP-273: קו דק ובהיר סביב התוכן ועל הלשונית הפתוחה (LOV-003, ממצא 1) */
+#view li.item.cardrow .tarea{height:auto;margin-top:0;position:relative;z-index:0} /* IMP-273: קו דק ובהיר סביב התוכן ועל הלשונית הפתוחה (LOV-003, ממצא 1) */
 /* IMP-267 (BOX-49): אזור העבודה מתרחב במסך רחב (עד 1500 במקום 880) – שני כרטיסים בשורה עם כל הלשוניות למעלה, בשורה אחת
    (היזם 02/12: "אני מציע להעביר את הלשוניות לצד ככה זה יותר חסכוני במקום הצע חלופות/ערעור"; בחירה: "ב – למעלה, אזור רחב") */
 /* IMP-270 (BOX-45, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא, כדי שהכותרת לא תישבר לשלוש שורות. הוצע בידי Lovable (LOV-001, Issue #17); בחירת היזם 02/12: "כרטיסים + עוד סבב" */
@@ -982,7 +982,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* 292ב חלק 2 (#97): אייקון לבן בריבוע מעוגל בצבע הלשונית, לפני השם */
 .tab .tico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .tab .tico svg{width:16px;height:16px;display:block}
-@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:13px;height:13px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
+@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px;border-radius:12px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:13px;height:13px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */
@@ -1313,28 +1313,6 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .cform.flab :is(#c-name,#c-last,#c-company,#c-dept,#c-role,#c-site-title,#c-kind){field-sizing:content;width:auto;min-width:min(100%,300px);max-width:100%;box-sizing:border-box}
   .cbar .csearch{flex:0 1 auto}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
-}
-
-/* COORD-005 תיקון PR178 (29/12/2026, 8183960686): לשוניות ככותרות פשוטות, לא כתיקייה.
-   בלי מסגרת ובלי פינות של תיקייה, מרווח ברור מהתוכן, והלשונית הפתוחה ברקע צבעוני מעוגל
-   בכל הפינות ואינה מחוברת לתוכן. אותו מראה בשתי שורות הלשוניות: #tabs (למעלה) ו-.tstrip (כרטיס משימה). */
-#tabs .tab,#view li.item.cardrow .tstrip .ttab{border:0!important;outline-offset:2px;background:transparent;
-  border-radius:999px;box-shadow:none;color:var(--muted);margin-bottom:0}
-#tabs .tab::after,#view li.item.cardrow .tstrip .ttab::after{content:none}
-#tabs .tab:not([aria-selected="true"]):hover,#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]):hover{
-  background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-#tabs .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);
-  font-weight:700;border:0!important;border-radius:999px}
-#tabs .tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
-#view li.item.cardrow .tstrip{margin:8px 0 8px;gap:5px}
-#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{background:var(--accent);
-  color:var(--accent-ink);border:0!important;border-radius:999px;box-shadow:none;padding:8px 12px}
-#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]){background:transparent;border:0!important;color:var(--muted);
-  padding:8px 10px;border-radius:999px}
-#view li.item.cardrow .tarea{margin-top:0}
-@media (max-width:600px){
-  #tabs .tab{border-radius:999px;padding:6px 10px}
-  #view li.item.cardrow .tstrip .ttab,#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{padding:7px 8px;border-radius:999px}
 }
 </style>
 
