@@ -16,8 +16,9 @@ async def run(H,res):
                 await pf.locator(f'#{ids[0]} .foldbtn.{c}').click(); await pf.wait_for_timeout(350)
                 await pf.evaluate("(y)=>scrollTo(0,y)",y0); await pf.wait_for_timeout(50)
                 r[f'{w} {c} שום כרטיס לא זז ולא גדל']=await pf.evaluate(pos,L3)==p0
-                g=await pf.evaluate("(id)=>{const t=document.querySelector('#'+id+' .tstrip>.ttab[aria-selected=true]'),a=document.querySelector('#'+id+' .tarea');if(!t||!a)return null;return [a.getBoundingClientRect().top-t.getBoundingClientRect().bottom,getComputedStyle(t).borderTopColor,getComputedStyle(a).borderTopColor]}",ids[0])
-                r[f'{w} {c} הלשונית הפתוחה מחוברת לאזור התוכן, באותו צבע']=bool(g) and -4<=g[0]<=1 and g[1]==g[2]
+                g=await pf.evaluate("(id)=>{const t=document.querySelector('#'+id+' .tstrip>.ttab[aria-selected=true]'),a=document.querySelector('#'+id+' .tarea');if(!t||!a)return null;const st=getComputedStyle(t);return {gap:a.getBoundingClientRect().top-t.getBoundingClientRect().bottom,bw:st.borderTopWidth,bg:st.backgroundColor}}",ids[0])
+                # COORD-005 (PR178): הלשונית הפתוחה אינה מחוברת לתוכן – מרווח, בלי מסגרת, ועם רקע צבעוני
+                r[f'{w} {c} הלשונית הפתוחה נפרדת מהתוכן וברקע צבעוני']=bool(g) and g['gap']>=4 and g['bw']=='0px' and g['bg']!='rgba(0, 0, 0, 0)'
             await pf.locator(f'#{ids[0]} .ttab.fn').click(); await pf.wait_for_timeout(300)
             await edit(pf,f'#{ids[0]}',0); await pf.wait_for_timeout(400)
             nx="()=>{const n=document.querySelector('.twin #edit-text');return n?Math.round(n.getBoundingClientRect().top):null}"
@@ -29,5 +30,5 @@ async def run(H,res):
             await pf.close()
         bad=[k for k,v in r.items() if not v]
         if bad: print('T40 נכשל:',bad)
-        res['T40 מה שנפתח (קבצים, פעולות, אנשי קשר) לא מזיז כרטיסים ברשימה; בחלון המשימה החלונית לא מכסה שדות (IMP-348); בכרטיס – הלשונית הפתוחה מחוברת לתוכן ובאותו צבע (IMP-265) (טלפון ומחשב)']= not bad
+        res['T40 מה שנפתח (קבצים, פעולות, אנשי קשר) לא מזיז כרטיסים ברשימה; בחלון המשימה החלונית לא מכסה שדות (IMP-348); בכרטיס – הלשונית הפתוחה נפרדת מהתוכן וברקע צבעוני (COORD-005, במקום IMP-265) (טלפון ומחשב)']= not bad
         await b.close()

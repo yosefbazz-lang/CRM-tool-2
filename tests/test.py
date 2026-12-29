@@ -124,7 +124,8 @@ async def main(path):
         if bad: print('T47 נכשל:',bad)
         res['T47 שורת הלשוניות: כל הלשוניות גלויות, בלי גלילה הצידה ובלי דהייה (IMP-272, שונה ב-IMP-358)']= not bad
         await b.close()
-    # T48 (IMP-273, BOX-52, LOV-003 ממצא 1): בכרטיס המשימה – קו דק (1px) ובהיר סביב תוכן הלשונית ועל הלשונית הפתוחה; הלשונית הפתוחה עדיין מחוברת לתוכן
+    # T48 (COORD-005, במקום IMP-273/BOX-52/LOV-003 ממצא 1): בכרטיס המשימה – אזור התוכן עם קו דק (1px) ובהיר;
+    # הלשונית הפתוחה בלי מסגרת ואינה מחוברת לתוכן (המראה החדש של PR178)
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
         Q="""()=>{const li=document.querySelector('#view .twin li.item.cardrow');if(!li)return null;const a=li.querySelector('.tarea'),t=li.querySelector('.ttab[aria-selected="true"]');const sa=getComputedStyle(a),st=getComputedStyle(t);const al=c=>{let m=c.match(/\\/\\s*([\\d.]+)\\s*\\)/);if(m)return parseFloat(m[1]);m=c.match(/rgba\\([^,]+,[^,]+,[^,]+,\\s*([\\d.]+)/);return m?parseFloat(m[1]):1};return {aw:sa.borderTopWidth,tw:st.borderTopWidth,ac:al(sa.borderTopColor),tc:al(st.borderTopColor),gap:a.getBoundingClientRect().top-t.getBoundingClientRect().bottom}}"""
@@ -133,13 +134,13 @@ async def main(path):
             r[f'יש כרטיס {w}']=bool(v)
             if v:
                 r[f'קו דק סביב התוכן {w}']=v['aw']=='1px'
-                r[f'קו דק על הלשונית הפתוחה {w}']=v['tw']=='1px'
-                r[f'קו בהיר {w}']=v['ac']<0.6 and v['tc']<0.6
-                r[f'הלשונית מחוברת לתוכן {w}']=v['gap']<=0
+                r[f'קו בהיר {w}']=v['ac']<0.6
+                r[f'בלי מסגרת על הלשונית הפתוחה {w}']=v['tw']=='0px'
+                r[f'הלשונית אינה מחוברת לתוכן {w}']=v['gap']>=4
             r[f'בלי שגיאות {w}']=not ef; await pf.close()
         bad=[k for k,v in r.items() if not v]
         if bad: print('T48 נכשל:',bad)
-        res['T48 כרטיס המשימה: קו דק ובהיר סביב תוכן הלשונית ועל הלשונית הפתוחה, והיא מחוברת לתוכן (IMP-273)']= not bad
+        res['T48 כרטיס המשימה: קו דק ובהיר סביב תוכן הלשונית, והלשונית הפתוחה בלי מסגרת ואינה מחוברת לתוכן (COORD-005, במקום IMP-273)']= not bad
         await b.close()
     # T49 (IMP-274, TSK-57, LOV-003 ממצא 2): בכרטיס המשימה – כל הלשוניות הסגורות באותו צבע שקט; הלשונית הפתוחה בצבע אחר (שלה)
     async with async_playwright() as p:
@@ -1457,18 +1458,20 @@ async def main(path):
         if bad: print('T83 נכשל:',bad)
         res['T83 ריבועי סיכום במסך הראשון: מספרים נכונים ולחיצה נכונה (IMP-310)']= not bad
         await b.close()
-    # T84 (IMP-311): צבעי Lovable "עדין" – רקע שמנת, כפתור ראשי ירוק כהה, קו זהב בלשונית הפתוחה, ואדום האיחור נשאר
+    # T84 (IMP-311; עודכן ב-COORD-005): צבעי Lovable "עדין" – רקע שמנת, כפתור ראשי ירוק כהה, לשונית פתוחה למעלה ברקע accent
+    # (במקום "קו זהב" בתחתית הלשונית – COORD-005 החליף את המראה של תיקייה בכותרות פשוטות עם רקע מעוגל), ואדום האיחור נשאר
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
         pg,eq=await page(b,H,w=1400)
-        c=await pg.evaluate("""()=>{const g=(e,p)=>e?getComputedStyle(e)[p]:'';return {bg:g(document.body,'backgroundColor'),tab:g(document.querySelector('#tabs .tab[aria-selected="true"]'),'borderBottomColor'),late:g(document.querySelector('#brief .btag.t-late'),'color')}}""")
+        c=await pg.evaluate("""()=>{const g=(e,p)=>e?getComputedStyle(e)[p]:'';const t=document.querySelector('#tabs .tab[aria-selected="true"]');return {bg:g(document.body,'backgroundColor'),tab:g(t,'backgroundColor'),bw:g(t,'borderBottomWidth'),late:g(document.querySelector('#brief .btag.t-late'),'color')}}""")
         r['רקע שמנת '+c['bg']]=c['bg']=='rgb(248, 245, 238)'
-        r['קו זהב '+c['tab']]=c['tab']=='rgb(217, 168, 69)'
+        r['לשונית פתוחה ברקע accent '+c['tab']]=c['tab']=='rgb(30, 90, 68)'
+        r['בלי קו תחתון בלשונית '+c['bw']]=c['bw']=='0px'
         r['אדום האיחור נשאר '+c['late']]=c['late']=='rgb(179, 38, 30)'
         r['בלי שגיאות']=not eq; await pg.close()
         bad=[k for k,v in r.items() if not v]
         if bad: print('T84 נכשל:',bad)
-        res['T84 צבעי Lovable "עדין": שמנת, ירוק, קו זהב, אדום האיחור נשאר (IMP-311)']= not bad
+        res['T84 צבעי Lovable "עדין": שמנת, ירוק, לשונית פתוחה ברקע accent, אדום האיחור נשאר (IMP-311, עודכן ב-COORD-005)']= not bad
         await b.close()
     # T90 (IMP-318): חברה בלי איש קשר – שם ריק וחברה מלאה נשמר, השם = החברה · המחלקה, org=true; שם ריק בלי חברה – נעצר
     async with async_playwright() as p:
