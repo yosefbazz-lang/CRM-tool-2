@@ -392,12 +392,13 @@ def a10(tree, base_wfs):
                     add, rem = diff(h, conds)
                     bad.append(f'A10 .github/workflows/{w}: the step that runs {f} changed vs base (condition, shell, run line or job): added {add}, removed {rem}')
                 continue
-            # הריצה עברה למקום אחר: מותר רק בצעד בלי תנאי ובלי פקודה שמבטלת כישלון, או זהה לבסיס
-            for w2, files2 in head.items():
-                for c in files2.get(f, []):
-                    risky = [x for x in c[2] if re.match(r'^(-\s+)?(if|continue-on-error):', x) or RISKY.search(x)]
-                    if c not in conds and risky:
-                        bad.append(f'A10 .github/workflows/{w2}: {f} moved from {w} to a step that may not run or may not fail: {risky[:3]}')
+            # הריצה יצאה מה-workflow שבבסיס (פסק 8191913401): מעבר לעבודה או ל-workflow אחר משנה גם את ראש העבודה,
+            # את env/defaults, את on: ואת השאלה אם הבדיקה בכלל בבדיקות החובה. לכן זהות מלאה לבסיס: מעבר כזה נכשל
+            # תמיד, וזה שינוי רגיש ב-PR נפרד (כמו עדכון צעד נעול, סיכון 3 שעבר ל-PR177).
+            where = sorted({w2 for w2, files2 in head.items() if files2.get(f)})
+            bad.append(f'A10 .github/workflows/{w}: the run of {f} is gone from this workflow'
+                       + (f' (it now runs only in {where})' if where else ' (it runs nowhere)')
+                       + ': moving a test run out of its workflow is a sensitive change for a separate PR')
     return bad
 
 
@@ -599,6 +600,31 @@ def fixtures(tree):
     t = _copy(tree); _sub(t, W, node, '        # (הערה תקינה) שתי בדיקות node\n' + node)
     out.append(('S29w FIX-1 near-valid: a comment added in the node test step', False, t, None, ''))
     # ממצא 2 (CodeRabbit 5085556717): הבודק הוחלף בקישור סמלי לעותק זהה
+    # פסק 8191913401: צעד הבדיקה עבר ל-workflow אחר, עם תנאי בראש העבודה או בצעד, או בלי תנאי בכלל
+    step = '      - name: בדיקות node בלי דפדפן'
+    def moved(job_head, step_lines):
+        t = _copy(tree); wf = read(os.path.join(t, W)); ls = wf.split('\n')
+        i = next(k for k, l in enumerate(ls) if l.startswith(step)); j = i + 1
+        while j < len(ls) and not re.match(r'^      - ', ls[j]) and not re.match(r'^  \S', ls[j]):
+            j += 1
+        open(os.path.join(t, W), 'w', encoding='utf-8').write('\n'.join(ls[:i] + ls[j:]))
+        open(os.path.join(t, '.github/workflows/moved.yml'), 'w', encoding='utf-8').write(
+            'name: moved\non: [pull_request]\njobs:\n  moved:\n    runs-on: ubuntu-latest\n' + job_head
+            + '    steps:\n      - uses: actions/checkout@v4\n' + step_lines)
+        return t
+    run = '        run: ' + node.split('run: ', 1)[1] + '\n'
+    for name, jh, sl in (('S31: job if: false', '    if: false\n', '      - name: n\n' + run),
+                         ('S31b: job continue-on-error', '    continue-on-error: true\n', '      - name: n\n' + run),
+                         ('S31c: job timeout-minutes: 0', '    timeout-minutes: 0\n', '      - name: n\n' + run),
+                         ('S31d: shell bash {0} with a line after the test', '', '      - name: n\n        shell: bash {0}\n' + run.rstrip('\n') + '; echo done\n'),
+                         ('S31e: flow-map step with if', '', '      - {name: n, if: false, run: "' + node.split('run: ', 1)[1] + '"}\n'),
+                         ('S31f: plain move, no condition', '', '      - name: n\n' + run)):
+        out.append((f'{name}, the node test step moved to another workflow', True, moved(jh, sl), None, 'A10'))
+    t = _copy(tree)
+    open(os.path.join(t, '.github/workflows/extra.yml'), 'w', encoding='utf-8').write(
+        'name: extra\non: [pull_request]\njobs:\n  extra:\n    runs-on: ubuntu-latest\n    if: false\n'
+        '    steps:\n      - uses: actions/checkout@v4\n      - name: n\n' + run)
+    out.append(('S31v near-valid: an extra run of the node tests in a new workflow, the original step kept', False, t, None, ''))
     t = _copy(tree); src = os.path.join(t, 'tools/runcheck.py'); os.rename(src, os.path.join(t, 'tools/runcheck_impl.py')); os.symlink('runcheck_impl.py', src)
     out.append(('S30 FIX-2: tools/runcheck.py replaced by a symbolic link to an identical copy', True, t, None, 'A0'))
     t = _copy(tree); os.symlink('../AGENTS.md', os.path.join(t, 'tools/agents-link'))
