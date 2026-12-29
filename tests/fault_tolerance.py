@@ -185,16 +185,19 @@ async def f6_slow_load(b, H):
     ui0 = await pg.evaluate(UI)
     r['בזמן הטעינה: אין הודעת הצלחה'] = not success_shown(ui0)
     await pg.wait_for_timeout(3200)
+    r['אחרי הטעינה: מה שהוקלד עדיין בשדה'] = await pg.evaluate("()=>document.getElementById('capture').value") == v
+    r['אחרי הטעינה: הכפתור חזר ל"צור משימה"'] = 'צור משימה' in await pg.evaluate("()=>document.getElementById('cap-submit').textContent")
+    await pg.evaluate("()=>document.getElementById('capture-form').requestSubmit()")
+    await pg.wait_for_timeout(1200)
+    same = await pg.evaluate("(v)=>window.__all('tasks').filter(t=>t.text===v).length", v)
+    r['אחרי הטעינה: שליחה יוצרת בדיוק משימה אחת'] = same == 1
+    # שדה היצירה הוא גם חיפוש: מנקים אותו, ואז הרשימה המלאה
+    await pg.fill('#capture', ''); await pg.wait_for_timeout(300)
     await tab(pg, 'כל הפתוחות')
     ids = await pg.evaluate("()=>[...document.querySelectorAll('#view [id^=\"task-\"]')].map(e=>e.id)")
     want = await pg.evaluate("()=>window.__all('tasks').filter(t=>t.status==='open').map(t=>'task-'+t.id)")
     r['אחרי הטעינה: כל המשימות הפתוחות במסך'] = bool(want) and set(want) <= set(ids)
     r['אחרי הטעינה: אין משימה שמופיעה פעמיים'] = len(ids) == len(set(ids))
-    r['אחרי הטעינה: הכפתור חזר ל"צור משימה"'] = 'צור משימה' in await pg.evaluate("()=>document.getElementById('cap-submit').textContent")
-    await pg.fill('#capture', v); await pg.evaluate("()=>document.getElementById('capture-form').requestSubmit()")
-    await pg.wait_for_timeout(1200)
-    same = await pg.evaluate("(v)=>window.__all('tasks').filter(t=>t.text===v).length", v)
-    r['אחרי הטעינה: שליחה יוצרת בדיוק משימה אחת'] = same == 1
     r['אין שגיאות בדף'] = not errs
     ui = await pg.evaluate(UI); await pg.close()
     return r, {**ui, 'errs': errs[:3], 'ids': len(ids), 'want': len(want)}
