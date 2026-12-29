@@ -16,7 +16,7 @@ A8: כשהשינוי משנה את tools/runcheck.py, הבודק מהבסיס מ
 ב-CI הבודק ו-expected_tests.json נלקחים מהבסיס (git show $BASE:...), כמו tests/fast_path.py, כדי ש-PR לא יחליש
 את הבודק שבודק אותו. ההרצה מה-head מותרת רק ב-PR שמכניס את הבודק בפעם הראשונה (ראו tests.yml).
 """
-import sys, os, re, ast, json, shutil, subprocess, tempfile
+import sys, os, re, ast, json, shutil, subprocess, tempfile, atexit
 
 GUARDED = ('tools/runcheck.py', 'tests/expected_tests.json')
 # מפתח תוצאה: res['T35 ...']= וגם res['T89 ... %d ...'%n]= (מזהה = האסימון הראשון: T1, T1b, T35)
@@ -479,8 +479,19 @@ def git_changed(tree, base_ref, flt):
 
 
 # ---------- מקרים שליליים: משותפים ל---selftest ול-A8 ----------
+_TMP = []
+
+
+def _cleanup():
+    for d in _TMP:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+atexit.register(_cleanup)  # RUNCHECK-FIX-002: כל עותק של בדיקה עצמית נמחק בסוף (אחרת כ-13MB לכל עותק נשארים ב-/tmp)
+
+
 def _copy(tree):
-    d = tempfile.mkdtemp()
+    d = tempfile.mkdtemp(); _TMP.append(d)
     shutil.copytree(tree, d + '/t', ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__'))
     return d + '/t'
 
@@ -661,7 +672,7 @@ def a8(tree, base_exp_path):
     # שלב ב: אותם ארבעה מקרים כמו S12–S15 (סוגר את N4: results() מוחלש)
     exp0 = json.loads(read(os.path.join(tree, 'tests/expected_tests.json')))
     for name, data, want_fail in _results_cases(exp0):
-        d = tempfile.mkdtemp(); pth = os.path.join(d, 'r.json')
+        d = tempfile.mkdtemp(); _TMP.append(d); pth = os.path.join(d, 'r.json')
         if data is not None:
             json.dump(data, open(pth, 'w'))
         rc = subprocess.run([sys.executable, '-I', head, 'results', tree, pth], capture_output=True, text=True).returncode
@@ -693,7 +704,7 @@ def selftest(tree):
         ok = any(b.startswith('A0 ' + list(deleted)[0]) for b in bad)
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:1])
-    d = tempfile.mkdtemp()
+    d = tempfile.mkdtemp(); _TMP.append(d)
     for name, data, want in _results_cases(exp0):
         p = os.path.join(d, name.split()[0] + '.json')
         if data is not None:
