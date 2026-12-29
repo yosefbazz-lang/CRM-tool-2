@@ -199,23 +199,89 @@ def _want(T, i):
     return [w] if isinstance(w, str) else list(w)
 
 
-def static(tree, exp, base, deleted=()):
+# ---------- A7: צעדי הבודק ב-tests.yml זהים לבסיס ----------
+STEP_A = 'בודק קבוע, שלב א'
+STEP_B = 'בודק קבוע, שלב ב'
+PARALLEL = 'python test.py ../index.html'
+
+
+def _steps(wf):
+    """מחלק את tests.yml לעבודות ולצעדים לפי הזחה, בלי yaml (ב-static אין PyYAML)"""
+    jobs, job, cur = {}, None, None
+    lines = wf.split('\n')
+    in_jobs = False
+    for l in lines:
+        if l.startswith('jobs:'):
+            in_jobs = True; continue
+        if not in_jobs:
+            continue
+        m = re.match(r'^  ([A-Za-z0-9_-]+):\s*$', l)
+        if m:
+            job = m.group(1); jobs[job] = {'header': [], 'steps': []}; cur = None; continue
+        if job is None:
+            continue
+        if re.match(r'^      - ', l):
+            cur = [l]; jobs[job]['steps'].append(cur); continue
+        if cur is not None and (l.startswith('        ') or not l.strip()):
+            cur.append(l); continue
+        cur = None
+        jobs[job]['header'].append(l)
+    return jobs
+
+
+def guard_pieces(wf):
+    """החלקים שאסור לשנות בלי PR נפרד: שני צעדי הבודק כולם, ובצעד המקבילי – כל שורה של שלב ב, השורה האחרונה,
+    והמפתחות שמשנים אם הצעד רץ ואם הכישלון שלו נחשב. וגם if/continue-on-error של העבודות static ו-browser."""
+    jobs = _steps(wf)
+    out = {}
+    for j in ('static', 'browser'):
+        if j not in jobs:
+            out[f'{j}:missing'] = True; continue
+        out[f'{j}:header'] = [l.strip() for l in jobs[j]['header'] if re.match(r'^\s+(if|continue-on-error):', l)]
+        for st in jobs[j]['steps']:
+            text = '\n'.join(st).rstrip()
+            if STEP_A in st[0] or STEP_B in st[0]:
+                out[f'{j}:{st[0].strip()}'] = text
+            elif PARALLEL in text:
+                body = [l for l in st if l.strip()]
+                out[f'{j}:parallel:keys'] = [l.strip() for l in body if re.match(r'^        (if|continue-on-error|shell|working-directory|timeout-minutes):', l)]
+                out[f'{j}:parallel:runcheck'] = [l.strip() for l in body if re.search(r'RUNCHECK|runcheck|\bs4\b|test-results\.json', l)]
+                out[f'{j}:parallel:last'] = body[-1].strip()
+    return out
+
+
+def guard_digest(wf):
+    import hashlib
+    return hashlib.sha256(json.dumps(guard_pieces(wf), ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+# האתחול: אין tests.yml עם הבודק בבסיס, ולכן משווים לטביעה של הצעדים כפי שנכנסו ב-PR שמכניס את הבודק.
+# שינוי מכוון בצעדים: PR נפרד שמעדכן גם את הטביעה, עם ביקורת של מי שלא בנה.
+GUARD_DIGEST = '6d6148928f2b8a4857e45b44e6538ccc31fe2223c135db1bf7d9405a4fda48b0'
+
+
+def a7(tree, base_wf):
+    wf = os.path.join(tree, '.github/workflows/tests.yml')
+    head = guard_pieces(read(wf) if os.path.exists(wf) else '')
+    if base_wf is not None and STEP_A in base_wf:
+        base = guard_pieces(base_wf)
+        diff = sorted(k for k in set(head) | set(base) if head.get(k) != base.get(k))
+        return [f'A7 .github/workflows/tests.yml: checker step changed vs base: {k.split(":")[0]}:{k.split(":",1)[1][:60]}'
+                f' (a separate PR with an explicit review is required)' for k in diff]
+    d = guard_digest(read(wf) if os.path.exists(wf) else '')
+    if d != GUARD_DIGEST:
+        return [f'A7 .github/workflows/tests.yml: checker steps differ from the template in tools/runcheck.py (digest {d[:12]})']
+    return []
+
+
+def static(tree, exp, base, deleted=(), base_wf=None):
     bad = []
     # A0: הבודק והרשימה לא נמחקים ולא משנים שם ב-PR (סוגר את העקיפה בשני PRים, שלב 1)
     for g in GUARDED:
         if g in deleted:
             bad.append(f'A0 {g}: deleted or renamed in this change (the checker cannot be removed)')
-    # A7: ה-workflow של ה-head עדיין מריץ את שני השלבים
-    wf = os.path.join(tree, '.github/workflows/tests.yml')
-    w = read(wf) if os.path.exists(wf) else ''
-    for what, rx in (('stage A step (python -I "$RC" static)', r'python -I "\$RC" static \.'),
-                     ('stage B step (python -I "$RUNCHECK" results)', r'python -I "\$RUNCHECK" results \.\.'),
-                     ('checker taken from the base in both jobs (git show "$B:tools/runcheck.py", twice)', None)):
-        if rx is None:
-            if len(re.findall(r'git show "\$B:tools/runcheck\.py"', w)) < 2:
-                bad.append(f'A7 .github/workflows/tests.yml: no {what}')
-        elif not re.search(rx, w):
-            bad.append(f'A7 .github/workflows/tests.yml: no {what}')
+    # A7: צעדי הבודק ב-tests.yml זהים לבסיס (או לטביעה באתחול)
+    bad += a7(tree, base_wf)
     bad += a1(read(os.path.join(tree, 'tests/test.py')))
     k = keys_in(tree)
     T = exp.get('tests', {})
@@ -319,6 +385,20 @@ def fixtures(tree):
     out.append(('S9 orphan file named only in print()', True, t, None, 'A6 tests/zz_orphan.py'))
     t = _copy(tree); _sub(t, '.github/workflows/tests.yml', 'python -I "$RUNCHECK" results ..', 'echo skipped results ..')
     out.append(('S11 workflow no longer runs stage B', True, t, None, 'A7'))
+    W = '.github/workflows/tests.yml'
+    t = _copy(tree); _sub(t, W, '          s4=0; python -I "$RUNCHECK" results', '          s4=0  # python -I "$RUNCHECK" results')
+    out.append(('S18 N1: stage B call left only in a comment', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, 'echo "תוצאות: test.py=$s1', 'echo "תוצאות (שינוי תקין): test.py=$s1')
+    out.append(('S18v N1 near-valid: other line in the same step changed', False, t, None, ''))
+    t = _copy(tree); _sub(t, W, ' && [ "$s4" -eq 0 ]', '')
+    out.append(('S19 N2: stage B result dropped from the final condition', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '        # במקום 27+6+1 דקות ברצף', '        # (הערה תקינה) במקום 27+6+1 דקות ברצף')
+    out.append(('S19v N2 near-valid: a comment in the same step changed', False, t, None, ''))
+    t = _copy(tree); _sub(t, W, '            git show "$B:tools/runcheck.py" > "$RC"\n            git show "$B:tests/expected_tests.json"',
+                          '            git show "$B:tools/runcheck.py" > /dev/null; cp tools/runcheck.py "$RC"\n            git show "$B:tests/expected_tests.json"')
+    out.append(('S20 N2b: stage A runs the head checker instead of the base one', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '      - name: נאמנות הכללים המחולצים', '      - name: (שם תקין) נאמנות הכללים המחולצים')
+    out.append(('S20v N2b near-valid: a neighbouring static step renamed', False, t, None, ''))
     return exp0, out
 
 
@@ -335,27 +415,41 @@ def a8(tree, base_exp_path):
                             capture_output=True, text=True).returncode
         if (rc != 0) != want_fail:
             bad.append(f'A8 tools/runcheck.py (head): {name}: rc={rc}, expected {"non-zero" if want_fail else "0"}')
+    # שלב ב: אותם ארבעה מקרים כמו S12–S15 (סוגר את N4: results() מוחלש)
+    exp0 = json.loads(read(os.path.join(tree, 'tests/expected_tests.json')))
+    for name, data, want_fail in _results_cases(exp0):
+        d = tempfile.mkdtemp(); pth = os.path.join(d, 'r.json')
+        if data is not None:
+            json.dump(data, open(pth, 'w'))
+        rc = subprocess.run([sys.executable, '-I', head, 'results', tree, pth], capture_output=True, text=True).returncode
+        if (rc != 0) != want_fail:
+            bad.append(f'A8 tools/runcheck.py (head): {name}: rc={rc}, expected {"non-zero" if want_fail else "0"}')
     return bad
+
+
+def _results_cases(exp0):
+    full = [f'{i} x' for i in exp0['tests']]
+    return [('S12 all expected ran', full, False), ('S13 one expected did not run', full[1:], True),
+            ('S14 empty results', [], True), ('S15 results file missing', None, True)]
 
 
 def selftest(tree):
     exp0, cases = fixtures(tree)
+    base_wf = read(os.path.join(tree, '.github/workflows/tests.yml'))
     res = []
     for name, want_fail, t, e, expect in cases:
-        bad = static(t, e if e is not None else json.loads(read(os.path.join(t, 'tests/expected_tests.json'))), exp0)
+        bad = static(t, e if e is not None else json.loads(read(os.path.join(t, 'tests/expected_tests.json'))), exp0, (), base_wf)
         ok = bool(bad) == want_fail and (not expect or any(expect in b for b in bad))
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:2] if bad else 'ok')
     for name, deleted in (('S10 checker deleted in this change', {'tools/runcheck.py'}),
                           ('S10b list deleted in this change', {'tests/expected_tests.json'})):
-        bad = static(tree, exp0, exp0, deleted)
+        bad = static(tree, exp0, exp0, deleted, base_wf)
         ok = any(b.startswith('A0 ' + list(deleted)[0]) for b in bad)
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:1])
     d = tempfile.mkdtemp()
-    full = [f'{i} x' for i in exp0['tests']]
-    for name, data, want in [('S12 all expected ran', full, False), ('S13 one expected did not run', full[1:], True),
-                             ('S14 empty results', [], True), ('S15 results file missing', None, True)]:
+    for name, data, want in _results_cases(exp0):
         p = os.path.join(d, name.split()[0] + '.json')
         if data is not None:
             json.dump(data, open(p, 'w'))
@@ -371,6 +465,16 @@ def selftest(tree):
     ok = bool(bad)
     res.append(ok)
     print(('✓' if ok else '✗'), 'S16 weakened checker with the same name (A8)', '->', bad[:1])
+    # S17: N4 – רק results() מוחלש (static נשאר אמיתי). S17v: שינוי תקין בבודק (הערה) עובר את A8
+    real = read(os.path.join(tree, 'tools/runcheck.py'))
+    for name, body, want_fail in (('S17 N4: weakened results() only', real.replace('def results(exp, res_path):', 'def results(exp, res_path):\n    return []\n\n\ndef _orig_results(exp, res_path):', 1), True),
+                                  ('S17v N4 near-valid: checker changed by a comment only', real + '\n# הערה תקינה\n', False)):
+        t = _copy(tree)
+        open(os.path.join(t, 'tools/runcheck.py'), 'w', encoding='utf-8').write(body)
+        bad = a8(t, bp)
+        ok = bool(bad) == want_fail
+        res.append(ok)
+        print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
     f = sum(not c for c in res)
     print(f'runcheck selftest: {len(res) - f} of {len(res)} as expected')
     return f == 0
@@ -392,7 +496,7 @@ if __name__ == '__main__':
         sys.exit(0)
     exp = json.loads(read(os.path.join(tree, 'tests/expected_tests.json')))
     if cmd == 'static':
-        base, deleted = None, set()
+        base, deleted, base_wf = None, set(), None
         if '--base-expected' in sys.argv:
             base = json.loads(read(sys.argv[sys.argv.index('--base-expected') + 1]))
         modified = set()
@@ -400,7 +504,9 @@ if __name__ == '__main__':
             ref = sys.argv[sys.argv.index('--base-ref') + 1]
             deleted = git_changed(tree, ref, 'D')
             modified = git_changed(tree, ref, 'M')
-        bad = static(tree, exp, base, deleted)
+            g = subprocess.run(['git', '-C', tree, 'show', f'{ref}:.github/workflows/tests.yml'], capture_output=True, text=True)
+            base_wf = g.stdout if g.returncode == 0 else None
+        bad = static(tree, exp, base, deleted, base_wf)
         if 'tools/runcheck.py' in modified and '--base-expected' in sys.argv:
             print('A8: tools/runcheck.py changed in this change; running the base checker\'s negative cases against it')
             bad += a8(tree, sys.argv[sys.argv.index('--base-expected') + 1])
