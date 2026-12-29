@@ -320,7 +320,7 @@ h1{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;line-hei
 .search:focus-within{border-color:var(--accent)}
 
 nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:-8px} /* IMP-358: כשהלשוניות לא נכנסות בשורה אחת הן יורדות לשורה נוספת – בלי גלילה הצידה ובלי לשונית חתוכה */
-.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);} /* COORD-005 (PR178): לשונית ככותרת פשוטה, לא כתיקייה */
+.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);outline-offset:2px;} /* COORD-005 (PR178): לשונית ככותרת פשוטה, לא כתיקייה */
 .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 /* S-190: 4 מצבים בלשוניות (TAB-1 עד TAB-5): לא נבחרת + עכבר – הטקסט מתכהה וקו תחתון חלש; נבחרת + עכבר – רקע בהיר */
 .tab{font:inherit;font-size:16px;font-weight:600;background:none;padding:8px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s,color .12s}
@@ -1315,17 +1315,6 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
 }
 
-/* COORD-005 (29/12/2026, 8183960686): שורת הלשוניות העליונה (#tabs) כמו בכרטיס המשימה –
-   כותרות פשוטות בלי מסגרת ובלי פינות של תיקייה, והלשונית הפתוחה ברקע צבעוני מעוגל שאינו מחובר לתוכן.
-   בכרטיס המשימה אותם כללים יושבים במקומם ב-709–713 וב-722; כאן רק מה שייחודי לשורה העליונה. */
-#tabs .tab{border:0;outline-offset:2px;background:transparent;border-radius:999px;box-shadow:none;color:var(--muted);margin-bottom:0}
-#tabs .tab:not([aria-selected="true"]):hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-#tabs .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700;border:0;border-radius:999px}
-#tabs .tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
-/* בטלפון 12px ולא עיגול: בכרטיס הלשונית הפתוחה היא סמל מעל טקסט, ועיגול מלא נוגע בשפת המילים */
-@media (max-width:600px){
-  #tabs .tab,#tabs .tab[aria-selected="true"]{border-radius:12px;padding:6px 10px}
-}
 </style>
 
 <div class="wrap" dir="rtl" lang="he">
