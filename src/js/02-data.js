@@ -27,6 +27,7 @@ async function create(coll,data,onLocal){
   catch(e){ /* IMP-207 (מוגן א., "מאשר" 23/11): כשל – הפריט החדש יורד מהמסך, וחלון העריכה שלו נסגר */
     if(rid){if(coll==='tasks') tasks=tasks.filter(x=>x.id!==rid); else contacts=contacts.filter(x=>x.id!==rid);
       if(openId===rid) openId=null; if(editContact===rid) editContact=null; render()}
+    if(rid) hideToast(); /* FIX-CREATE-001 (החלטת צוות COORD-006): ההודעה "נוצרה" (onLocal) לא נשארת על המסך כשהשמירה נכשלה */
     showBanner(e&&e.code==='quota_exceeded'?'הגעת למגבלת האחסון. מחק פריטים ישנים כדי לפנות מקום.':'הפריט לא נשמר, והמסך חזר למצב הקודם. נסה שוב.')}
 }
 /* מוגן: א. שמירת הנתונים – לא לשנות בלי אישור מפורש של היזם (I-040A.8) */
