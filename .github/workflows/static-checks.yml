@@ -3,15 +3,11 @@ name: בדיקות סטטיות
 # כל בדיקה חדשה = קובץ אחד בלבד (check_*.py), ולכן הפריטים הבאים לא מתנגשים ב-workflow.
 # בלי דפדפן ובלי רשת. אינו בדיקת חובה על main (לא נוסף ל-required checks).
 on:
+  # תיקון COORD (ביקורת PR170, 8181028507): בלי סינון נתיבים. הבדיקות בודקות את src/** ואת index.html,
+  # ולכן סינון ל-tools/checks/** דילג בדיוק על השינויים שהן אמורות לתפוס. הריצה קצרה, בלי דפדפן.
   pull_request:
-    paths:
-      - 'tools/checks/**'
-      - '.github/workflows/static-checks.yml'
   push:
     branches: [main]
-    paths:
-      - 'tools/checks/**'
-      - '.github/workflows/static-checks.yml'
   workflow_dispatch:
 
 permissions:
