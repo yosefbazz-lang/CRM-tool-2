@@ -12,6 +12,8 @@ on:
       - 'tests/stub.js'
       - '.github/workflows/backup-roundtrip.yml'
   workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: backup-roundtrip-${{ github.ref }}
   cancel-in-progress: true
