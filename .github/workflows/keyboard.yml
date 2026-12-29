@@ -29,5 +29,5 @@ jobs:
           key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
       - name: התקנת דפדפן (גרסה מ-tests/playwright.lock)
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
-      - name: מקלדת בלבד – Tab, Enter, Esc (tests/keyboard.py)
+      - name: מקלדת בלבד – Tab, Enter, Esc, חלון עריכה וטופס איש קשר (tests/keyboard.py)
         run: python tests/keyboard.py index.html
