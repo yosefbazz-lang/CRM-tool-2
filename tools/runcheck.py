@@ -341,15 +341,26 @@ def a7(tree, base_wf):
 COND = re.compile(r'^\s+(if|continue-on-error):')
 
 
+RISKY = re.compile(r'\|\|\s*(true|:)\b|;\s*true\b|\bexit\s+0\b|\bset\s+\+e\b|\|\|\s*exit\s+0')
+
+
 def run_conditions(wf, names):
-    """A10: לכל קובץ בדיקה שה-workflow מריץ – התנאים שקובעים אם הצעד רץ ואם הכישלון שלו נחשב:
-    if ו-continue-on-error של העבודה ושל הצעד. מחזיר {קובץ: [(עבודה, תנאי עבודה, תנאי צעד), ...]}"""
+    """A10: לכל קובץ בדיקה שה-workflow מריץ – כל מה שקובע אם הצעד רץ ואם הכישלון שלו נחשב:
+    ראש העבודה (if, continue-on-error, defaults, container, env...), env ו-defaults ברמת הקובץ, וכל גוף הצעד
+    (if, continue-on-error, shell, ושורות ה-run, למשל `|| true` או `set +e`). שורות הערה ושם הצעד (name) לא נספרים.
+    מחזיר {קובץ: [(עבודה, ראש העבודה, גוף הצעד), ...]}"""
     out = {}
+    top = []; keep = False
+    for l in wf.split('\n'):
+        if re.match(r'^[A-Za-z_]', l):
+            keep = bool(re.match(r'^(env|defaults):', l))
+        if keep and l.strip() and not l.strip().startswith('#'):
+            top.append(l.strip())
     for job, j in _steps(wf).items():
-        jc = tuple(l.strip() for l in j['header'] if re.match(r'^    (if|continue-on-error):', l))
+        jc = tuple(top) + tuple(l.strip() for l in _code(j['header']) if not re.match(r'^\s*steps:\s*$', l))
         for st in j['steps']:
             body = [l for l in st if not l.strip().startswith('#')]
-            sc = tuple(l.strip() for l in body if re.match(r'^(      - |        )(if|continue-on-error):', l))
+            sc = tuple(l.strip() for l in body if l.strip() and not re.match(r'^\s*(-\s+)?name:', l))
             for l in body:
                 if not re.search(r'\b(python3?|node)\b', l):
                     continue
@@ -369,18 +380,24 @@ def a10(tree, base_wfs):
     head = {w: run_conditions(read(os.path.join(wd, w)), names) for w in sorted(os.listdir(wd))}
     base = {w: run_conditions(t, names) for w, t in base_wfs.items() if t}
     bad = []
+    def diff(h, c):
+        """השורות ששונו: מה שיש ב-head ואין בבסיס, ולהפך (לקריאה, בלי כל הצעד)"""
+        hs = {x for t in h for x in t[1] + t[2]}; cs = {x for t in c for x in t[1] + t[2]}
+        return sorted(hs - cs)[:4], sorted(cs - hs)[:4]
     for w, files in base.items():
         for f, conds in files.items():
             h = head.get(w, {}).get(f)
             if h is not None:
                 if h != conds:
-                    bad.append(f'A10 .github/workflows/{w}: the conditions of the step that runs {f} changed vs base: {h} (base {conds})')
+                    add, rem = diff(h, conds)
+                    bad.append(f'A10 .github/workflows/{w}: the step that runs {f} changed vs base (condition, shell, run line or job): added {add}, removed {rem}')
                 continue
-            # הריצה עברה למקום אחר: מותר רק בלי תנאי, או עם אותם תנאים בדיוק
+            # הריצה עברה למקום אחר: מותר רק בצעד בלי תנאי ובלי פקודה שמבטלת כישלון, או זהה לבסיס
             for w2, files2 in head.items():
                 for c in files2.get(f, []):
-                    if (c[1] or c[2]) and c not in conds:
-                        bad.append(f'A10 .github/workflows/{w2}: {f} moved from {w} to a step with a condition not in base: {c}')
+                    risky = [x for x in c[2] if re.match(r'^(-\s+)?(if|continue-on-error):', x) or RISKY.search(x)]
+                    if c not in conds and risky:
+                        bad.append(f'A10 .github/workflows/{w2}: {f} moved from {w} to a step that may not run or may not fail: {risky[:3]}')
     return bad
 
 
@@ -562,8 +579,8 @@ def fixtures(tree):
                             ('S28 B12', 'python -I tests/fast_path.py --selftest', 'fast_path --selftest from the head moved before stage A')):
         t = _copy(tree); _move_before_a(t, W, key)
         out.append((f'{name}: {note}', True, t, None, 'A9'))
-    t = _copy(tree); _sub(t, W, 'run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js', 'run: node tests/claude_slice_003.test.js && node tests/claude_slice_002.test.js')
-    out.append(('S28v B10/B12 near-valid: the node step after stage A changed', False, t, None, ''))
+    t = _copy(tree); _sub(t, W, '      - name: בדיקה עצמית של כלל המסלול', '      - name: (שם תקין) בדיקה עצמית של כלל המסלול')
+    out.append(('S28v B10/B12 near-valid: a test step after stage A renamed', False, t, None, ''))
     # RUNCHECK-FIX-001, ממצא 1 (CodeRabbit 5085556679): צעד אחרי שלב א שמריץ בדיקה מקבל תנאי חדש
     node = '        run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js'
     t = _copy(tree); _sub(t, W, node, '        if: false\n' + node)
@@ -572,6 +589,15 @@ def fixtures(tree):
     out.append(('S29b FIX-1: continue-on-error on the node test step after stage A', True, t, None, 'A10'))
     t = _copy(tree); _sub(t, W, '      - name: בדיקות node בלי דפדפן', '      - name: (שם תקין) בדיקות node בלי דפדפן')
     out.append(('S29v FIX-1 near-valid: the node test step renamed, no new condition', False, t, None, ''))
+    # חוות הדעת השנייה (8190658513): אותו סוג, בשורת הפקודה
+    t = _copy(tree); _sub(t, W, node, node + ' || true')
+    out.append(('S29c FIX-1: || true on the node test command', True, t, None, 'A10'))
+    t = _copy(tree); _sub(t, W, node, node.replace('run: ', 'run: set +e; ') + '; true')
+    out.append(('S29d FIX-1: set +e and ; true around the node test command', True, t, None, 'A10'))
+    t = _copy(tree); _sub(t, W, node, '        shell: bash {0}\n' + node)
+    out.append(('S29e FIX-1: shell without -e on the node test step', True, t, None, 'A10'))
+    t = _copy(tree); _sub(t, W, node, '        # (הערה תקינה) שתי בדיקות node\n' + node)
+    out.append(('S29w FIX-1 near-valid: a comment added in the node test step', False, t, None, ''))
     # ממצא 2 (CodeRabbit 5085556717): הבודק הוחלף בקישור סמלי לעותק זהה
     t = _copy(tree); src = os.path.join(t, 'tools/runcheck.py'); os.rename(src, os.path.join(t, 'tools/runcheck_impl.py')); os.symlink('runcheck_impl.py', src)
     out.append(('S30 FIX-2: tools/runcheck.py replaced by a symbolic link to an identical copy', True, t, None, 'A0'))
