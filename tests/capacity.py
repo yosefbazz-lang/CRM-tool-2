@@ -21,9 +21,9 @@ N_TASKS, N_CONTACTS, LONG = 1000, 300, 5000
 RATIO = 2.0  # TEST-PLAN: "זמנים עד פי 2 מהרגיל"
 RUNS = 3
 
-# זמן הופעת הפריט הראשון ברשימה, מתחילת הטעינה
-FIRST = """<script>(function(){const o=new MutationObserver(()=>{if(document.querySelector('#view li.item')){window.__firstItem=performance.now();o.disconnect()}});
-document.addEventListener('DOMContentLoaded',()=>o.observe(document.getElementById('view')||document.body,{childList:true,subtree:true}))})()</script>"""
+# זמן הטעינה: מתחילת הטעינה ועד שהלשונית "כל הפתוחות" מציגה מספר (הכלי טען את הנתונים וצייר אותם)
+FIRST = """<script>(function(){const ok=()=>{const c=document.querySelector('#tab-all .count'); return c&&Number(c.textContent)>0};
+const o=new MutationObserver(()=>{if(!window.__loadedAt&&ok()){window.__loadedAt=performance.now();o.disconnect()}}); o.observe(document.documentElement,{childList:true,subtree:true,characterData:true})})()</script>"""
 
 # הנתונים הגדולים: נכתבים למאגר המדומה לפני שהכלי נטען (microtask אחרי ה-stub, לפני הסקריפט של הכלי)
 GEN = """<script>(async function(){const db=await window.claude.use('db'); const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
@@ -52,7 +52,6 @@ MEASURE = """async(sel)=>{const two=()=>new Promise(r=>requestAnimationFrame(()=
 SEARCH = """async(q)=>{const two=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const i=document.getElementById('capture'); const t0=performance.now(); i.value=q; i.dispatchEvent(new Event('input',{bubbles:true})); await two(); const t=performance.now()-t0;
   i.value=''; i.dispatchEvent(new Event('input',{bubbles:true})); return t}"""
-TAB = "(n)=>{const b=[...document.querySelectorAll('#tabs button')].find(x=>x.textContent.includes(n)); if(b){b.id=b.id||'cap-tab-'+Math.random().toString(36).slice(2,8); return '#'+b.id} return null}"
 OVERFLOW = "()=>({doc:document.documentElement.scrollWidth-document.documentElement.clientWidth, body:document.body.scrollWidth-document.body.clientWidth})"
 
 
@@ -61,16 +60,15 @@ async def one_run(b, H, w):
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.route('**/*', lambda r: r.fulfill(body=H, content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
     await pg.goto('https://t.test/app')
-    await pg.wait_for_function("()=>window.__firstItem", timeout=60000)
+    await pg.wait_for_function("()=>window.__loadedAt", timeout=60000)
     await pg.wait_for_timeout(500)
-    t = {'טעינה: עד הפריט הראשון ברשימה': await pg.evaluate("()=>window.__firstItem")}
-    over = {}
-    for name in ('כל הפתוחות', 'הסתיימו', 'אנשי קשר', 'למיון', 'מה מחכה לך'):
-        sel = await pg.evaluate(TAB, name)
-        t[f'מעבר ללשונית "{name}"'] = await pg.evaluate(MEASURE, sel) if sel else None
+    t = {'טעינה: עד שהנתונים מוצגים': await pg.evaluate("()=>window.__loadedAt")}
+    over = {'מה מחכה לך': await pg.evaluate(OVERFLOW)}
+    for tid, name in (('all', 'כל הפתוחות'), ('done', 'הסתיימו'), ('contacts', 'אנשי קשר'), ('inbox', 'למיון'), ('today', 'להיום'), ('home', 'מה מחכה לך')):
+        t[f'מעבר ללשונית "{name}"'] = await pg.evaluate(MEASURE, '#tab-' + tid)
         await pg.wait_for_timeout(150); over[name] = await pg.evaluate(OVERFLOW)
     t['חיפוש בשורה הראשית'] = await pg.evaluate(SEARCH, 'משימה 41')
-    sel = await pg.evaluate(TAB, 'כל הפתוחות'); await pg.evaluate(MEASURE, sel)
+    await pg.evaluate(MEASURE, '#tab-all')
     t['פתיחת כרטיס משימה מהרשימה'] = await pg.evaluate("""async()=>{const two=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const c=document.querySelector('#view section.group li.item.cardrow.tile .ccat'); if(!c) return null; const t0=performance.now(); c.click(); await two(); return performance.now()-t0}""")
     await pg.wait_for_timeout(200); over['כרטיס משימה'] = await pg.evaluate(OVERFLOW)
