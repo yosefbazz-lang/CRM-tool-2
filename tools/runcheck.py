@@ -262,7 +262,7 @@ def guard_pieces(wf):
     top = []; keep = False; trig = []; tk = False
     for l in lines:
         if re.match(r'^[A-Za-z_"\']', l):
-            keep = bool(re.match(r'^(env|defaults):', l))
+            keep = bool(re.match(r'''^(["']?)(env|defaults)\1\s*:''', l))  # חוות דעת 8201136001: גם "env": מצוטט
             tk = bool(re.match(r'''^(on|"on"|'on'|true)\s*:''', l))
         if tk and l.strip() and not l.strip().startswith('#'):
             trig.append(l.rstrip())
@@ -649,6 +649,11 @@ def fixtures(tree):
     out.append(('S32b FIX-002: a paths filter added to tests.yml on: pull_request', True, t, None, 'A7'))
     t = _copy(tree); _sub(t, W, '\n  pull_request:\n', '\n  # (הערה תקינה) כל PR\n  pull_request:\n')
     out.append(('S32v FIX-002 near-valid: a comment added in tests.yml on:', False, t, None, ''))
+    # חוות הדעת השנייה (8201136001): מפתח "env": מצוטט ברמת הקובץ, עם משתנה ש-env:file לא מכיר
+    t = _copy(tree); _sub(t, W, '\npermissions:\n', '\n"env":\n  LD_PRELOAD: /tmp/x.so\npermissions:\n')
+    out.append(('S33 FIX-002: a quoted "env": key added at the top of tests.yml', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '\npermissions:\n', "\n'defaults':\n  run:\n    shell: bash {0}\npermissions:\n")
+    out.append(('S33b FIX-002: a quoted \'defaults\': key added at the top of tests.yml', True, t, None, 'A7'))
     t = _copy(tree); src = os.path.join(t, 'tools/runcheck.py'); os.rename(src, os.path.join(t, 'tools/runcheck_impl.py')); os.symlink('runcheck_impl.py', src)
     out.append(('S30 FIX-2: tools/runcheck.py replaced by a symbolic link to an identical copy', True, t, None, 'A0'))
     t = _copy(tree); os.symlink('../AGENTS.md', os.path.join(t, 'tools/agents-link'))
