@@ -17,7 +17,7 @@ async def run(H,res):
         r35['nowrite']=await pf.evaluate("()=>!(window.__w||[]).some(x=>x[1]==='contacts')")
         await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
         await pf.locator('.twin .ebar .btn.primary').click(); await pf.wait_for_timeout(400)
-        r35['saved']=await pf.evaluate("()=>{const w=window.__w||[];return w.some(x=>x[1]==='contacts'&&x[2]==='c2'&&x[3]&&x[3].kind==='client')&&w.some(x=>x[1]==='tasks'&&x[3]&&(x[3].branches||[]).some(b=>b&&b.for_id==='c2'))}")
+        r35['saved']=await pf.evaluate("()=>{const w=window.__w||[];return w.some(x=>x[1]==='contacts'&&x[2]==='c2'&&x[3]&&x[3].kind==='client')&&w.some(x=>x[1]==='tasks'&&x[3]&&(x[3].contact_ids||[]).includes('c2'))}")
         # ✕ בשדה מנקה את הבחירה וחוזר ל"בשבילי"
         await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
         await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150); await pf.evaluate("()=>{if(!document.querySelector('.twin .forpick .fdd-o.on:not(:first-child)')){const o=[...document.querySelectorAll('.twin .forpick .fdd-o')].find(e=>!e.textContent.includes('בשבילי'));o&&o.click()}}"); await pf.wait_for_timeout(200); await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
