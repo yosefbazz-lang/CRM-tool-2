@@ -16,7 +16,7 @@ F5  שני חלונות, אותו שדה: השמירה של חלון ב נכשל
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import html, page, tab, edit, peek, C as CARD  # noqa: E402
+from helpers import html, page, tab, edit, peek  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 UI = """()=>{const b=document.getElementById('banner'), t=document.getElementById('toast'), m=document.getElementById('toast-msg');
@@ -95,10 +95,11 @@ async def f3_delete(b, H):
     r = {}; pg, errs = await page(b, H); await tab(pg, 'כל הפתוחות')
     await pg.evaluate("()=>{window.__failDel=(n,id)=>n==='tasks'&&id==='t1'}")
     await peek(pg, 't1')
-    has = await pg.locator(CARD + ' .trash').count()
-    r['יש כפתור "מחק" בכרטיס המשימה'] = has > 0
-    if has:
-        await pg.locator(CARD + ' .trash').first.click(); await pg.wait_for_timeout(600)
+    # כפתור "מחק" של המשימה (trashBtn), לפי השם שלו לקוראי מסך. ייתכן שהוא בקיפול של הכרטיס, ולכן לחיצה דרך הדף
+    num = await pg.evaluate("()=>window.__get('tasks','t1').num")
+    has = await pg.evaluate("(n)=>{const b=[...document.querySelectorAll('#view button.trash')].find(x=>x.getAttribute('aria-label')==='מחק את משימה #'+n); if(b){b.click(); return true} return false}", num)
+    r['יש כפתור "מחק" למשימה'] = has
+    await pg.wait_for_timeout(600)
     ui = await pg.evaluate(UI)
     r['המשימה חזרה למסך פעם אחת'] = await pg.evaluate("()=>document.querySelectorAll('#task-t1').length===1")
     r['המשימה נשארה באחסון'] = await pg.evaluate("()=>!!window.__get('tasks','t1')")
