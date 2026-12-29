@@ -1315,22 +1315,26 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
 }
 
-/* COORD-005 (29/12/2026): מראה חדש לשורת הלשוניות העליונה – כמו לשוניות דפדפן.
-   הסלקטורים מדויקים (#tabs .tab) כדי לגבור על nav ו-.tab שבקובץ style-base.css.
-   המבנה, הטקסט וההתנהגות לא משתנים: רק המסגרת, הצבע והרוחב של הלשונית. */
-#tabs{gap:6px;padding-inline:2px;align-items:flex-end}
-#tabs .tab{position:relative;border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;
-  padding:8px 14px;min-inline-size:132px;justify-content:center;background:transparent;color:var(--muted)}
-#tabs .tab:not([aria-selected="true"]):hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);
-  border-color:color-mix(in srgb,var(--line) 80%,transparent)}
-#tabs .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line);
-  box-shadow:inset 0 3px 0 0 var(--tabline)}
-#tabs .tab[aria-selected="true"]:hover{background:var(--surface)}
-/* הלשונית הפתוחה מכסה את קו התחתית של הפס, ולכן היא מחוברת לתוכן שמתחתיה */
-#tabs .tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--surface)}
+/* COORD-005 תיקון PR178 (29/12/2026, 8183960686): לשוניות ככותרות פשוטות, לא כתיקייה.
+   בלי מסגרת ובלי פינות של תיקייה, מרווח ברור מהתוכן, והלשונית הפתוחה ברקע צבעוני מעוגל
+   בכל הפינות ואינה מחוברת לתוכן. אותו מראה בשתי שורות הלשוניות: #tabs (למעלה) ו-.tstrip (כרטיס משימה). */
+#tabs .tab,#view li.item.cardrow .tstrip .ttab{border:0!important;outline-offset:2px;background:transparent;
+  border-radius:999px;box-shadow:none;color:var(--muted);margin-bottom:0}
+#tabs .tab::after,#view li.item.cardrow .tstrip .ttab::after{content:none}
+#tabs .tab:not([aria-selected="true"]):hover,#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]):hover{
+  background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+#tabs .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);
+  font-weight:700;border:0!important;border-radius:999px}
+#tabs .tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
+#view li.item.cardrow .tstrip{margin:8px 0 8px;gap:5px}
+#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{background:var(--accent);
+  color:var(--accent-ink);border:0!important;border-radius:999px;box-shadow:none;padding:8px 12px}
+#view li.item.cardrow .tstrip .ttab:not([aria-selected="true"]){background:transparent;border:0!important;color:var(--muted);
+  padding:8px 10px;border-radius:999px}
+#view li.item.cardrow .tarea{margin-top:0}
 @media (max-width:600px){
-  #tabs .tab{min-inline-size:0;padding:6px 9px;border-radius:10px 10px 0 0}
-  #tabs .tab[aria-selected="true"]{box-shadow:inset 0 2px 0 0 var(--tabline)}
+  #tabs .tab{border-radius:999px;padding:6px 10px}
+  #view li.item.cardrow .tstrip .ttab,#view li.item.cardrow .tstrip .ttab[aria-selected="true"]{padding:7px 8px;border-radius:999px}
 }
 </style>
 
