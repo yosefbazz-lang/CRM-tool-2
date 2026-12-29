@@ -271,6 +271,16 @@ def guard_pieces(wf):
                 break
             before += [l.strip() for l in st if 'GITHUB_ENV' in l and not l.strip().startswith('#')]
         out[f'{j}:env-before-checker'] = before
+    # N7 לפי מיקום (ביקורת 8173830588): כל הצעדים מתחילת העבודה ועד הבודק, כולל הצעד שלו, זהים לבסיס (בלי שורות הערה).
+    # כך כל צעד שמשנה את המערכת לפני הבודק נתפס, בלי רשימת מילים: python מזויף בכל נתיב, החלפת הבודק, תהליך ברקע.
+    # המחיר הצפוי: גם צעד תמים חדש לפני הבודק דורש PR נפרד עם ביקורת.
+    for j, stop in (('static', lambda st: STEP_A in st[0]), ('browser', lambda st: PARALLEL in '\n'.join(st))):
+        upto, found = [], False
+        for st in jobs.get(j, {'steps': []})['steps']:
+            upto += _code(st)
+            if stop(st):
+                found = True; break
+        out[f'{j}:steps-to-checker'] = upto if found else 'missing'
     return out
 
 
@@ -288,7 +298,7 @@ def guard_digest(wf):
 
 # האתחול: אין tests.yml עם הבודק בבסיס, ולכן משווים לטביעה של הצעדים כפי שנכנסו ב-PR שמכניס את הבודק.
 # שינוי מכוון בצעדים: PR נפרד שמעדכן גם את הטביעה, עם ביקורת של מי שלא בנה.
-GUARD_DIGEST = 'e4e0fde1bb44eadf2641e272c14fc1769a663d5d27cb78a05f2d85f4fe2c569a'
+GUARD_DIGEST = 'c8faa0bb8473f4850b30a5dfd3eb720548649d6a2e41005b3e6eed625cd6d6bf'
 
 
 def a7(tree, base_wf):
@@ -419,8 +429,8 @@ def fixtures(tree):
     W = '.github/workflows/tests.yml'
     t = _copy(tree); _sub(t, W, '          s4=0; python -I "$RUNCHECK" results', '          s4=0  # python -I "$RUNCHECK" results')
     out.append(('S18 N1: stage B call left only in a comment', True, t, None, 'A7'))
-    t = _copy(tree); _sub(t, W, 'echo "תוצאות: test.py=$s1', 'echo "תוצאות (שינוי תקין): test.py=$s1')
-    out.append(('S18v N1 near-valid: other line in the same step changed', False, t, None, ''))
+    t = _copy(tree); _sub(t, W, '          name: demo-and-screenshots', '          name: demo-and-screenshots-v')
+    out.append(('S18v N1 near-valid: a browser step after the parallel step changed', False, t, None, ''))
     t = _copy(tree); _sub(t, W, ' && [ "$s4" -eq 0 ]', '')
     out.append(('S19 N2: stage B result dropped from the final condition', True, t, None, 'A7'))
     t = _copy(tree); _sub(t, W, '        # במקום 27+6+1 דקות ברצף', '        # (הערה תקינה) במקום 27+6+1 דקות ברצף')
@@ -445,7 +455,20 @@ def fixtures(tree):
     t = _copy(tree); _sub(t, W, '      - name: ' + STEP_B, '      - name: הכנה\n        run: echo "LD_PRELOAD=/tmp/x.so" >> "$GITHUB_ENV"\n      - name: ' + STEP_B)
     out.append(('S22c N7: new $GITHUB_ENV write before the checker in browser', True, t, None, 'A7'))
     t = _copy(tree); _sub(t, W, '      - name: ' + STEP_A, '      - name: הכנה תקינה\n        run: echo "הכנה בלי שינוי סביבה"\n      - name: ' + STEP_A)
-    out.append(('S22v N7 near-valid: new harmless step before stage A', False, t, None, ''))
+    out.append(('S22x harmless new step before stage A: expected red, needs a separate PR', True, t, None, 'A7'))
+    # B1b, B1c, B8, B9 (ביקורת 8173830588): שינוי המערכת לפני הבודק בלי אף מילה שמורה
+    fk = "printf '#!/bin/sh\\nexit 0\\n'"
+    t = _copy(tree); _sub(t, W, '      - name: ' + STEP_A, '      - name: הכנה\n        run: sudo sh -c "' + fk.replace("'", '') + ' > /usr/local/bin/python && chmod +x /usr/local/bin/python"\n      - name: ' + STEP_A)
+    out.append(('S23 B1b: fake python in /usr/local/bin before stage A', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '      - name: ' + STEP_A, '      - name: הכנה\n        run: ' + fk + ' > "$(command -v python)"\n      - name: ' + STEP_A)
+    out.append(('S24 B1c: the python file replaced in place before stage A', True, t, None, 'A7'))
+    pip = '      - run: pip install playwright pillow'
+    t = _copy(tree); _sub(t, W, pip, '      - name: הכנה\n        run: printf "import sys\\nsys.exit(0)\\n" > "$RUNNER_TEMP/runcheck.py"\n' + pip)
+    out.append(('S25 B8: the base checker replaced after stage B, before the parallel step', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, pip, '      - name: הכנה\n        run: (while true; do cp /tmp/full.json /tmp/test-results.json; sleep 1; done) > /dev/null 2>&1 &\n' + pip)
+    out.append(('S26 B9: background process rewrites the results file before the parallel step', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '      - name: נאמנות הכללים המחולצים', '      - name: הכנה תקינה אחרי שלב א\n        run: echo hi\n      - name: נאמנות הכללים המחולצים')
+    out.append(('S26v near-valid: new step in static after stage A', False, t, None, ''))
     return exp0, out
 
 
