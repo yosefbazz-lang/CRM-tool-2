@@ -10,13 +10,13 @@ workflow משלו: .github/workflows/fault-tolerance.yml.
 עבר כש (TEST-PLAN): "כשל מוצג מיד, בלי שהמסך מראה 'נשמר'; אין אובדן ואין כפילות".
 F1  יצירה שנכשלת: הודעת כשל, המשימה לא במסך ולא באחסון, ואין הודעת הצלחה שנשארת על המסך. ניסיון חוזר יוצר בדיוק אחת.
 F2  אחסון שנכשל באמצע רצף שמירות: השמירה הראשונה נשארת, השנייה חוזרת אחורה, והמסך שווה לאחסון.
-F3  מחיקה שנכשלת: המשימה חוזרת למסך פעם אחת, נשארת באחסון, והודעת כשל.
+F3  מחיקה שנכשלת (איש קשר; בכרטיס משימה אין היום "מחק"): חוזר למסך פעם אחת, נשאר באחסון עם הקישורים שלו, והודעת כשל.
 F4  שני חלונות על אותה משימה, כל אחד משנה שדה אחר: אחרי העדכונים בין החלונות לשניהם יש את שני השינויים. אין אובדן ואין כפילות.
 F5  שני חלונות, אותו שדה: השמירה של חלון ב נכשלת אחרי שהגיע השינוי של חלון א. החזרה אחורה לא מוחקת את השינוי של א.
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import html, page, tab, edit, peek  # noqa: E402
+from helpers import html, page, tab, edit, csel  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 UI = """()=>{const b=document.getElementById('banner'), t=document.getElementById('toast'), m=document.getElementById('toast-msg');
@@ -92,22 +92,22 @@ async def f2_mid_sequence(b, H):
 
 
 async def f3_delete(b, H):
-    r = {}; pg, errs = await page(b, H); await tab(pg, 'כל הפתוחות')
-    await pg.evaluate("()=>{window.__failDel=(n,id)=>n==='tasks'&&id==='t1'}")
-    await peek(pg, 't1')
-    # כפתור "מחק" של המשימה (trashBtn), לפי השם שלו לקוראי מסך. ייתכן שהוא בקיפול של הכרטיס, ולכן לחיצה דרך הדף
-    num = await pg.evaluate("()=>window.__get('tasks','t1').num")
-    has = await pg.evaluate("(n)=>{const b=[...document.querySelectorAll('#view button.trash')].find(x=>x.getAttribute('aria-label')==='מחק את משימה #'+n); if(b){b.click(); return true} return false}", num)
-    r['יש כפתור "מחק" למשימה'] = has
-    await pg.wait_for_timeout(600)
+    # במסך של היום אין כפתור "מחק" בכרטיס משימה, ויש בכרטיס איש קשר (כמו ב-T127). שניהם עוברים באותה פונקציית מחיקה (remove)
+    r = {}; pg, errs = await page(b, H)
+    await pg.evaluate("()=>{window.__failDel=(n,id)=>n==='contacts'&&id==='c3'}")
+    await tab(pg, 'אנשי קשר'); await csel(pg, 'c3')
+    if await pg.locator('#view #ccard-c3 .foldbtn.fa[aria-expanded="false"]').count():
+        await pg.click('#view #ccard-c3 .foldbtn.fa'); await pg.wait_for_timeout(250)
+    d = pg.locator('#view #ccard-c3 .trash')
+    r['יש כפתור "מחק" לאיש הקשר'] = await d.count() > 0
+    if await d.count():
+        await d.first.click(); await pg.wait_for_timeout(900)
     ui = await pg.evaluate(UI)
-    if not has:  # מה כן יש על המסך, כדי לתקן את הבדיקה אם הכפתור עבר מקום
-        ui['trash'] = await pg.evaluate("()=>[...document.querySelectorAll('button.trash,[aria-label^=\"מחק\"]')].map(x=>(x.getAttribute('aria-label')||x.textContent).trim()).slice(0,8)")
-        ui['twin'] = await pg.evaluate("()=>{const w=document.querySelector('.twin'); return w?w.className:null}")
-    r['המשימה חזרה למסך פעם אחת'] = await pg.evaluate("()=>document.querySelectorAll('#task-t1').length===1")
-    r['המשימה נשארה באחסון'] = await pg.evaluate("()=>!!window.__get('tasks','t1')")
+    r['איש הקשר חזר למסך פעם אחת'] = await pg.evaluate("()=>document.querySelectorAll('#crow-c3').length===1")
+    r['איש הקשר נשאר באחסון'] = await pg.evaluate("()=>!!window.__get('contacts','c3')")
+    r['הקישורים שלו למשימות נשארו באחסון'] = await pg.evaluate("()=>window.__all('tasks').some(t=>(t.contact_ids||[]).includes('c3'))")
     r['הודעת כשל גלויה'] = 'לא נשמרה' in ui['banner']
-    r['אין הודעת הצלחה ("נמחקה")'] = not success_shown(ui)
+    r['אין הודעת הצלחה ("נמחק")'] = not success_shown(ui) and 'נמחק' not in ui['toast']
     r['בלי שגיאות בדף'] = not errs
     await pg.close(); return r, ui
 
@@ -157,7 +157,7 @@ async def f5_two_windows_same_field(b, H):
 
 
 CASES = (('F1', 'יצירה שנכשלת', f1_create), ('F2', 'אחסון שנכשל באמצע רצף שמירות', f2_mid_sequence),
-         ('F3', 'מחיקה שנכשלת', f3_delete), ('F4', 'שני חלונות, שדות שונים', f4_two_windows_fields),
+         ('F3', 'מחיקה שנכשלת (איש קשר)', f3_delete), ('F4', 'שני חלונות, שדות שונים', f4_two_windows_fields),
          ('F5', 'שני חלונות, אותו שדה, שמירה שנכשלת אחרי שינוי מהחלון השני', f5_two_windows_same_field))
 
 
