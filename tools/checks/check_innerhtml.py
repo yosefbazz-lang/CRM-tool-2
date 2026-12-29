@@ -17,11 +17,11 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'innerhtml_baseline.txt')
-# כתיבה ל-innerHTML או outerHTML (= או +=, לא השוואה ==), גם בסוגריים (el['innerHTML']=) וגם כשה-= בשורה הבאה;
+# כתיבה ל-innerHTML או outerHTML (=, +=, ||=, ??= או &&=, לא השוואה ==), גם בסוגריים (el['innerHTML']=) וגם כשה-= בשורה הבאה;
 # insertAdjacentHTML(, document.write(ln)(, setHTMLUnsafe( ו-createContextualFragment(.
 # קריאה של outerHTML (למשל tail+=e.outerHTML) אינה כתיבה ואינה נתפסת. הסריקה על הקובץ כולו, לא שורה-שורה.
 PATTERN = re.compile(
-    r'(?:\.|\[\s*[\'"`])(?:inner|outer)HTML(?:[\'"`]\s*\])?\s*\+?=(?!=)'
+    r'(?:\.|\[\s*[\'"`])(?:inner|outer)HTML(?:[\'"`]\s*\])?\s*(?:\+|\|\||\?\?|&&)?=(?!=)'
     r'|\.insertAdjacentHTML\s*\(|\bdocument\s*\.\s*write(?:ln)?\s*\('
     r'|\.setHTMLUnsafe\s*\(|\.createContextualFragment\s*\(')
 
@@ -57,15 +57,26 @@ def load_baseline(path=BASELINE):
 
 
 def base_baseline(ref=None):
-    """רשימת הבסיס כפי שהיא בענף הבסיס (git show). None אם אין git, אין בסיס, או שהקובץ עוד לא קיים בבסיס."""
+    """רשימת הבסיס כפי שהיא בענף הבסיס (git show).
+    None: הקובץ עוד לא קיים בבסיס (ה-PR שמכניס אותו), או שאין git מחוץ ל-CI.
+    ב-CI (GITHUB_ACTIONS), כשאי אפשר לקרוא את הבסיס, נכשלים ולא מדלגים (ביקורת 8191913401)."""
     ref = ref or os.environ.get('INNERHTML_BASE_REF') or 'origin/main'
+    in_ci = bool(os.environ.get('GITHUB_ACTIONS'))
     try:
+        ok_ref = subprocess.run(['git', '-C', ROOT, 'rev-parse', '--verify', '--quiet', ref + '^{commit}'],
+                                capture_output=True, text=True, timeout=30).returncode == 0
         r = subprocess.run(['git', '-C', ROOT, 'show', f'{ref}:tools/checks/innerhtml_baseline.txt'],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, timeout=30) if ok_ref else None
     except (OSError, subprocess.SubprocessError):
+        if in_ci:
+            raise SystemExit('✗ אין git ב-CI: אי אפשר לבדוק שרשימת הבסיס לא גדלה')
+        return None
+    if not ok_ref:
+        if in_ci:
+            raise SystemExit(f'✗ ענף הבסיס {ref} לא נמצא ב-CI (fetch-depth?): אי אפשר לבדוק שרשימת הבסיס לא גדלה')
         return None
     if r.returncode != 0:
-        return None
+        return None  # הענף קיים והקובץ עוד לא נמצא בו: ה-PR שמכניס את הבדיקה
     return [squash(l) for l in r.stdout.splitlines() if l.strip() and not l.startswith('#')]
 
 
@@ -163,6 +174,9 @@ def selftest():
                 ('el["outerHTML"] += name;', '["outerHTML"] +=', ''),
                 ("y.innerHTML\n  = name;", '= בשורה הבאה', ''),
                 ("r.setHTMLUnsafe(name);", 'setHTMLUnsafe', ''),
+                ("a.innerHTML ||= name;", '||=', ''),
+                ("a.innerHTML ??= name;", '??=', ''),
+                ("a.innerHTML &&= name;", '&&=', ''),
                 ("document.createRange().createContextualFragment(name);", 'createContextualFragment', ''),
                 ("t.innerHTML = name;", 'תת-תיקייה', 'sub')]:
             with tempfile.TemporaryDirectory() as d2:
@@ -205,7 +219,7 @@ def selftest():
         for b in bad:
             print(' -', b)
         return 1
-    print('✓ בדיקת innerHTML: מופע חדש נופל, מופע רשום עובר, וגם +=, סוגריים, = בשורה הבאה, outerHTML, insertAdjacentHTML, document.write, setHTMLUnsafe ו-createContextualFragment נתפסים, גם בתת-תיקייה; רשומה שנוספה לרשימה באותו PR נופלת; השוואה וקריאה לא')
+    print('✓ בדיקת innerHTML: מופע חדש נופל, מופע רשום עובר, וגם +=, ||=, ??=, &&=, סוגריים, = בשורה הבאה, outerHTML, insertAdjacentHTML, document.write, setHTMLUnsafe ו-createContextualFragment נתפסים, גם בתת-תיקייה; רשומה שנוספה לרשימה באותו PR נופלת; השוואה וקריאה לא')
     return 0
 
 
