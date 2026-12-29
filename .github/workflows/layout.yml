@@ -5,6 +5,12 @@ name: בדיקת פריסה בשישה רוחבים
 # ב-main הבדיקה לא רצה, כדי שלא יהיו כשלים קבועים (ומיילים) עד שהתיקונים בפנים.
 # RMG-76.3 (15/12/2026): המאגר גלוי לציבור, הדקות בחינם – רצה בכל PR (פתיחה וכל דחיפה) ובהפעלה ידנית.
 # ענף שמסתיים ב"-צילומים" – גם בדחיפה (push), צילום מלא בלי כישלון, והצילומים נדחפים לענף <שם הענף>-shots לקריאה בלי הורדה.
+# OPENHANDS-LAYOUT-SPLIT-001 (28/12/2026): העבודה פוצלה לשלוש עבודות מקבילות ולשער.
+# לפני: שלב אחד שמריץ את tests/layout.py שלוש פעמים ברצף (בדיקה עצמית, אודיט לפני, אודיט אחרי) –
+# 19:02 דקות, מתוכן 18:25 בשני האודיטים (ריצה 52245570001). אחרי: שלוש העבודות רצות זו לצד זו,
+# והמסלול הקריטי הוא אודיט אחד (~9:12). אין בדיקה שהוסרה, קוצרה או דולגה – אותן פקודות ואותן השוואות,
+# העבודות רק אינן ממתינות זו לזו. שער `layout` (השם נשמר: זו בדיקת החובה בהגנת main) מריץ את ההשוואה
+# וחייב את שלושתן. הפירוט וההוכחה: docs/LAYOUT-SPLIT.md
 on:
   pull_request:
   workflow_dispatch:
@@ -16,9 +22,12 @@ concurrency:
   group: layout-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
-  layout:
+  route:
+    # המסלול נקבע פעם אחת, ושלוש העבודות והשער קוראים את אותה תוצאה (outputs.fast).
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
+    outputs:
+      fast: ${{ steps.route.outputs.fast }}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -40,40 +49,132 @@ jobs:
             echo "מסלול מלא: האירוע $EVENT, או שאין כלל מסלול בגרסה הקודמת"
             echo "fast=false" >> "$GITHUB_OUTPUT"
           fi
+
+  selftest:
+    # בדיקה עצמית: תקלות שמוכנסות בכוונה חייבות להיתפס. 8.4 שניות.
+    needs: route
+    if: needs.route.outputs.fast != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: python tools/build.py
-        if: steps.route.outputs.fast != 'true'
-      - run: pip install playwright && python -m playwright install --with-deps chromium
-        if: steps.route.outputs.fast != 'true'
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: בדיקה עצמית – שדה צר, כפתור מכוסה ורכיב מחוץ למסך שהוכנסו בכוונה חייבים להיתפס
-        if: steps.route.outputs.fast != 'true'
         continue-on-error: ${{ github.event_name == 'push' }}
         run: python tests/layout.py index.html --selftest
+
+  before:
+    # האודיט של הגרסה הקודמת (בסיס ההשוואה). ב-PR בלבד, כמו קודם. ~9:12.
+    needs: route
+    if: (github.event_name == 'pull_request') && needs.route.outputs.fast != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: הגרסה הקודמת (בסיס ההשוואה)
-        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
         continue-on-error: true
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           git show "$BASE:index.html" > /tmp/prev.html
           python tests/layout.py /tmp/prev.html /tmp/audit/before
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: layout-before, path: /tmp/audit/before, retention-days: "${{ github.ref == 'refs/heads/main' && 3 || 1 }}"}
+        # שם הארטיפקט השתנה מ-layout-shots לשניים (layout-before/layout-after): אותו תוכן בדיוק,
+        # כדי שכל עבודה תעלה את שלה בלי לחכות לשנייה. אין במאגר צרכן של השם הישן.
+
+  after:
+    # האודיט של הגרסה הזו. ~9:13.
+    needs: route
+    if: needs.route.outputs.fast != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: הגרסה הזו
-        if: steps.route.outputs.fast != 'true'
         continue-on-error: true
         run: python tests/layout.py index.html /tmp/audit/after
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: layout-after, path: /tmp/audit/after, retention-days: "${{ github.ref == 'refs/heads/main' && 3 || 1 }}"}
+
+  layout:
+    # שער (OPENHANDS-LAYOUT-SPLIT-001). השם `layout` נשאר בכוונה: זו בדיקת החובה בהגנת main (D-007).
+    # ירוק רק אם route הצליח, selftest הצליח, before הצליח או דולג (רק כשאינו PR),
+    # after הצליח, וההשוואה עצמה עברה. כל כשל בעבודה אחת מוריד את `layout` לאדום.
+    needs: [route, selftest, before, after]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: תוצאת העבודות
+        env:
+          ROUTE: ${{ needs.route.result }}
+          FAST: ${{ needs.route.outputs.fast }}
+          SELFTEST: ${{ needs.selftest.result }}
+          BEFORE: ${{ needs.before.result }}
+          AFTER: ${{ needs.after.result }}
+        run: |
+          echo "route=$ROUTE fast=$FAST selftest=$SELFTEST before=$BEFORE after=$AFTER"
+      - name: הורדת דוח "לפני"
+        if: (github.event_name == 'pull_request') && needs.route.outputs.fast != 'true'
+        # המשך גם אם הארטיפקט חסר, בדיוק כמו היום: ב-PR ההשוואה עצמה נכשלת על דוח חסר (אדום),
+        # ובדחיפה שאינה PR אין השוואה – וקריסת אודיט שם לא אמורה להפיל את דחיפת הצילומים.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with: {name: layout-before, path: /tmp/audit/before}
+      - name: הורדת דוח "אחרי"
+        if: needs.route.outputs.fast != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with: {name: layout-after, path: /tmp/audit/after}
       - name: ההשוואה סופרת מופעים (בדיקה עצמית, פער 11)
-        if: steps.route.outputs.fast != 'true'
         run: python tests/layout_compare_selftest.py
       - name: ב-PR – נכשל רק על שגיאות פריסה חדשות
-        if: (github.event_name == 'pull_request') && steps.route.outputs.fast != 'true'
+        if: (github.event_name == 'pull_request') && needs.route.outputs.fast != 'true'
         run: python tests/layout_compare.py /tmp/audit/before/report.json /tmp/audit/after/report.json "$GITHUB_STEP_SUMMARY"
       - name: סיכום מלא בעמוד ההרצה
-        if: always() && steps.route.outputs.fast != 'true'
+        if: always() && needs.route.outputs.fast != 'true'
         run: test -f /tmp/audit/after/report.md && cat /tmp/audit/after/report.md >> "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.route.outputs.fast != 'true'
-        with: {name: layout-shots, path: /tmp/audit, retention-days: "${{ github.ref == 'refs/heads/main' && 3 || 1 }}"}  # חיסכון באחסון (#14): יום אחד (3 ב-main). הצילומים לקריאה נמצאים בענף ה-shots
       - name: הצילומים לענף נפרד (לקריאה בלי הורדה, רק בענפי בדיקה)
-        if: (always() && github.event_name == 'push') && steps.route.outputs.fast != 'true'
+        if: (always() && github.event_name == 'push') && needs.route.outputs.fast != 'true'
         env:
           TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -83,3 +184,32 @@ jobs:
           git add -A
           git -c user.name='Claude (layout)' -c user.email=noreply@anthropic.com commit -qm "צילומי בדיקת פריסה של ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${TOKEN}@github.com/${REPO}.git" shots:${GITHUB_REF_NAME}-shots
+
+      - name: שער – שלוש העבודות עברו
+        env:
+          ROUTE: ${{ needs.route.result }}
+          FAST: ${{ needs.route.outputs.fast }}
+          SELFTEST: ${{ needs.selftest.result }}
+          BEFORE: ${{ needs.before.result }}
+          AFTER: ${{ needs.after.result }}
+        run: |
+          ok=1
+          [ "$ROUTE" = success ] || { echo "::error::קביעת המסלול לא עברה ($ROUTE)"; ok=0; }
+          if [ "$FAST" = true ]; then
+            # מסלול מהיר (PR של מסמכים בלבד): שלוש עבודות הדפדפן דולגו מרצון, אחרי שהמסלול עצמו עבר.
+            for v in "$SELFTEST" "$BEFORE" "$AFTER"; do
+              case "$v" in success|skipped) ;; *) echo "::error::מסלול מהיר, אבל עבודה הסתיימה ב-$v ולא בדילוג"; ok=0;; esac
+            done
+            echo "✓ מסלול מהיר: עבודות הדפדפן דולגו מרצון"
+          else
+            [ "$SELFTEST" = success ] || { echo "::error::הבדיקה העצמית לא עברה ($SELFTEST)"; ok=0; }
+            [ "$AFTER" = success ] || { echo "::error::האודיט של הגרסה הזו לא עבר ($AFTER)"; ok=0; }
+            if [ "${{ github.event_name }}" = pull_request ]; then
+              [ "$BEFORE" = success ] || { echo "::error::האודיט של הגרסה הקודמת לא עבר ($BEFORE) או דולג ב-PR"; ok=0; }
+            else
+              [ "$BEFORE" = skipped ] || { echo "::error::בדחיפה שאינה PR האודיט של 'לפני' אמור להיות מדולג ($BEFORE)"; ok=0; }
+            fi
+            if [ "$ok" = 1 ]; then echo "✓ שלוש העבודות עברו וההשוואה רצה"; fi
+          fi
+          [ "$ok" = 1 ] || exit 1
+          echo "✓ 'בדיקת פריסה' ירוק"
