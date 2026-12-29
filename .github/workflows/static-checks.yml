@@ -1,0 +1,35 @@
+name: בדיקות סטטיות
+# OPENHANDS-QUEUE-001 פריט 1: מריץ אחד לכל בדיקות השפיות הסטטיות ב-tools/checks/.
+# כל בדיקה חדשה = קובץ אחד בלבד (check_*.py), ולכן הפריטים הבאים לא מתנגשים ב-workflow.
+# בלי דפדפן ובלי רשת. אינו בדיקת חובה על main (לא נוסף ל-required checks).
+on:
+  pull_request:
+    paths:
+      - 'tools/checks/**'
+      - '.github/workflows/static-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/checks/**'
+      - '.github/workflows/static-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: static-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: בדיקה עצמית של המריץ
+        run: python3 tools/checks/run_all.py --selftest
+      - name: כל הבדיקות הסטטיות
+        run: python3 tools/checks/run_all.py
