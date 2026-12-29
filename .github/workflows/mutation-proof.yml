@@ -4,6 +4,8 @@
 name: הוכחת מוטציות
 on:
   workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: mutation-proof-${{ github.ref }}
   cancel-in-progress: true
@@ -20,9 +22,11 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
-      - name: התקנת דפדפן
+      - name: התקנת דפדפן (גרסה נעולה ב-tests/playwright.lock)
+        # נעילה: רק הגרסה שב-tests/playwright.lock (playwright==1.66.1). אין fallback לא-נעול.
         run: |
-          if [ -f tests/playwright.lock ]; then pip install -r tests/playwright.lock; else pip install playwright; fi
+          test -f tests/playwright.lock
+          pip install -r tests/playwright.lock
           python -m playwright install --with-deps chromium
       - name: בונים index.html מ-src/
         run: python3 tools/build.py
