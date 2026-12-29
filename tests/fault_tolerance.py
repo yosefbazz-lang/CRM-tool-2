@@ -168,12 +168,6 @@ async def f5_two_windows_same_field(b, H):
     await A.close(); await B.close(); return r, {**ui, 'tile': tile[:120]}
 
 
-CASES = (('F1', 'יצירה שנכשלת', f1_create), ('F2', 'אחסון שנכשל באמצע רצף שמירות', f2_mid_sequence),
-         ('F3', 'מחיקה שנכשלת (איש קשר)', f3_delete), ('F4', 'שני חלונות, שדות שונים', f4_two_windows_fields),
-         ('F5', 'שני חלונות, אותו שדה, שמירה שנכשלת אחרי שינוי מהחלון השני', f5_two_windows_same_field),
-         ('F6', 'טעינה איטית (המשימות אחרי 3 שניות)', f6_slow_load))
-
-
 async def f6_slow_load(b, H):
     r = {}; Hs = H.replace('<script id="src0-s">', SLOW + '<script id="src0-s">', 1)
     pg, errs = await page(b, Hs)  # page() מחכה 0.5 שניות: אנשי הקשר הגיעו, המשימות עוד לא
@@ -204,6 +198,12 @@ async def f6_slow_load(b, H):
     r['אין שגיאות בדף'] = not errs
     ui = await pg.evaluate(UI); await pg.close()
     return r, {**ui, 'errs': errs[:3], 'ids': len(ids), 'want': len(want)}
+
+
+CASES = (('F1', 'יצירה שנכשלת', f1_create), ('F2', 'אחסון שנכשל באמצע רצף שמירות', f2_mid_sequence),
+         ('F3', 'מחיקה שנכשלת (איש קשר)', f3_delete), ('F4', 'שני חלונות, שדות שונים', f4_two_windows_fields),
+         ('F5', 'שני חלונות, אותו שדה, שמירה שנכשלת אחרי שינוי מהחלון השני', f5_two_windows_same_field),
+         ('F6', 'טעינה איטית (המשימות אחרי 3 שניות)', f6_slow_load))
 
 
 async def main(path):
