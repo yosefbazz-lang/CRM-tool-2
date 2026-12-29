@@ -9,7 +9,8 @@ workflow משלו: .github/workflows/capacity.yml.
 כל הנתונים בדויים (שמות "איש קשר 17", "משימה 412").
 
 עבר כש (TEST-PLAN): "אין שגיאה, אין חריגה מהמסך, זמנים עד פי 2 מהרגיל".
-"הרגיל" הוא כמות הנתונים של הכלי האמיתי, כמו בבדיקת הפריסה: window.__heavy (כ-30 אנשי קשר וכ-40 משימות).
+"הרגיל" הוא הספים של זמן התגובה ב-TEST-PLAN (טעינה 1.5 ש', לשונית / חלון / חיפוש 200 מ"ש), ולכן הסף כאן 3,000 ו-400 מ"ש.
+לצד כל זמן מודפסת גם ריצה בכמות של הכלי האמיתי (window.__heavy, כ-30 אנשי קשר וכ-40 משימות), למידע.
 כל זמן נמדד בתוך הדף (performance.now) מהלחיצה ועד אחרי שני פריימים, חציון של שלוש ריצות. התוצאה המלאה ב-/tmp/capacity.json.
 """
 import asyncio, json, os, statistics, sys
@@ -18,7 +19,11 @@ from helpers import STUB, html  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 N_TASKS, N_CONTACTS, LONG = 1000, 300, 5000
-RATIO = 2.0  # TEST-PLAN: "זמנים עד פי 2 מהרגיל"
+RATIO = 2.0  # TEST-PLAN, קיבולת: "זמנים עד פי 2 מהרגיל"
+# "הרגיל" לפי TEST-PLAN, זמן תגובה (חלק א.2, והשורה "ביצועים וקיבולת: ... עם הספים שבחלק א.2"):
+# טעינה עד 1.5 ש'; פתיחת חלון / לשונית / חיפוש עד 200 מ"ש. כאן הסף הוא פי 2 מהם: 3,000 ו-400 מ"ש.
+# היחס לריצה הרגילה מודפס ליד כל זמן, למידע. הוא לא התנאי, כי ברגיל הזמנים 10–50 מ"ש, ופי 2 מהם הוא רעש של מכונה.
+LIMIT_LOAD, LIMIT_ACT = 1500 * RATIO, 200 * RATIO
 RUNS = 3
 
 # זמן הטעינה: מתחילת הטעינה ועד שהלשונית "כל הפתוחות" מציגה מספר (הכלי טען את הנתונים וצייר אותם)
@@ -100,9 +105,9 @@ async def main(path):
         for scr, v in ov.items():
             r[f'{w}: אין חריגה לרוחב ב"{scr}"'] = v['doc'] <= 1 and v['body'] <= 1
     for k, v in big['median_ms'].items():
-        b0 = base['median_ms'].get(k)
-        ok = v == v and b0 is not None and b0 == b0 and v <= RATIO * max(b0, 1.0)
-        r[f'{k}: {v:.0f} מ"ש מול {b0:.0f} ברגיל (עד פי {RATIO:g})'] = ok
+        b0 = base['median_ms'].get(k); lim = LIMIT_LOAD if k.startswith('טעינה') else LIMIT_ACT
+        ok = v == v and v <= lim
+        r[f'{k}: {v:.0f} מ"ש (סף {lim:.0f}; ברגיל {b0:.0f}, פי {v / max(b0, 1.0):.1f})'] = ok
     out['checks'] = r
     json.dump(out, open('/tmp/capacity.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     fails = [k for k, v in r.items() if not v]
