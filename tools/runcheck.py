@@ -247,7 +247,38 @@ def guard_pieces(wf):
                 out[f'{j}:parallel:keys'] = [l.strip() for l in body if re.match(r'^        (if|continue-on-error|shell|working-directory|timeout-minutes):', l)]
                 out[f'{j}:parallel:runcheck'] = [l.strip() for l in body if re.search(r'RUNCHECK|runcheck|\bs4\b|test-results\.json', l)]
                 out[f'{j}:parallel:last'] = body[-1].strip()
+    # N7: כל ראש העבודה (runs-on, container, env, defaults ...) של static ו-browser, בלי שורות הערה
+    for j in ('static', 'browser'):
+        if j in jobs:
+            out[f'{j}:job-header'] = _code(jobs[j]['header'])
+    # N6: עבודת tests, השער שהוא בדיקת החובה, נשמרת כולה (בלי שורות הערה): כל החלשה של התנאי, למשל "elif true"
+    out['tests:job'] = _code(jobs['tests']['header'] + [l for st in jobs['tests']['steps'] for l in st]) if 'tests' in jobs else 'missing'
+    # N7: שינוי הסביבה שבה הבודק רץ. בכל הקובץ: כתיבה ל-$GITHUB_PATH, BASH_ENV, PYTHON* או RUNCHECK.
+    # ב-static לפני שלב א, וב-browser לפני הצעד המקבילי: כל כתיבה ל-$GITHUB_ENV. ומפתחות env/defaults ברמת הקובץ.
+    lines = wf.split('\n')
+    out['env:file'] = [l.strip() for l in lines if not l.strip().startswith('#') and ENV_RE.search(l)]
+    top = []; keep = False
+    for l in lines:
+        if re.match(r'^[A-Za-z_]', l):
+            keep = bool(re.match(r'^(env|defaults):', l))
+        if keep and l.strip() and not l.strip().startswith('#'):
+            top.append(l.rstrip())
+    out['env:top'] = top
+    for j, stop in (('static', lambda st: STEP_A in st[0]), ('browser', lambda st: PARALLEL in '\n'.join(st))):
+        before = []
+        for st in jobs.get(j, {'steps': []})['steps']:
+            if stop(st):
+                break
+            before += [l.strip() for l in st if 'GITHUB_ENV' in l and not l.strip().startswith('#')]
+        out[f'{j}:env-before-checker'] = before
     return out
+
+
+def _code(ls):
+    return [l.rstrip() for l in ls if l.strip() and not l.strip().startswith('#')]
+
+
+ENV_RE = re.compile(r'GITHUB_PATH|BASH_ENV|\bPYTHON\w*|\bRUNCHECK\b|^\s*ENV\s*:|\bPATH\s*[:=]')
 
 
 def guard_digest(wf):
@@ -257,7 +288,7 @@ def guard_digest(wf):
 
 # האתחול: אין tests.yml עם הבודק בבסיס, ולכן משווים לטביעה של הצעדים כפי שנכנסו ב-PR שמכניס את הבודק.
 # שינוי מכוון בצעדים: PR נפרד שמעדכן גם את הטביעה, עם ביקורת של מי שלא בנה.
-GUARD_DIGEST = '6d6148928f2b8a4857e45b44e6538ccc31fe2223c135db1bf7d9405a4fda48b0'
+GUARD_DIGEST = 'e4e0fde1bb44eadf2641e272c14fc1769a663d5d27cb78a05f2d85f4fe2c569a'
 
 
 def a7(tree, base_wf):
@@ -399,6 +430,22 @@ def fixtures(tree):
     out.append(('S20 N2b: stage A runs the head checker instead of the base one', True, t, None, 'A7'))
     t = _copy(tree); _sub(t, W, '      - name: נאמנות הכללים המחולצים', '      - name: (שם תקין) נאמנות הכללים המחולצים')
     out.append(('S20v N2b near-valid: a neighbouring static step renamed', False, t, None, ''))
+    # N6: השער tests מקבל כל תוצאה של browser
+    t = _copy(tree); _sub(t, W, '          elif [ "$BROWSER" = success ]; then', '          elif true; then')
+    out.append(('S21 N6: the tests gate accepts any browser result (elif true)', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '    # כל בדיקה שנפלה בעבודה אחת', '    # (הערה תקינה) כל בדיקה שנפלה בעבודה אחת')
+    out.append(('S21v N6 near-valid: a comment in the tests job changed', False, t, None, ''))
+    # N7: צעד חדש לפני שלב א ששם python מזויף ב-$GITHUB_PATH
+    fake = ('      - name: הכנה\n        run: |\n          mkdir -p /tmp/fake && printf \'#!/bin/sh\\nexit 0\\n\' > /tmp/fake/python && chmod +x /tmp/fake/python\n'
+            '          echo /tmp/fake >> "$GITHUB_PATH"\n')
+    t = _copy(tree); _sub(t, W, '      - name: ' + STEP_A, fake + '      - name: ' + STEP_A)
+    out.append(('S22 N7: new step before stage A puts a fake python on $GITHUB_PATH', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '      - name: ' + STEP_A, '      - name: הכנה\n        env:\n          PYTHONPATH: /tmp/fake\n        run: echo hi\n      - name: ' + STEP_A)
+    out.append(('S22b N7: new step sets PYTHONPATH', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '      - name: ' + STEP_B, '      - name: הכנה\n        run: echo "LD_PRELOAD=/tmp/x.so" >> "$GITHUB_ENV"\n      - name: ' + STEP_B)
+    out.append(('S22c N7: new $GITHUB_ENV write before the checker in browser', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '      - name: ' + STEP_A, '      - name: הכנה תקינה\n        run: echo "הכנה בלי שינוי סביבה"\n      - name: ' + STEP_A)
+    out.append(('S22v N7 near-valid: new harmless step before stage A', False, t, None, ''))
     return exp0, out
 
 
