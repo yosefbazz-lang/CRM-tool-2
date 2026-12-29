@@ -13,6 +13,10 @@ F2  אחסון שנכשל באמצע רצף שמירות: השמירה הראש�
 F3  מחיקה שנכשלת (איש קשר; בכרטיס משימה אין היום "מחק"): חוזר למסך פעם אחת, נשאר באחסון עם הקישורים שלו, והודעת כשל.
 F4  שני חלונות על אותה משימה, כל אחד משנה שדה אחר: אחרי העדכונים בין החלונות לשניהם יש את שני השינויים. אין אובדן ואין כפילות.
 F5  שני חלונות, אותו שדה: השמירה של חלון ב נכשלת אחרי שהגיע השינוי של חלון א. החזרה אחורה לא מוחקת את השינוי של א.
+F6  טעינה איטית (TEST-PLAN: "טעינה איטית"): המשימות מגיעות מהאחסון אחרי 3 שניות, ואנשי הקשר אחרי 0.3.
+    בזמן הטעינה המסך אומר שהוא טוען ולא מראה רשימה ריקה, כפתור היצירה מסומן כ"נטען", ושליחה לא יוצרת משימה
+    ולא מוחקת את מה שהוקלד. אחרי הטעינה כל המשימות במסך, פעם אחת כל אחת, ושליחה של אותו טקסט יוצרת בדיוק אחת.
+    האיטיות מדומה בסקריפט של הבדיקה עצמה (SLOW), שעוטף את onSnapshot של הדמה ומעכב כל עדכון, בלי לשנות את סדרם.
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +28,14 @@ UI = """()=>{const b=document.getElementById('banner'), t=document.getElementByI
 OK_WORDS = ('נשמר', 'נשמרה', 'נוצרה', 'נמחקה')  # הודעות הצלחה של הכלי
 SAVE = '.twin .ebar .btn.primary'
 TILE = "(i)=>{const e=document.getElementById('task-'+i); return e?e.textContent:null}"
+
+
+# F6: עוטף את claude.use('db') של הדמה, כך שכל עדכון מ-onSnapshot של אוסף מגיע לא לפני הזמן שנקבע לו.
+# הסדר נשמר: כל עדכון מתעכב עד אותה נקודת זמן, ולכן עדכון מאוחר לא מקדים עדכון מוקדם.
+SLOW = """<script>(function(){const D={tasks:3000,contacts:300}; const use=window.claude.use;
+ window.claude.use=async k=>{const r=await use(k); if(k!=='db'||!r) return r;
+  return {...r, collection:n=>{const c=r.collection(n); const t0=Date.now()+(D[n]||0);
+   return {...c, onSnapshot(f,e){return c.onSnapshot(s=>setTimeout(()=>f(s),Math.max(0,t0-Date.now())),e)}}}}}})()</script>"""
 
 
 def success_shown(ui):
@@ -158,7 +170,40 @@ async def f5_two_windows_same_field(b, H):
 
 CASES = (('F1', 'יצירה שנכשלת', f1_create), ('F2', 'אחסון שנכשל באמצע רצף שמירות', f2_mid_sequence),
          ('F3', 'מחיקה שנכשלת (איש קשר)', f3_delete), ('F4', 'שני חלונות, שדות שונים', f4_two_windows_fields),
-         ('F5', 'שני חלונות, אותו שדה, שמירה שנכשלת אחרי שינוי מהחלון השני', f5_two_windows_same_field))
+         ('F5', 'שני חלונות, אותו שדה, שמירה שנכשלת אחרי שינוי מהחלון השני', f5_two_windows_same_field),
+         ('F6', 'טעינה איטית (המשימות אחרי 3 שניות)', f6_slow_load))
+
+
+async def f6_slow_load(b, H):
+    r = {}; Hs = H.replace('<script id="src0-s">', SLOW + '<script id="src0-s">', 1)
+    pg, errs = await page(b, Hs)  # page() מחכה 0.5 שניות: אנשי הקשר הגיעו, המשימות עוד לא
+    v = 'משימה שנכתבה בזמן הטעינה'
+    st = await pg.evaluate("""()=>{const b=document.getElementById('cap-submit'), vw=document.getElementById('view');
+      return {btn:b?b.textContent:'', view:vw&&!vw.hidden?vw.textContent:'', tiles:document.querySelectorAll('#view [id^="task-"]').length}}""")
+    r['בזמן הטעינה: המסך אומר "טוען את המשימות"'] = 'טוען את המשימות' in st['view']
+    r['בזמן הטעינה: אין רשימה במסך (לא ריקה ולא חלקית)'] = st['tiles'] == 0
+    r['בזמן הטעינה: כפתור היצירה מסומן "הכלי נטען"'] = 'נטען' in st['btn']
+    n0 = await pg.evaluate("()=>window.__all('tasks').length")
+    await pg.fill('#capture', v); await pg.evaluate("()=>document.getElementById('capture-form').requestSubmit()")
+    await pg.wait_for_timeout(400)
+    r['בזמן הטעינה: שליחה לא יוצרת משימה באחסון'] = await pg.evaluate("()=>window.__all('tasks').length") == n0
+    r['בזמן הטעינה: מה שהוקלד נשאר בשדה'] = await pg.evaluate("()=>document.getElementById('capture').value") == v
+    ui0 = await pg.evaluate(UI)
+    r['בזמן הטעינה: אין הודעת הצלחה'] = not success_shown(ui0)
+    await pg.wait_for_timeout(3200)
+    await tab(pg, 'כל הפתוחות')
+    ids = await pg.evaluate("()=>[...document.querySelectorAll('#view [id^=\"task-\"]')].map(e=>e.id)")
+    want = await pg.evaluate("()=>window.__all('tasks').filter(t=>t.status==='open').map(t=>'task-'+t.id)")
+    r['אחרי הטעינה: כל המשימות הפתוחות במסך'] = bool(want) and set(want) <= set(ids)
+    r['אחרי הטעינה: אין משימה שמופיעה פעמיים'] = len(ids) == len(set(ids))
+    r['אחרי הטעינה: הכפתור חזר ל"צור משימה"'] = 'צור משימה' in await pg.evaluate("()=>document.getElementById('cap-submit').textContent")
+    await pg.fill('#capture', v); await pg.evaluate("()=>document.getElementById('capture-form').requestSubmit()")
+    await pg.wait_for_timeout(1200)
+    same = await pg.evaluate("(v)=>window.__all('tasks').filter(t=>t.text===v).length", v)
+    r['אחרי הטעינה: שליחה יוצרת בדיוק משימה אחת'] = same == 1
+    r['אין שגיאות בדף'] = not errs
+    ui = await pg.evaluate(UI); await pg.close()
+    return r, {**ui, 'errs': errs[:3], 'ids': len(ids), 'want': len(want)}
 
 
 async def main(path):
