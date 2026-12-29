@@ -101,6 +101,9 @@ async def f3_delete(b, H):
     r['יש כפתור "מחק" למשימה'] = has
     await pg.wait_for_timeout(600)
     ui = await pg.evaluate(UI)
+    if not has:  # מה כן יש על המסך, כדי לתקן את הבדיקה אם הכפתור עבר מקום
+        ui['trash'] = await pg.evaluate("()=>[...document.querySelectorAll('button.trash,[aria-label^=\"מחק\"]')].map(x=>(x.getAttribute('aria-label')||x.textContent).trim()).slice(0,8)")
+        ui['twin'] = await pg.evaluate("()=>{const w=document.querySelector('.twin'); return w?w.className:null}")
     r['המשימה חזרה למסך פעם אחת'] = await pg.evaluate("()=>document.querySelectorAll('#task-t1').length===1")
     r['המשימה נשארה באחסון'] = await pg.evaluate("()=>!!window.__get('tasks','t1')")
     r['הודעת כשל גלויה'] = 'לא נשמרה' in ui['banner']
