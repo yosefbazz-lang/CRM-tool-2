@@ -1,8 +1,12 @@
 """בדיקות שלמות ועמידות: הזרקת HTML ו-JS (TEST-PLAN, "שלמות" ו"עמידות").
 
-שני מצבים, בדפדפן אמיתי, על index.html שנבנה מ-src/ ועם נתוני הדמה של tests/stub.js:
-  1. שם משימה `<img src=x onerror="window.__xss=1">` – לא מריץ קוד, ומוצג כטקסט.
-  2. אתר איש קשר `javascript:alert(1)` – אינו נשמר כקישור שאפשר להריץ.
+שלושה מצבים, בדפדפן אמיתי, על index.html שנבנה מ-src/ ועם נתוני הדמה של tests/stub.js:
+  1. שם משימה `<img src=x onerror="window.__xss=1">` – לא מריץ קוד, ומוצג כטקסט (שורת "למיון").
+  2. אותו שם בכרטיס המשימה וב"כל הפתוחות" – המסלול שבו הכרטיס מצייר את הכותרת בנפרד.
+  3. אתר איש קשר `javascript:alert(1)` – אינו נשמר כקישור שאפשר להריץ.
+
+מצב 2 נוסף אחרי בדיקת מוטציה (OPENHANDS-QUEUE-007 פרוסה 9): החלפת `textContent` ב-`innerHTML`
+בציור כותרת הכרטיס לא הפילה את הבדיקה, כי היא הסתכלה רק על שורת "למיון".
 
 הרצה: python3 tools/build.py && python3 tests/injection.py index.html
        python3 tests/injection.py --selftest   # מוכיח שהבדיקה נכשלת על מצב שבור
@@ -47,6 +51,33 @@ async def case_task(pg):
     return out
 
 
+async def case_card(pg):
+    """אותו מטען בכרטיס: משייכים את המשימה ("להיום") ופותחים אותה ב"כל הפתוחות" ובחלון הכרטיס."""
+    out = {}
+    await close_all(pg)
+    await H.tab(pg, 'למיון')
+    clicked = await pg.evaluate("""()=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.textContent.includes('<img src=x'));
+      if(!li)return 'no-row'; const b=[...li.querySelectorAll('button.btn')].find(b=>b.textContent.trim()==='להיום');
+      if(!b)return 'no-btn'; b.click(); return 'ok'}""")
+    await pg.wait_for_timeout(600)
+    out['המשימה שויכה ל"היום" (הבדיקה לא ריקה)'] = clicked == 'ok'
+    await H.tab(pg, 'כל הפתוחות')
+    out['בכרטיס ב"כל הפתוחות": אין רכיב img[src=x]'] = await pg.evaluate(
+        """()=>document.querySelectorAll('img[src="x"]').length===0""")
+    out['בכרטיס ב"כל הפתוחות": הטקסט מוצג כמו שהוא'] = await pg.evaluate(
+        """()=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.textContent.includes('<img src=x'));
+          const t=li&&li.querySelector('.txt'); return !!t && t.textContent.includes('<img src=x')}""")
+    await pg.evaluate("""()=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.textContent.includes('<img src=x'));
+      const c=li&&li.querySelector('.ccat'); if(c) c.click()}""")
+    await pg.wait_for_timeout(500)
+    out['בחלון הכרטיס: אין רכיב img[src=x]'] = await pg.evaluate(
+        """()=>document.querySelectorAll('img[src="x"]').length===0""")
+    out['בחלון הכרטיס: הכותרת מוצגת כטקסט'] = await pg.evaluate(
+        """()=>{const t=document.querySelector('#view .twin'); return !!t && t.textContent.includes('<img src=x')}""")
+    out['בכרטיס לא רץ קוד (window.__xss לא הוגדר)'] = await pg.evaluate("()=>window.__xss===undefined")
+    return out
+
+
 async def case_site(pg):
     """אתר איש קשר עם javascript: — אין קישור שאפשר להריץ בדף."""
     out = {}
@@ -77,6 +108,7 @@ async def run(index_path):
         b = await p.chromium.launch()
         pg, errs = await H.page(b, html, 1280)
         results.update(await case_task(pg))
+        results.update(await case_card(pg))
         results.update(await case_site(pg))
         results['אין שגיאת קוד במסך'] = not errs
         if errs:
@@ -109,6 +141,9 @@ MUTATIONS = (
     ('href בלי הגנת https בקישור האתר',
      "const href=/^https?:\\/\\//i.test(url)?url:'https://'+url;",
      'const href=url;'),
+    ('innerHTML בציור כותרת הכרטיס',
+     'if(bd) bd.textContent=titleOf(t)',
+     'if(bd) bd.innerHTML=titleOf(t)'),
 )
 
 
