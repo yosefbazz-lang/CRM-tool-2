@@ -1,4 +1,4 @@
-"""בדיקת עמידות: אין innerHTML או insertAdjacentHTML חדש ב-src/js/.
+"""בדיקת עמידות: אין כתיבה חדשה ל-innerHTML/outerHTML (= או +=), insertAdjacentHTML או document.write ב-src/js/.
 
 המופעים של היום (קבועים בטקסט, בלי נתון של המשתמש) רשומים ב-innerhtml_baseline.txt.
 מופע חדש — נכשל, גם אם הוא נראה תמים: כל innerHTML הוא פתח להזרקת HTML, ומי שמוסיף
@@ -16,7 +16,9 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BASELINE = os.path.join(HERE, 'innerhtml_baseline.txt')
-PATTERN = re.compile(r'\.(innerHTML|insertAdjacentHTML)\s*[=(]')
+# כתיבה ל-innerHTML או outerHTML (= או +=, לא השוואה ==), insertAdjacentHTML(, ו-document.write(ln)(.
+# קריאה של outerHTML (למשל tail+=e.outerHTML) אינה כתיבה ואינה נתפסת.
+PATTERN = re.compile(r'\.(?:inner|outer)HTML\s*\+?=(?!=)|\.insertAdjacentHTML\s*\(|\bdocument\.write(?:ln)?\s*\(')
 
 
 def squash(text):
@@ -97,6 +99,26 @@ def selftest():
         rc, _ = run(d, base)
         if rc != 1:
             bad.append('insertAdjacentHTML חדש לא נתפס')
+        # תיקון COORD (ביקורת 170/171): כל צורות הכתיבה האחרות, כל אחת לבד
+        for i, (case, label) in enumerate([
+                ("t.innerHTML += '<b>'+x+'</b>';", 'innerHTML +='),
+                ("t.innerHTML+='<b>'+x+'</b>';", 'innerHTML+= צמוד'),
+                ("t.outerHTML = '<p>'+x+'</p>';", 'outerHTML ='),
+                ("document.write('<p>'+x+'</p>');", 'document.write'),
+                ("document.writeln(x);", 'document.writeln')]):
+            with tempfile.TemporaryDirectory() as d2:
+                with open(os.path.join(d2, 'w.js'), 'w', encoding='utf-8') as fh:
+                    fh.write(case + '\n')
+                rc, _ = run(d2, base)
+                if rc != 1:
+                    bad.append(f'{label} לא נתפס')
+        # השוואה וקריאה אינן כתיבה
+        with tempfile.TemporaryDirectory() as d2:
+            with open(os.path.join(d2, 'r.js'), 'w', encoding='utf-8') as fh:
+                fh.write("if(t.innerHTML===''){}\nif(t.innerHTML == x){}\ntail+=e.outerHTML+'\\n';\nconst h=document.documentElement.outerHTML;\n")
+            rc, lines2 = run(d2, base)
+            if rc != 0:
+                bad.append('השוואה או קריאה נתפסו כמופע: ' + ' | '.join(lines2))
     with tempfile.TemporaryDirectory() as d:
         rc, lines = run(d, os.path.join(d, 'אין-כזה.txt'))
         if rc != 0 or 'אין innerHTML' not in lines[0]:
@@ -106,7 +128,7 @@ def selftest():
         for b in bad:
             print(' -', b)
         return 1
-    print('✓ בדיקת innerHTML: מופע חדש נופל, מופע רשום עובר, insertAdjacentHTML נתפס')
+    print('✓ בדיקת innerHTML: מופע חדש נופל, מופע רשום עובר, וגם += , outerHTML, insertAdjacentHTML ו-document.write נתפסים; השוואה וקריאה לא')
     return 0
 
 
