@@ -84,10 +84,9 @@ h1{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;line-hei
 .search:focus-within{border-color:var(--accent)}
 
 nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:-8px} /* IMP-358: כשהלשוניות לא נכנסות בשורה אחת הן יורדות לשורה נוספת – בלי גלילה הצידה ובלי לשונית חתוכה */
-.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);outline-offset:2px;} /* COORD-005 (PR178): לשונית ככותרת פשוטה, לא כתיקייה */
+.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);outline-offset:2px;font:inherit;font-size:16px;font-weight:600;padding:8px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s,color .12s} /* COORD-005 (PR178): לשונית ככותרת פשוטה, לא כתיקייה */
 .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 /* S-190: 4 מצבים בלשוניות (TAB-1 עד TAB-5): לא נבחרת + עכבר – הטקסט מתכהה וקו תחתון חלש; נבחרת + עכבר – רקע בהיר */
-.tab{font:inherit;font-size:16px;font-weight:600;background:none;padding:8px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s,color .12s}
 .tab:not([aria-selected="true"]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
 .tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
 .count{font-size:13px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--ink);border-radius:20px;padding:0 8px;min-width:22px;text-align:center}
