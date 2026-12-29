@@ -1,0 +1,34 @@
+name: דפדפנים (BROWSERS-001)
+# tests/cross_browser.py: אותו מסלול משתמש ב-Chromium, Firefox ו-WebKit (מנוע Safari):
+# טעינה, יצירת משימה, פתיחת כרטיס, בחירת איש קשר, ורוחב טלפון. TEST-PLAN, תאימות › דפדפנים.
+# workflow נפרד, כדי לא להאריך את "בדיקות קבועות" (שם רץ chromium בלבד).
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cross-browser-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפנים Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-all-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת שלושת הדפדפנים (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium firefox webkit
+      - name: דפדפנים – Chromium, Firefox ו-WebKit (tests/cross_browser.py)
+        run: python tests/cross_browser.py index.html
