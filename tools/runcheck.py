@@ -5,7 +5,7 @@
 ולכן ה-CI נשאר ירוק. הבודק משווה את הקוד ואת הריצה לרשימה הצפויה tests/expected_tests.json.
 
 שימוש:
-  runcheck.py static <tree> [--base-ref SHA] [--base-expected FILE]   שלב א, בלי דפדפן (עבודה static)
+  runcheck.py static <tree> [--base-ref SHA | --base-tree DIR] [--base-expected FILE]   שלב א, בלי דפדפן (עבודה static)
   runcheck.py results <tree> <results.json>                            שלב ב, אחרי test.py (עבודה browser)
   runcheck.py map <tree>                                               איך כל קובץ בדיקה מורץ
   runcheck.py gen <tree>                                               expected_tests.json ראשון (רק באתחול)
@@ -338,15 +338,64 @@ def a7(tree, base_wf):
     return []
 
 
-def static(tree, exp, base, deleted=(), base_wf=None):
+COND = re.compile(r'^\s+(if|continue-on-error):')
+
+
+def run_conditions(wf, names):
+    """A10: לכל קובץ בדיקה שה-workflow מריץ – התנאים שקובעים אם הצעד רץ ואם הכישלון שלו נחשב:
+    if ו-continue-on-error של העבודה ושל הצעד. מחזיר {קובץ: [(עבודה, תנאי עבודה, תנאי צעד), ...]}"""
+    out = {}
+    for job, j in _steps(wf).items():
+        jc = tuple(l.strip() for l in j['header'] if re.match(r'^    (if|continue-on-error):', l))
+        for st in j['steps']:
+            body = [l for l in st if not l.strip().startswith('#')]
+            sc = tuple(l.strip() for l in body if re.match(r'^(      - |        )(if|continue-on-error):', l))
+            for l in body:
+                if not re.search(r'\b(python3?|node)\b', l):
+                    continue
+                for b, f in names.items():
+                    if re.search(rf'(^|[\s/"]){re.escape(b)}(\s|$|"|\))', l):
+                        out.setdefault(f, set()).add((job, jc, sc))
+    return {f: sorted(v) for f, v in out.items()}
+
+
+def a10(tree, base_wfs):
+    """A10 (CodeRabbit 5085556679, RUNCHECK-FIX-001): צעד שמריץ קובץ בדיקה לא מקבל תנאי חדש (if: false, continue-on-error)
+    שלא היה בבסיס, גם אחרי שלב א. השוואה לכל workflow בבסיס. בבסיס בלי הבודק (אתחול) – לא רץ; שם A7 משווה לטביעה."""
+    if not base_wfs or STEP_A not in (base_wfs.get('tests.yml') or ''):
+        return []
+    names = {f.split('/')[-1]: f for f in test_files(tree)}
+    wd = os.path.join(tree, '.github/workflows')
+    head = {w: run_conditions(read(os.path.join(wd, w)), names) for w in sorted(os.listdir(wd))}
+    base = {w: run_conditions(t, names) for w, t in base_wfs.items() if t}
+    bad = []
+    for w, files in base.items():
+        for f, conds in files.items():
+            h = head.get(w, {}).get(f)
+            if h is not None:
+                if h != conds:
+                    bad.append(f'A10 .github/workflows/{w}: the conditions of the step that runs {f} changed vs base: {h} (base {conds})')
+                continue
+            # הריצה עברה למקום אחר: מותר רק בלי תנאי, או עם אותם תנאים בדיוק
+            for w2, files2 in head.items():
+                for c in files2.get(f, []):
+                    if (c[1] or c[2]) and c not in conds:
+                        bad.append(f'A10 .github/workflows/{w2}: {f} moved from {w} to a step with a condition not in base: {c}')
+    return bad
+
+
+def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad = []
     # A0: הבודק והרשימה לא נמחקים ולא משנים שם ב-PR (סוגר את העקיפה בשני PRים, שלב 1)
     for g in GUARDED:
         if g in deleted:
             bad.append(f'A0 {g}: deleted or renamed in this change (the checker cannot be removed)')
+        elif os.path.islink(os.path.join(tree, g)):  # CodeRabbit 5085556717: קישור סמלי במקום הקובץ (git: T)
+            bad.append(f'A0 {g}: is a symbolic link, not a regular file (git show would return the link text)')
     # A7: צעדי הבודק ב-tests.yml זהים לבסיס (או לטביעה באתחול)
     bad += a7(tree, base_wf)
     bad += a9(tree)
+    bad += a10(tree, base_wfs if base_wfs is not None else ({'tests.yml': base_wf} if base_wf else None))
     bad += a1(read(os.path.join(tree, 'tests/test.py')))
     k = keys_in(tree)
     T = exp.get('tests', {})
@@ -515,6 +564,19 @@ def fixtures(tree):
         out.append((f'{name}: {note}', True, t, None, 'A9'))
     t = _copy(tree); _sub(t, W, 'run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js', 'run: node tests/claude_slice_003.test.js && node tests/claude_slice_002.test.js')
     out.append(('S28v B10/B12 near-valid: the node step after stage A changed', False, t, None, ''))
+    # RUNCHECK-FIX-001, ממצא 1 (CodeRabbit 5085556679): צעד אחרי שלב א שמריץ בדיקה מקבל תנאי חדש
+    node = '        run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js'
+    t = _copy(tree); _sub(t, W, node, '        if: false\n' + node)
+    out.append(('S29 FIX-1: if: false on the node test step after stage A', True, t, None, 'A10'))
+    t = _copy(tree); _sub(t, W, node, '        continue-on-error: true\n' + node)
+    out.append(('S29b FIX-1: continue-on-error on the node test step after stage A', True, t, None, 'A10'))
+    t = _copy(tree); _sub(t, W, '      - name: בדיקות node בלי דפדפן', '      - name: (שם תקין) בדיקות node בלי דפדפן')
+    out.append(('S29v FIX-1 near-valid: the node test step renamed, no new condition', False, t, None, ''))
+    # ממצא 2 (CodeRabbit 5085556717): הבודק הוחלף בקישור סמלי לעותק זהה
+    t = _copy(tree); src = os.path.join(t, 'tools/runcheck.py'); os.rename(src, os.path.join(t, 'tools/runcheck_impl.py')); os.symlink('runcheck_impl.py', src)
+    out.append(('S30 FIX-2: tools/runcheck.py replaced by a symbolic link to an identical copy', True, t, None, 'A0'))
+    t = _copy(tree); os.symlink('../AGENTS.md', os.path.join(t, 'tools/agents-link'))
+    out.append(('S30v FIX-2 near-valid: a symbolic link elsewhere in the tree', False, t, None, ''))
     return exp0, out
 
 
@@ -527,7 +589,7 @@ def a8(tree, base_exp_path):
     for name, want_fail, t, e, _ in cases:
         if e is not None:
             json.dump(e, open(os.path.join(t, 'tests/expected_tests.json'), 'w'), ensure_ascii=False)
-        rc = subprocess.run([sys.executable, '-I', head, 'static', t, '--base-expected', base_exp_path],
+        rc = subprocess.run([sys.executable, '-I', head, 'static', t, '--base-expected', base_exp_path, '--base-tree', tree],
                             capture_output=True, text=True).returncode
         if (rc != 0) != want_fail:
             bad.append(f'A8 tools/runcheck.py (head): {name}: rc={rc}, expected {"non-zero" if want_fail else "0"}')
@@ -552,9 +614,11 @@ def _results_cases(exp0):
 def selftest(tree):
     exp0, cases = fixtures(tree)
     base_wf = read(os.path.join(tree, '.github/workflows/tests.yml'))
+    wd = os.path.join(tree, '.github/workflows')
+    base_wfs = {w: read(os.path.join(wd, w)) for w in os.listdir(wd)}
     res = []
     for name, want_fail, t, e, expect in cases:
-        bad = static(t, e if e is not None else json.loads(read(os.path.join(t, 'tests/expected_tests.json'))), exp0, (), base_wf)
+        bad = static(t, e if e is not None else json.loads(read(os.path.join(t, 'tests/expected_tests.json'))), exp0, (), base_wf, base_wfs)
         ok = bool(bad) == want_fail and (not expect or any(expect in b for b in bad))
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:2] if bad else 'ok')
@@ -618,11 +682,22 @@ if __name__ == '__main__':
         modified = set()
         if '--base-ref' in sys.argv:
             ref = sys.argv[sys.argv.index('--base-ref') + 1]
-            deleted = git_changed(tree, ref, 'D')
+            deleted = git_changed(tree, ref, 'D') | (git_changed(tree, ref, 'T') & set(GUARDED))
             modified = git_changed(tree, ref, 'M')
             g = subprocess.run(['git', '-C', tree, 'show', f'{ref}:.github/workflows/tests.yml'], capture_output=True, text=True)
             base_wf = g.stdout if g.returncode == 0 else None
-        bad = static(tree, exp, base, deleted, base_wf)
+            base_wfs = {}
+            for w in os.listdir(os.path.join(tree, '.github/workflows')):
+                g = subprocess.run(['git', '-C', tree, 'show', f'{ref}:.github/workflows/{w}'], capture_output=True, text=True)
+                if g.returncode == 0:
+                    base_wfs[w] = g.stdout
+        elif '--base-tree' in sys.argv:  # A8: ה-workflows של העץ המקורי הם הבסיס של כל מקרה שלילי
+            bt = os.path.join(sys.argv[sys.argv.index('--base-tree') + 1], '.github/workflows')
+            base_wfs = {w: read(os.path.join(bt, w)) for w in os.listdir(bt)}
+            base_wf = base_wfs.get('tests.yml')
+        else:
+            base_wfs = None
+        bad = static(tree, exp, base, deleted, base_wf, base_wfs)
         if 'tools/runcheck.py' in modified and '--base-expected' in sys.argv:
             print('A8: tools/runcheck.py changed in this change; running the base checker\'s negative cases against it')
             bad += a8(tree, sys.argv[sys.argv.index('--base-expected') + 1])
