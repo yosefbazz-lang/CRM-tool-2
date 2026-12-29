@@ -320,12 +320,12 @@ h1{font-family:var(--f-display);font-weight:400;font-size:30px;margin:0;line-hei
 .search:focus-within{border-color:var(--accent)}
 
 nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:-8px} /* IMP-358: כשהלשוניות לא נכנסות בשורה אחת הן יורדות לשורה נוספת – בלי גלילה הצידה ובלי לשונית חתוכה */
-.tab{border:0;border-bottom:3px solid transparent;color:var(--muted);}
-.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--tabline)}
+.tab{border:0;border-radius:999px;background:transparent;color:var(--muted);} /* COORD-005 (PR178): לשונית ככותרת פשוטה, לא כתיקייה */
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
 /* S-190: 4 מצבים בלשוניות (TAB-1 עד TAB-5): לא נבחרת + עכבר – הטקסט מתכהה וקו תחתון חלש; נבחרת + עכבר – רקע בהיר */
 .tab{font:inherit;font-size:16px;font-weight:600;background:none;padding:8px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s,color .12s}
-.tab:not([aria-selected="true"]):hover{color:var(--ink);border-bottom-color:color-mix(in srgb,var(--accent) 35%,transparent)}
-.tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.tab:not([aria-selected="true"]):hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.tab[aria-selected="true"]:hover{background:color-mix(in srgb,var(--accent) 88%,#000)}
 .count{font-size:13px;font-variant-numeric:tabular-nums;background:var(--line);color:var(--ink);border-radius:20px;padding:0 8px;min-width:22px;text-align:center}
 .count.hot{background:var(--mark);color:var(--mark-ink)}
 
@@ -982,7 +982,7 @@ html.twin-on,html.twin-on body{overflow:hidden}
 /* 292ב חלק 2 (#97): אייקון לבן בריבוע מעוגל בצבע הלשונית, לפני השם */
 .tab .tico{width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .tab .tico svg{width:16px;height:16px;display:block}
-@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:13px;height:13px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
+@media (max-width:600px){.tab{font-size:14px;padding:6px 8px;gap:4px;border-radius:12px}.tab .tico{width:20px;height:20px;border-radius:6px}.tab .tico svg{width:13px;height:13px}} /* IMP-358: במקום גלילה הצידה עם הסתרה בקצה – לשוניות קטנות יותר בטלפון, בשתי שורות */
 /* IMP-276 (TSK-59): כרטיס קטן במקום משימה שלא הוצגה בגלל תקלה */
 .failitem{list-style:none;margin:6px 0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;background:var(--surface);color:var(--muted);font-size:13px}
 /* IMP-277 (BOX-53, BOX-54; LOV-003 ממצא 9, חלופה A): קו דק לכל רוחב הכרטיס מעל שורת "פתיחה ←", כמו בדוגמה של היזם */
