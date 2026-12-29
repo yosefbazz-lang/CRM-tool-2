@@ -206,7 +206,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -309,7 +309,7 @@ jobs:
             if [ "$SHARDS" = skipped ]; then echo "✓ רסיסי test.py דולגו במסלול המהיר"; else
               echo "::error::מסלול מהיר, אבל רסיסי test.py הסתיימו ב-$SHARDS ולא בדילוג"; ok=0; fi
           elif [ "$SHARDS" = success ]; then
-            echo "✓ כל ששת רסיסי test.py עברו"
+            echo "✓ כל שמונת רסיסי test.py עברו"
           else
             echo "::error::רסיסי test.py הסתיימו ב-$SHARDS – רסיס אחד או יותר נפל/דולג, ולכן הבדיקה לא עברה"
             ok=0
