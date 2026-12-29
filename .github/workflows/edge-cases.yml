@@ -1,0 +1,33 @@
+name: מקרי קצה (EDGE-001)
+# tests/edge_cases.py: שם ריק, שם של 500 תווים ומשימה בלי תאריך. TEST-PLAN, אמינות › מקרי קצה.
+# workflow נפרד, כמו קיבולת, נגישות ועמידות, כדי לא להאריך את "בדיקות קבועות".
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/edge_cases.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/edge-cases.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/edge_cases.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/edge-cases.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: edge-cases-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  edge-cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
+      - name: מקרי קצה – שם ריק, 500 תווים, בלי תאריך (tests/edge_cases.py)
+        run: python tests/edge_cases.py index.html
