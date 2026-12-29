@@ -11,6 +11,8 @@
   runcheck.py gen <tree>                                               expected_tests.json ראשון (רק באתחול)
   runcheck.py --selftest <tree>                                        מבחנים שליליים על עותקים זמניים
 
+A8: כשהשינוי משנה את tools/runcheck.py, הבודק מהבסיס מריץ את הבודק החדש על כל המקרים השליליים שלו.
+
 ב-CI הבודק ו-expected_tests.json נלקחים מהבסיס (git show $BASE:...), כמו tests/fast_path.py, כדי ש-PR לא יחליש
 את הבודק שבודק אותו. ההרצה מה-head מותרת רק ב-PR שמכניס את הבודק בפעם הראשונה (ראו tests.yml).
 """
@@ -264,68 +266,92 @@ def results(exp, res_path):
     return bad
 
 
-def git_deleted(tree, base_ref):
-    out = subprocess.run(['git', '-C', tree, 'diff', '--no-renames', '--diff-filter=D', '--name-only', base_ref, 'HEAD'],
+def git_changed(tree, base_ref, flt):
+    out = subprocess.run(['git', '-C', tree, 'diff', '--no-renames', f'--diff-filter={flt}', '--name-only', base_ref, 'HEAD'],
                          capture_output=True, text=True)
     if out.returncode:
         raise SystemExit(f'git diff {base_ref} HEAD failed: {out.stderr.strip()}')
     return set(out.stdout.split())
 
 
-# ---------- --selftest ----------
-def selftest(tree):
-    cases = []
+# ---------- מקרים שליליים: משותפים ל---selftest ול-A8 ----------
+def _copy(tree):
+    d = tempfile.mkdtemp()
+    shutil.copytree(tree, d + '/t', ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__'))
+    return d + '/t'
 
-    def copy():
-        d = tempfile.mkdtemp()
-        shutil.copytree(tree, d + '/t', ignore=shutil.ignore_patterns('.git', 'node_modules', '__pycache__'))
-        return d + '/t'
 
-    def sub(t, path, old, new, count=1):
-        p = os.path.join(t, path)
-        s = read(p)
-        assert old in s, f'selftest fixture: "{old[:60]}" not found in {path}'
-        open(p, 'w', encoding='utf-8').write(s.replace(old, new, count))
+def _sub(t, path, old, new):
+    p = os.path.join(t, path)
+    s = read(p)
+    assert old in s, f'fixture: "{old[:60]}" not found in {path}'
+    open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
 
+
+def fixtures(tree):
+    """(שם, צריך להיכשל, עץ, expected לעץ או None, הודעה צפויה). כל עץ הוא עותק זמני; הבסיס הוא ה-expected של tree"""
     exp0 = json.loads(read(os.path.join(tree, 'tests/expected_tests.json')))
     src = read(os.path.join(tree, 'tests/test.py'))
     call = next(l for l in src.split('\n') if re.fullmatch(r'    await (dom_|visual_|session_)\w+\.run\(H,res\)', l))
     mod = call.split()[1].split('.')[0]
-    first_id = sorted(exp0['tests'], key=idkey)[0]
+    fid = sorted(exp0['tests'], key=idkey)[0]
+    out = [('S0 the tree as is', False, tree, None, '')]
+    t = _copy(tree); _sub(t, 'tests/test.py', call + '\n', '    # ' + call.strip() + '\n')
+    out.append((f'S1 call to {mod} only in a comment', True, t, None, f'A1 {mod}: 0 calls'))
+    t = _copy(tree); _sub(t, 'tests/test.py', call + '\n', '    if False: ' + call.strip() + '\n')
+    out.append((f'S2 call to {mod} under if False', True, t, None, 'inside if/for/while/try'))
+    t = _copy(tree); _sub(t, 'tests/test.py', call + '\n', "    _x='" + call.strip() + "'\n")
+    out.append((f'S3 call to {mod} only inside a string', True, t, None, f'A1 {mod}: 0 calls'))
+    t = _copy(tree); _sub(t, 'tests/test.py', call + '\n', '')
+    out.append((f'S4 call to {mod} deleted', True, t, None, f'A1 {mod}: 0 calls'))
+    t = _copy(tree); _sub(t, 'tests/test.py', call + '\n', ''); _sub(t, 'tests/test.py', '    ' + INIT + '\n', call + '\n    ' + INIT + '\n')
+    out.append((f'S5 call to {mod} before H/res init', True, t, None, 'before H/res init'))
+    t = _copy(tree); open(os.path.join(t, 'tests/helpers.py'), 'a', encoding='utf-8').write(f'\n# {fid}: leftover of a moved block\n')
+    out.append((f'S6 leftover header {fid} in another file', True, t, None, f'A4 {fid}'))
+    t = _copy(tree); _sub(t, 'tests/test.py', '    ' + INIT + '\n', '    ' + INIT + "\n    res['T999 x']=True\n")
+    out.append(('S7 key T999 not listed', True, t, None, 'A3 T999'))
+    t = _copy(tree); e = json.loads(json.dumps(exp0)); del e['tests'][fid]
+    out.append((f'S8 {fid} dropped from the head list (base has it)', True, t, e, f'A5 {fid}'))
+    t = _copy(tree); e = json.loads(json.dumps(exp0)); del e['tests'][fid]; e['removed'] = {fid: 'selftest'}
+    out.append((f'S8b {fid} in removed, but its key is still in the code', True, t, e, f'A3 {fid}'))
+    t = _copy(tree); open(os.path.join(t, 'tests/zz_orphan.py'), 'w').write('print(1)\n')
+    _sub(t, 'tests/test.py', '    ' + INIT + '\n', '    ' + INIT + "\n    print('zz_orphan.py')\n")
+    out.append(('S9 orphan file named only in print()', True, t, None, 'A6 tests/zz_orphan.py'))
+    t = _copy(tree); _sub(t, '.github/workflows/tests.yml', 'python -I "$RUNCHECK" results ..', 'echo skipped results ..')
+    out.append(('S11 workflow no longer runs stage B', True, t, None, 'A7'))
+    return exp0, out
 
-    def check(name, want_fail, t, exp=None, base=None, deleted=(), expect=''):
-        bad = static(t, exp if exp is not None else json.loads(read(os.path.join(t, 'tests/expected_tests.json'))), base, deleted)
+
+def a8(tree, base_exp_path):
+    """A8: השינוי משנה את tools/runcheck.py. הבודק החדש (מה-head) חייב עדיין להיכשל בכל מקרה שלילי של הבודק מהבסיס,
+    ולעבור על העץ כמו שהוא. זה תופס גרסה מוחלשת (למשל כזו שתמיד מחזירה 0), גם כשהשם שלה זהה."""
+    bad = []
+    head = os.path.join(tree, 'tools/runcheck.py')
+    _, cases = fixtures(tree)
+    for name, want_fail, t, e, _ in cases:
+        if e is not None:
+            json.dump(e, open(os.path.join(t, 'tests/expected_tests.json'), 'w'), ensure_ascii=False)
+        rc = subprocess.run([sys.executable, '-I', head, 'static', t, '--base-expected', base_exp_path],
+                            capture_output=True, text=True).returncode
+        if (rc != 0) != want_fail:
+            bad.append(f'A8 tools/runcheck.py (head): {name}: rc={rc}, expected {"non-zero" if want_fail else "0"}')
+    return bad
+
+
+def selftest(tree):
+    exp0, cases = fixtures(tree)
+    res = []
+    for name, want_fail, t, e, expect in cases:
+        bad = static(t, e if e is not None else json.loads(read(os.path.join(t, 'tests/expected_tests.json'))), exp0)
         ok = bool(bad) == want_fail and (not expect or any(expect in b for b in bad))
-        cases.append(ok)
+        res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:2] if bad else 'ok')
-
-    check('S0 the tree as is', False, tree, base=exp0)
-    t = copy(); sub(t, 'tests/test.py', call + '\n', '    # ' + call.strip() + '\n')
-    check(f'S1 call to {mod} in a comment (text only)', True, t, base=exp0, expect=f'A1 {mod}: 0 calls')
-    t = copy(); sub(t, 'tests/test.py', call + '\n', '    if False: ' + call.strip() + '\n')
-    check(f'S2 call to {mod} under if False', True, t, base=exp0, expect='inside if/for/while/try')
-    t = copy(); sub(t, 'tests/test.py', call + '\n', "    _x='" + call.strip() + "'\n")
-    check(f'S3 call to {mod} inside a string', True, t, base=exp0, expect=f'A1 {mod}: 0 calls')
-    t = copy(); sub(t, 'tests/test.py', call + '\n', '')
-    check(f'S4 call to {mod} deleted', True, t, base=exp0, expect=f'A1 {mod}: 0 calls')
-    t = copy(); sub(t, 'tests/test.py', call + '\n', ''); sub(t, 'tests/test.py', '    ' + INIT + '\n', call + '\n    ' + INIT + '\n')
-    check(f'S5 call to {mod} before H/res init', True, t, base=exp0, expect='before H/res init')
-    t = copy(); open(os.path.join(t, 'tests/helpers.py'), 'a', encoding='utf-8').write(f'\n# {first_id}: leftover of a moved block\n')
-    check(f'S6 leftover header {first_id} in another file', True, t, base=exp0, expect=f'A4 {first_id}')
-    t = copy(); sub(t, 'tests/test.py', '    ' + INIT + '\n', '    ' + INIT + "\n    res['T999 x']=True\n")
-    check('S7 key T999 not listed', True, t, base=exp0, expect='A3 T999')
-    t = copy(); e = json.loads(json.dumps(exp0)); del e['tests'][first_id]
-    check(f'S8 {first_id} dropped from head list (base has it)', True, t, exp=e, base=exp0, expect=f'A5 {first_id}')
-    e['removed'] = {first_id: 'selftest'}
-    check(f'S8b {first_id} in removed but its key is still in the code (A3)', True, t, exp=e, base=exp0, expect=f'A3 {first_id}')
-    t = copy(); open(os.path.join(t, 'tests/zz_orphan.py'), 'w').write('print(1)\n')
-    sub(t, 'tests/test.py', '    ' + INIT + '\n', '    ' + INIT + "\n    print('zz_orphan.py')\n")
-    check('S9 orphan file named only in print()', True, t, base=exp0, expect='A6 tests/zz_orphan.py')
-    check('S10 checker deleted in this change', True, tree, base=exp0, deleted={'tools/runcheck.py'}, expect='A0 tools/runcheck.py')
-    check('S10b list deleted in this change', True, tree, base=exp0, deleted={'tests/expected_tests.json'}, expect='A0 tests/expected_tests.json')
-    t = copy(); sub(t, '.github/workflows/tests.yml', 'python -I "$RUNCHECK" results ..', 'echo skipped results ..')
-    check('S11 workflow no longer runs stage B', True, t, base=exp0, expect='A7')
-    # שלב ב
+    for name, deleted in (('S10 checker deleted in this change', {'tools/runcheck.py'}),
+                          ('S10b list deleted in this change', {'tests/expected_tests.json'})):
+        bad = static(tree, exp0, exp0, deleted)
+        ok = any(b.startswith('A0 ' + list(deleted)[0]) for b in bad)
+        res.append(ok)
+        print(('✓' if ok else '✗'), name, '->', bad[:1])
     d = tempfile.mkdtemp()
     full = [f'{i} x' for i in exp0['tests']]
     for name, data, want in [('S12 all expected ran', full, False), ('S13 one expected did not run', full[1:], True),
@@ -335,10 +361,18 @@ def selftest(tree):
             json.dump(data, open(p, 'w'))
         bad = results(exp0, p)
         ok = bool(bad) == want
-        cases.append(ok)
+        res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:2] if bad else 'ok')
-    f = sum(not c for c in cases)
-    print(f'runcheck selftest: {len(cases) - f} of {len(cases)} as expected')
+    # S16: A8 תופס בודק מוחלש עם אותו שם
+    t = _copy(tree)
+    open(os.path.join(t, 'tools/runcheck.py'), 'w').write('import sys\nprint("static: ok")\nsys.exit(0)\n')
+    bp = os.path.join(d, 'base-expected.json'); json.dump(exp0, open(bp, 'w'))
+    bad = a8(t, bp)
+    ok = bool(bad)
+    res.append(ok)
+    print(('✓' if ok else '✗'), 'S16 weakened checker with the same name (A8)', '->', bad[:1])
+    f = sum(not c for c in res)
+    print(f'runcheck selftest: {len(res) - f} of {len(res)} as expected')
     return f == 0
 
 
@@ -361,9 +395,15 @@ if __name__ == '__main__':
         base, deleted = None, set()
         if '--base-expected' in sys.argv:
             base = json.loads(read(sys.argv[sys.argv.index('--base-expected') + 1]))
+        modified = set()
         if '--base-ref' in sys.argv:
-            deleted = git_deleted(tree, sys.argv[sys.argv.index('--base-ref') + 1])
+            ref = sys.argv[sys.argv.index('--base-ref') + 1]
+            deleted = git_changed(tree, ref, 'D')
+            modified = git_changed(tree, ref, 'M')
         bad = static(tree, exp, base, deleted)
+        if 'tools/runcheck.py' in modified and '--base-expected' in sys.argv:
+            print('A8: tools/runcheck.py changed in this change; running the base checker\'s negative cases against it')
+            bad += a8(tree, sys.argv[sys.argv.index('--base-expected') + 1])
     elif cmd == 'results':
         bad = results(exp, sys.argv[3])
     else:
