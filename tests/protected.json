@@ -6,8 +6,8 @@
    "approved": "IMP-344 (גרסה 281; ענף claude/task-versions, 13/12/2026): גרסאות קודמות של משימה – save שומר גרסה לפני כל שינוי. היזם: \"מאשר\" (13/12)"
   },
   "א. create": {
-   "hash": "02d16e7d850486fe",
-   "approved": "FIX-CREATE-001 (29/12/2026): ההודעה \"נוצרה\" נסגרת כשהשמירה נכשלה. החלטת צוות COORD-006, לפי הנחיית היזם 29/12, פסק Gamma + חוות דעת שנייה OpenHands"
+   "hash": "98165cde77e7ef20",
+   "approved": "FIX-CREATE-001 (29/12/2026): ההודעה \"נוצרה\" שנפתחה ב-onLocal נסגרת כשהשמירה נכשלה. החלטת צוות COORD-006 (https://github.com/yosefbazz-lang/CRM-tool-2/issues/14#issuecomment-8184613964), לפי הנחיית היזם 29/12, פסק Gamma + חוות דעת שנייה OpenHands (PR184, 8193944377)"
   },
   "א. remove": {
    "hash": "bcb00420ba64a23b",
