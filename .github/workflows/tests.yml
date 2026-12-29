@@ -54,10 +54,6 @@ jobs:
             echo "מסלול מלא: האירוע $EVENT ($REF), או שאין כלל מסלול בגרסה הקודמת"
             echo "fast=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: בדיקה עצמית של כלל המסלול (tests/fast_path.py --selftest)
-        run: python -I tests/fast_path.py --selftest
-      - name: בדיקות node בלי דפדפן (CLAUDE-SLICE-002, CLAUDE-SLICE-003; עד עכשיו לא רצו בשום workflow)
-        run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js
       - name: בודק קבוע, שלב א – בדיקה שהועברה, נמחקה או לא נקראה (tools/runcheck.py מהבסיס, RUNCHECK-001)
         # הבודק ו-tests/expected_tests.json נלקחים מהבסיס, כמו כלל המסלול: PR לא מחליש את הבודק שבודק אותו.
         # הרצה מה-head רק פעם אחת: כשהבודק לא היה אף פעם בהיסטוריה של הבסיס, והשינוי מוסיף את שני הקבצים.
@@ -92,6 +88,10 @@ jobs:
             python -I "$RC" static . --base-ref "$B"
           fi
           python -I "$RC" --selftest .
+      - name: בדיקה עצמית של כלל המסלול (tests/fast_path.py --selftest)
+        run: python -I tests/fast_path.py --selftest
+      - name: בדיקות node בלי דפדפן (CLAUDE-SLICE-002, CLAUDE-SLICE-003; עד עכשיו לא רצו בשום workflow)
+        run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js
       - name: נאמנות הכללים המחולצים ל-docs/rules – רצה בכל מסלול, גם במהיר (tests/rules_fidelity.py, א-1 ב-PR #32)
         # docs/rules/*.md מותרים במסלול המהיר, ולכן הבדיקה שקוראת אותם לא יכולה להיות מותנית במסלול (#14 7920945812).
         # בלי תנאי (if) בכוונה. tests/fast_path.py --selftest נכשל אם מוסיפים לכאן תנאי (ALWAYS_RUN). כמה שניות.

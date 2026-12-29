@@ -298,7 +298,30 @@ def guard_digest(wf):
 
 # האתחול: אין tests.yml עם הבודק בבסיס, ולכן משווים לטביעה של הצעדים כפי שנכנסו ב-PR שמכניס את הבודק.
 # שינוי מכוון בצעדים: PR נפרד שמעדכן גם את הטביעה, עם ביקורת של מי שלא בנה.
-GUARD_DIGEST = 'c8faa0bb8473f4850b30a5dfd3eb720548649d6a2e41005b3e6eed625cd6d6bf'
+GUARD_DIGEST = 'c35b91fc47764704fc11d248199e5ed03e4ee3ead91c54a5ee76fedaffc20ea0'
+
+
+HEAD_FILE = re.compile(r'(?<![\w:/$.-])(?:\./)?(?:tests|tools|src|docs|scripts|demo|\.github)/[\w./-]+|^\s*(?:- )?uses:\s*\./')
+
+
+def a9(tree):
+    """A9 (ביקורת 8174517556, B10/B12): ב-static אף צעד לפני שלב א לא מריץ או קורא קובץ מה-head.
+    קובץ מהבסיס מותר רק דרך git show "$B:path" (נתיב אחרי נקודתיים). כך קובץ ששונה ב-PR לא יכול לשנות את הסביבה לפני הבודק."""
+    wf = os.path.join(tree, '.github/workflows/tests.yml')
+    if not os.path.exists(wf):
+        return []
+    jobs = _steps(read(wf))
+    bad = []
+    for st in jobs.get('static', {'steps': []})['steps']:
+        if STEP_A in st[0]:
+            return bad
+        for l in _code(st):
+            if re.match(r'^\s*(- )?name:', l):
+                continue
+            m = HEAD_FILE.search(l)
+            if m:
+                bad.append(f'A9 .github/workflows/tests.yml: step "{st[0].strip()[8:60]}" runs a head file before stage A: {m.group(0).strip()}')
+    return bad + ['A9 .github/workflows/tests.yml: stage A not found in static']
 
 
 def a7(tree, base_wf):
@@ -323,6 +346,7 @@ def static(tree, exp, base, deleted=(), base_wf=None):
             bad.append(f'A0 {g}: deleted or renamed in this change (the checker cannot be removed)')
     # A7: צעדי הבודק ב-tests.yml זהים לבסיס (או לטביעה באתחול)
     bad += a7(tree, base_wf)
+    bad += a9(tree)
     bad += a1(read(os.path.join(tree, 'tests/test.py')))
     k = keys_in(tree)
     T = exp.get('tests', {})
@@ -393,6 +417,21 @@ def _sub(t, path, old, new):
     s = read(p)
     assert old in s, f'fixture: "{old[:60]}" not found in {path}'
     open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
+
+
+def _move_before_a(t, path, key):
+    f = os.path.join(t, path); L = read(f).split('\n')
+    def rng(pred):
+        i = next(k for k, l in enumerate(L) if l.startswith('      - ') and pred(k))
+        j = i + 1
+        while j < len(L) and not L[j].startswith('      - ') and (L[j].startswith('        ') or not L[j].strip()):
+            j += 1
+        return i, j
+    i, j = rng(lambda k: any(key in x for x in L[k:k + 3]) and not L[k].startswith('      - name: ' + STEP_A))
+    blk = L[i:j]; del L[i:j]
+    a, _ = rng(lambda k: STEP_A in L[k])
+    L[a:a] = blk
+    open(f, 'w', encoding='utf-8').write('\n'.join(L))
 
 
 def fixtures(tree):
@@ -469,6 +508,13 @@ def fixtures(tree):
     out.append(('S26 B9: background process rewrites the results file before the parallel step', True, t, None, 'A7'))
     t = _copy(tree); _sub(t, W, '      - name: נאמנות הכללים המחולצים', '      - name: הכנה תקינה אחרי שלב א\n        run: echo hi\n      - name: נאמנות הכללים המחולצים')
     out.append(('S26v near-valid: new step in static after stage A', False, t, None, ''))
+    # B10/B12: קובץ מה-head שרץ לפני שלב א (הסדר הישן). כאן מחזירים צעד קיים למקום שלפני שלב א.
+    for name, key, note in (('S27 B10', 'node tests/claude_slice_002.test.js', 'node step from the head moved before stage A'),
+                            ('S28 B12', 'python -I tests/fast_path.py --selftest', 'fast_path --selftest from the head moved before stage A')):
+        t = _copy(tree); _move_before_a(t, W, key)
+        out.append((f'{name}: {note}', True, t, None, 'A9'))
+    t = _copy(tree); _sub(t, W, 'run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js', 'run: node tests/claude_slice_003.test.js && node tests/claude_slice_002.test.js')
+    out.append(('S28v B10/B12 near-valid: the node step after stage A changed', False, t, None, ''))
     return exp0, out
 
 
