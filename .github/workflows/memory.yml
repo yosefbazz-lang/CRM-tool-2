@@ -1,0 +1,34 @@
+name: זיכרון (MEMORY-001)
+# tests/memory.py: פתיחה וסגירה של כרטיס 50 פעמים, 40 סיבובי מעבר בין לשוניות, יצירת 40 משימות
+# ו-100 חיפושים – האם הזיכרון מתייצב או מטפס. TEST-PLAN, יעילות › זיכרון.
+# workflow נפרד, כדי לא להאריך את "בדיקות קבועות".
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/memory.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/memory.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/memory.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/memory.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: memory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  memory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
+      - name: זיכרון – 4 מקרים (tests/memory.py)
+        run: python tests/memory.py index.html
