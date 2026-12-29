@@ -255,15 +255,21 @@ def guard_pieces(wf):
     out['tests:job'] = _code(jobs['tests']['header'] + [l for st in jobs['tests']['steps'] for l in st]) if 'tests' in jobs else 'missing'
     # N7: שינוי הסביבה שבה הבודק רץ. בכל הקובץ: כתיבה ל-$GITHUB_PATH, BASH_ENV, PYTHON* או RUNCHECK.
     # ב-static לפני שלב א, וב-browser לפני הצעד המקבילי: כל כתיבה ל-$GITHUB_ENV. ומפתחות env/defaults ברמת הקובץ.
+    # RUNCHECK-FIX-002 (CodeRabbit ב-PR177, 5089500076): גם on: ברמת הקובץ. בלי זה, on: workflow_dispatch
+    # (או מסנן paths/branches חדש) מונע מ-tests.yml לרוץ על PR, ושלב א ושלב ב לא רצים בכלל.
     lines = wf.split('\n')
     out['env:file'] = [l.strip() for l in lines if not l.strip().startswith('#') and ENV_RE.search(l)]
-    top = []; keep = False
+    top = []; keep = False; trig = []; tk = False
     for l in lines:
-        if re.match(r'^[A-Za-z_]', l):
+        if re.match(r'^[A-Za-z_"\']', l):
             keep = bool(re.match(r'^(env|defaults):', l))
+            tk = bool(re.match(r'''^(on|"on"|'on'|true)\s*:''', l))
+        if tk and l.strip() and not l.strip().startswith('#'):
+            trig.append(l.rstrip())
         if keep and l.strip() and not l.strip().startswith('#'):
             top.append(l.rstrip())
     out['env:top'] = top
+    out['on:top'] = trig or 'missing'
     for j, stop in (('static', lambda st: STEP_A in st[0]), ('browser', lambda st: PARALLEL in '\n'.join(st))):
         before = []
         for st in jobs.get(j, {'steps': []})['steps']:
@@ -298,7 +304,7 @@ def guard_digest(wf):
 
 # האתחול: אין tests.yml עם הבודק בבסיס, ולכן משווים לטביעה של הצעדים כפי שנכנסו ב-PR שמכניס את הבודק.
 # שינוי מכוון בצעדים: PR נפרד שמעדכן גם את הטביעה, עם ביקורת של מי שלא בנה.
-GUARD_DIGEST = 'c35b91fc47764704fc11d248199e5ed03e4ee3ead91c54a5ee76fedaffc20ea0'
+GUARD_DIGEST = '1bdd73eb332af866473f0426ab03b7e20c5b379cf8f01a43b19b8ec48cc5cdc6'  # RUNCHECK-FIX-002: כולל on:
 
 
 HEAD_FILE = re.compile(r'(?<![\w:/$.-])(?:\./)?(?:tests|tools|src|docs|scripts|demo|\.github)/[\w./-]+|^\s*(?:- )?uses:\s*\./')
@@ -625,6 +631,13 @@ def fixtures(tree):
         'name: extra\non: [pull_request]\njobs:\n  extra:\n    runs-on: ubuntu-latest\n    if: false\n'
         '    steps:\n      - uses: actions/checkout@v4\n      - name: n\n' + run)
     out.append(('S31v near-valid: an extra run of the node tests in a new workflow, the original step kept', False, t, None, ''))
+    # RUNCHECK-FIX-002 (CodeRabbit ב-PR177, 5089500076): on: של tests.yml השתנה, ולכן הקובץ לא רץ על PR
+    t = _copy(tree); _sub(t, W, '\n  pull_request:\n', '\n  workflow_call:\n')
+    out.append(('S32 FIX-002: tests.yml on: pull_request replaced (does not run on PRs)', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '\n  pull_request:\n', "\n  pull_request:\n    paths: ['docs/**']\n")
+    out.append(('S32b FIX-002: a paths filter added to tests.yml on: pull_request', True, t, None, 'A7'))
+    t = _copy(tree); _sub(t, W, '\n  pull_request:\n', '\n  # (הערה תקינה) כל PR\n  pull_request:\n')
+    out.append(('S32v FIX-002 near-valid: a comment added in tests.yml on:', False, t, None, ''))
     t = _copy(tree); src = os.path.join(t, 'tools/runcheck.py'); os.rename(src, os.path.join(t, 'tools/runcheck_impl.py')); os.symlink('runcheck_impl.py', src)
     out.append(('S30 FIX-2: tools/runcheck.py replaced by a symbolic link to an identical copy', True, t, None, 'A0'))
     t = _copy(tree); os.symlink('../AGENTS.md', os.path.join(t, 'tools/agents-link'))
