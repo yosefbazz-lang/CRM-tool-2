@@ -28,8 +28,8 @@ concurrency:
   cancel-in-progress: false
 env:
   TRIAL_UNTIL: '2027-01-12T00:00:00+02:00'
-  THRESHOLD_MIN: '60'
-  REALERT_MIN: '60'
+  THRESHOLD_MIN: '20'
+  REALERT_MIN: '20'
   MAX_ALERTS: '2'
 jobs:
   selftest:
