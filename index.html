@@ -1314,6 +1314,24 @@ textarea.grow[dir=ltr]{word-break:break-all;text-align:left}
   .cbar .csearch{flex:0 1 auto}
   .csearch #c-search{flex:0 1 auto;field-sizing:content;min-width:min(100%,260px);max-width:100%}
 }
+
+/* COORD-005 (29/12/2026): מראה חדש לשורת הלשוניות העליונה – כמו לשוניות דפדפן.
+   הסלקטורים מדויקים (#tabs .tab) כדי לגבור על nav ו-.tab שבקובץ style-base.css.
+   המבנה, הטקסט וההתנהגות לא משתנים: רק המסגרת, הצבע והרוחב של הלשונית. */
+#tabs{gap:6px;padding-inline:2px;align-items:flex-end}
+#tabs .tab{position:relative;border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;
+  padding:8px 14px;min-inline-size:132px;justify-content:center;background:transparent;color:var(--muted)}
+#tabs .tab:not([aria-selected="true"]):hover{background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink);
+  border-color:color-mix(in srgb,var(--line) 80%,transparent)}
+#tabs .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line);
+  box-shadow:inset 0 3px 0 0 var(--tabline)}
+#tabs .tab[aria-selected="true"]:hover{background:var(--surface)}
+/* הלשונית הפתוחה מכסה את קו התחתית של הפס, ולכן היא מחוברת לתוכן שמתחתיה */
+#tabs .tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--surface)}
+@media (max-width:600px){
+  #tabs .tab{min-inline-size:0;padding:6px 9px;border-radius:10px 10px 0 0}
+  #tabs .tab[aria-selected="true"]{box-shadow:inset 0 2px 0 0 var(--tabline)}
+}
 </style>
 
 <div class="wrap" dir="rtl" lang="he">
