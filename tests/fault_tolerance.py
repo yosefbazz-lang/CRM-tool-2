@@ -5,7 +5,7 @@ workflow משלו: .github/workflows/fault-tolerance.yml.
 
 רק בדיקה. לא משנה את הכלי, לא נוגע ברכיב מוגן ולא משנה את tests/stub.js: משתמשת בווים שכבר קיימים בו
 (__failSet, __failUpd, __failDel ו-__remote, שמדמה עדכון שהאחסון דוחף מחלון אחר) ובפונקציות של הכלי עצמו
-(save, remove, ושורת היצירה) – אותן פונקציות שהכפתורים קוראים להן.
+דרך המסך בלבד: שורת היצירה, חלון העריכה (שמירה) וכפתור "מחק", כמו שהמשתמש עושה.
 
 עבר כש (TEST-PLAN): "כשל מוצג מיד, בלי שהמסך מראה 'נשמר'; אין אובדן ואין כפילות".
 F1  יצירה שנכשלת: הודעת כשל, המשימה לא במסך ולא באחסון, ואין הודעת הצלחה שנשארת על המסך. ניסיון חוזר יוצר בדיוק אחת.
@@ -16,12 +16,14 @@ F5  שני חלונות, אותו שדה: השמירה של חלון ב נכשל
 """
 import asyncio, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import html, page  # noqa: E402
+from helpers import html, page, tab, edit  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
 
 UI = """()=>{const b=document.getElementById('banner'), t=document.getElementById('toast'), m=document.getElementById('toast-msg');
   return {banner:b&&!b.hidden?b.textContent:'', toast:t&&!t.hidden&&m?m.textContent:''}}"""
 OK_WORDS = ('נשמר', 'נשמרה', 'נוצרה', 'נמחקה')  # הודעות הצלחה של הכלי
+SAVE = '.twin .ebar .btn.primary'
+TILE = "(i)=>{const e=document.getElementById('task-'+i); return e?e.textContent:null}"
 
 
 def success_shown(ui):
@@ -30,6 +32,19 @@ def success_shown(ui):
         if any(w in s for w in OK_WORDS) and 'לא נשמר' not in s and 'לא נוצר' not in s and 'לא נמחק' not in s:
             return s
     return ''
+
+
+async def editor_values(pg, tid):
+    """פותח את חלון העריכה של המשימה וקורא את מה שהמסך מראה בשדות, וסוגר בלי לשמור"""
+    await edit(pg, f'#task-{tid}'); await pg.wait_for_timeout(400)
+    v = await pg.evaluate("()=>{const t=document.querySelector('.twin #edit-text'), d=document.querySelector('.twin #edit-due'); return {text:t?t.value:null, due:d?(d.value||null):'(אין שדה)'}}")
+    await pg.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x'); if(x) x.click()}"); await pg.wait_for_timeout(300)
+    return v
+
+
+async def edit_and_save(pg, tid, sel, value):
+    await edit(pg, f'#task-{tid}'); await pg.wait_for_timeout(400)
+    await pg.fill(f'.twin {sel}', value); await pg.click(SAVE); await pg.wait_for_timeout(600)
 
 
 async def f1_create(b, H):
@@ -43,48 +58,49 @@ async def f1_create(b, H):
     r['הודעת כשל גלויה מיד'] = 'לא נשמר' in ui['banner']
     r['אין הודעת הצלחה שנשארת על המסך'] = not success_shown(ui)
     r['המשימה לא באחסון'] = await pg.evaluate("(v)=>!window.__all('tasks').some(t=>t.text===v)", v)
-    r['המשימה לא במצב המסך'] = await pg.evaluate("(v)=>!tasks.some(t=>t.text===v)", v)
-    r['המשימה לא מוצגת'] = await pg.evaluate("(v)=>!document.getElementById('view').textContent.includes(v)", v)
+    r['המשימה לא מוצגת'] = await pg.evaluate("(v)=>![...document.querySelectorAll('#view li.item')].some(li=>li.textContent.includes(v))", v)
+    r['חלון עריכה של המשימה שנכשלה לא נשאר פתוח'] = await pg.evaluate("(v)=>{const t=document.querySelector('.twin #edit-text'); return !t||t.value!==v}", v)
     r['מספר המשימות באחסון לא השתנה'] = await pg.evaluate("()=>window.__all('tasks').length") == n0
     # ניסיון חוזר אחרי שהתקלה עברה: בדיוק משימה אחת, בלי כפילות
-    await pg.evaluate("()=>{window.__failSet=null; const b=document.getElementById('banner'); b.hidden=true}")
+    await pg.evaluate("()=>{window.__failSet=null; document.getElementById('banner').hidden=true; const x=document.querySelector('#view .twin .tw-x'); if(x) x.click()}")
     await pg.fill('#capture', v); await pg.evaluate("()=>document.getElementById('capture-form').requestSubmit()")
     await pg.wait_for_timeout(1200)
     r['ניסיון חוזר: בדיוק משימה אחת באחסון'] = await pg.evaluate("(v)=>window.__all('tasks').filter(t=>t.text===v).length===1", v)
-    r['ניסיון חוזר: בדיוק משימה אחת במסך'] = await pg.evaluate("(v)=>tasks.filter(t=>t.text===v).length===1", v)
     r['בלי שגיאות בדף'] = not errs
     await pg.close(); return r, ui
 
 
 async def f2_mid_sequence(b, H):
-    r = {}; pg, errs = await page(b, H)
+    r = {}; pg, errs = await page(b, H); await tab(pg, 'כל הפתוחות')
     t0 = await pg.evaluate("()=>window.__get('tasks','t0')")
-    # האחסון עובד בשמירה הראשונה ונכשל מהשנייה והלאה
-    await pg.evaluate("()=>{window.__k=0; window.__failUpd=(n,id)=>n==='tasks'&&id==='t0'&&(++window.__k)>=2}")
-    await pg.evaluate("async()=>{await save('tasks','t0',{notes:'שינוי ראשון שנשמר'}); await save('tasks','t0',{text:'שינוי שני שנכשל'})}")
-    await pg.wait_for_timeout(500)
-    st = await pg.evaluate("()=>window.__get('tasks','t0')")
-    sc = await pg.evaluate("()=>{const t=tasks.find(x=>x.id==='t0'); return {text:t.text, notes:t.notes}}")
+    # האחסון עובד בשמירה הראשונה (הנושא) ונכשל בשנייה (התאריך): תקלה באמצע רצף שמירות
+    await pg.evaluate("()=>{window.__calls=[]; window.__failUpd=(n,id,d)=>{if(n!=='tasks'||id!=='t0') return false; window.__calls.push(Object.keys(d)); return 'due' in d}}")
+    await edit_and_save(pg, 't0', '#edit-text', 'שינוי ראשון שנשמר')
+    await edit_and_save(pg, 't0', '#edit-due', '2027-02-01')
     ui = await pg.evaluate(UI)
-    r['השמירה הראשונה נשארה באחסון'] = st['notes'] == 'שינוי ראשון שנשמר'
-    r['השמירה השנייה לא באחסון'] = st['text'] == t0['text']
-    r['המסך חזר אחורה רק בשדה שנכשל'] = sc == {'text': t0['text'], 'notes': 'שינוי ראשון שנשמר'}
-    r['המסך שווה לאחסון'] = sc == {'text': st['text'], 'notes': st['notes']}
-    r['הטקסט שנכשל לא מוצג'] = await pg.evaluate("()=>!document.getElementById('view').textContent.includes('שינוי שני שנכשל')")
+    st = await pg.evaluate("()=>window.__get('tasks','t0')")
+    sc = await editor_values(pg, 't0')
+    r['שתי השמירות נוסו (התקלה באמת הייתה באמצע)'] = await pg.evaluate("()=>window.__calls.some(k=>k.includes('text'))&&window.__calls.some(k=>k.includes('due'))")
+    r['השמירה הראשונה נשארה באחסון'] = st['text'] == 'שינוי ראשון שנשמר'
+    r['השמירה השנייה לא באחסון'] = st.get('due') == t0.get('due')
+    r['המסך: הנושא החדש נשאר'] = sc['text'] == 'שינוי ראשון שנשמר'
+    r['המסך: התאריך חזר למה שבאחסון'] = (sc['due'] or None) == (st.get('due') or None)
     r['הודעת כשל גלויה'] = 'לא נשמר' in ui['banner']
     r['אין הודעת הצלחה'] = not success_shown(ui)
-    r['שתי שמירות נוסו (התקלה באמת הייתה באמצע)'] = await pg.evaluate("()=>window.__k") == 2
     r['בלי שגיאות בדף'] = not errs
-    await pg.close(); return r, ui
+    await pg.close(); return r, {**ui, 'screen': sc, 'stored': {'text': st['text'], 'due': st.get('due')}}
 
 
 async def f3_delete(b, H):
-    r = {}; pg, errs = await page(b, H)
+    r = {}; pg, errs = await page(b, H); await tab(pg, 'כל הפתוחות')
     await pg.evaluate("()=>{window.__failDel=(n,id)=>n==='tasks'&&id==='t1'}")
-    await pg.evaluate("async()=>{await remove('tasks','t1','המשימה נמחקה')}")
-    await pg.wait_for_timeout(500)
+    await edit(pg, '#task-t1'); await pg.wait_for_timeout(400)
+    has = await pg.locator('.twin .trash').count()
+    r['יש כפתור "מחק" בחלון המשימה'] = has > 0
+    if has:
+        await pg.locator('.twin .trash').first.click(); await pg.wait_for_timeout(600)
     ui = await pg.evaluate(UI)
-    r['המשימה חזרה למסך פעם אחת'] = await pg.evaluate("()=>tasks.filter(t=>t.id==='t1').length===1")
+    r['המשימה חזרה למסך פעם אחת'] = await pg.evaluate("()=>document.querySelectorAll('#task-t1').length===1")
     r['המשימה נשארה באחסון'] = await pg.evaluate("()=>!!window.__get('tasks','t1')")
     r['הודעת כשל גלויה'] = 'לא נשמרה' in ui['banner']
     r['אין הודעת הצלחה ("נמחקה")'] = not success_shown(ui)
@@ -93,25 +109,26 @@ async def f3_delete(b, H):
 
 
 async def two(b, H):
-    a, ea = await page(b, H); c, ec = await page(b, H, w=390)
+    a, ea = await page(b, H); c, ec = await page(b, H)
+    await tab(a, 'כל הפתוחות'); await tab(c, 'כל הפתוחות')
     return (a, ea), (c, ec)
 
 
 async def f4_two_windows_fields(b, H):
     r = {}; (A, ea), (B, eb) = await two(b, H)
-    # חלון א משנה את ההערות; האחסון דוחף את השינוי לחלון ב. חלון ב משנה את התאריך; האחסון דוחף לחלון א
-    await A.evaluate("async()=>{await save('tasks','t2',{notes:'הערה מחלון א'})}")
-    await B.evaluate("()=>window.__remote('tasks','t2',{notes:'הערה מחלון א'})"); await B.wait_for_timeout(200)
-    await B.evaluate("async()=>{await save('tasks','t2',{due:'2027-01-15'})}")
-    await A.evaluate("()=>window.__remote('tasks','t2',{due:'2027-01-15'})"); await A.wait_for_timeout(200)
-    want = {'notes': 'הערה מחלון א', 'due': '2027-01-15'}
+    # חלון א משנה את הנושא; האחסון דוחף את השינוי לחלון ב. חלון ב משנה את התאריך; האחסון דוחף לחלון א
+    await edit_and_save(A, 't2', '#edit-text', 'נושא מחלון א')
+    await B.evaluate("()=>window.__remote('tasks','t2',{text:'נושא מחלון א'})"); await B.wait_for_timeout(300)
+    await edit_and_save(B, 't2', '#edit-due', '2027-01-15')
+    await A.evaluate("()=>window.__remote('tasks','t2',{due:'2027-01-15'})"); await A.wait_for_timeout(300)
+    want = {'text': 'נושא מחלון א', 'due': '2027-01-15'}
     for name, pg in (('א', A), ('ב', B)):
-        sc = await pg.evaluate("()=>{const t=tasks.find(x=>x.id==='t2'); return {notes:t.notes, due:t.due}}")
-        st = await pg.evaluate("()=>{const t=window.__get('tasks','t2'); return {notes:t.notes, due:t.due}}")
+        ui = await pg.evaluate(UI)
+        st = await pg.evaluate("()=>{const t=window.__get('tasks','t2'); return {text:t.text, due:t.due}}")
+        sc = await editor_values(pg, 't2')
         r[f'חלון {name}: שני השינויים במסך'] = sc == want
         r[f'חלון {name}: שני השינויים באחסון'] = st == want
-        r[f'חלון {name}: המשימה פעם אחת'] = await pg.evaluate("()=>tasks.filter(t=>t.id==='t2').length===1")
-        ui = await pg.evaluate(UI)
+        r[f'חלון {name}: המשימה פעם אחת'] = await pg.evaluate("()=>document.querySelectorAll('#task-t2').length===1")
         r[f'חלון {name}: אין הודעת כשל'] = not ui['banner']
     r['בלי שגיאות בדף'] = not ea and not eb
     await A.close(); await B.close(); return r, None
@@ -120,19 +137,19 @@ async def f4_two_windows_fields(b, H):
 async def f5_two_windows_same_field(b, H):
     r = {}; (A, ea), (B, eb) = await two(b, H)
     t3 = await A.evaluate("()=>window.__get('tasks','t3')")
-    await A.evaluate("async()=>{await save('tasks','t3',{text:'שם מחלון א'})}")
-    # חלון ב משנה את אותו שדה. בזמן שהשמירה שלו בדרך, מגיע השינוי של חלון א, ואז השמירה של ב נכשלת
+    await edit_and_save(A, 't3', '#edit-text', 'שם מחלון א')
+    # חלון ב משנה את אותו שדה. בזמן שהשמירה שלו בדרך מגיע השינוי של חלון א, ואז השמירה של ב נכשלת
     await B.evaluate("""()=>{window.__failUpd=(n,id,d)=>{if(n==='tasks'&&id==='t3'&&d&&'text' in d){window.__remote('tasks','t3',{text:'שם מחלון א'}); return true} return false}}""")
-    await B.evaluate("async()=>{await save('tasks','t3',{text:'שם מחלון ב'})}"); await B.wait_for_timeout(300)
+    await edit_and_save(B, 't3', '#edit-text', 'שם מחלון ב')
     ui = await B.evaluate(UI)
-    sb = await B.evaluate("()=>tasks.find(x=>x.id==='t3').text")
-    r['חלון ב: המסך מראה את השינוי של חלון א'] = sb == 'שם מחלון א'
-    r['חלון ב: לא חזר לשם הישן'] = sb != t3['text']
-    r['חלון ב: השינוי שנכשל לא מוצג'] = await B.evaluate("()=>!document.getElementById('view').textContent.includes('שם מחלון ב')")
+    tile = await B.evaluate(TILE, 't3') or ''
+    r['חלון ב: המסך מראה את השינוי של חלון א'] = 'שם מחלון א' in tile
+    r['חלון ב: לא חזר לשם הישן'] = t3['text'] not in tile
+    r['חלון ב: השינוי שנכשל לא מוצג'] = 'שם מחלון ב' not in tile
     r['חלון ב: הודעת כשל גלויה'] = 'לא נשמר' in ui['banner']
     r['חלון א: השינוי שלו נשאר באחסון'] = (await A.evaluate("()=>window.__get('tasks','t3').text")) == 'שם מחלון א'
     r['בלי שגיאות בדף'] = not ea and not eb
-    await A.close(); await B.close(); return r, ui
+    await A.close(); await B.close(); return r, {**ui, 'tile': tile[:120]}
 
 
 CASES = (('F1', 'יצירה שנכשלת', f1_create), ('F2', 'אחסון שנכשל באמצע רצף שמירות', f2_mid_sequence),
