@@ -14,6 +14,10 @@ name: שומר עצירות (ניסיון D-020)
 on:
   schedule:
     - cron: '*/15 * * * *'
+  # COORD-001 תיקון 29/12: הריצה המתוזמנת של GitHub לא אמינה (לא רצה בין 04:00Z ל-11:17Z),
+  # ולכן השומר רץ גם על כל תגובה חדשה. תגובה של GITHUB_TOKEN לא מפעילה workflow, ולכן אין לולאה.
+  issue_comment:
+    types: [created]
   workflow_dispatch:
   pull_request:
     paths:
@@ -62,7 +66,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
+      # תגובה על PR דרך issues API דורשת pull-requests: write (403 בריצה 11:17Z, 29/12)
+      pull-requests: write
       issues: write
     env:
       GITHUB_TOKEN: ${{ github.token }}
