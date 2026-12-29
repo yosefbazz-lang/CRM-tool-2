@@ -1,4 +1,5 @@
-"""שומר עצירות (D-020, ניסיון של יום אחד): מוצא פריט תקוע ב-PR פתוח, וכותב תגובה ב-PR כדי להעיר את הבעלים.
+"""שומר עצירות (D-020) והפעמון המתזכר (COORD-001): מוצא פריט תקוע ב-PR פתוח, וכותב תגובה ב-PR כדי להעיר את הבעלים.
+כשה-PR הוא פעמון של מודל (tools/bells.json) וכתוב שם mention, ההתראה נפתחת בו, כדי להעיר מודל שמתעורר רק מתיוג (OpenHands).
 
 פריט תקוע: בתגובה ב-PR יש שורה במבנה הקבוע
     ⏳ מחכה ל: <בעלים> | מאז: <שעה ISO, למשל 2026-12-21T15:40+02:00> | נשאל ב: <קישור>
@@ -11,13 +12,27 @@
     python3 tools/watchdog.py --write          # כותב תגובה בכל PR תקוע (רק מהריצה המתוזמנת, אחרי מיזוג)
 משתנים: GITHUB_TOKEN, GITHUB_REPOSITORY, THRESHOLD_MIN (ברירת מחדל 15), REALERT_MIN (30), MAX_ALERTS (2),
 TRIAL_UNTIL (ISO). בלי TRIAL_UNTIL, או אחריו, מצב --write לא עושה כלום: ההפעלה היא שינוי מפורש של השעה, באישור.
-רק ספריות של פייתון עצמו. לא מעלה קבצים, לא יוצר תוויות, לא משנה הגדרות, ולא מזכיר אף אחד ב-@."""
+רק ספריות של פייתון עצמו. לא מעלה קבצים, לא יוצר תוויות ולא משנה הגדרות. @ רק בראש התראה ב-PR פעמון שיש לו mention ב-tools/bells.json."""
 import json, os, re, sys, urllib.request
 from datetime import datetime, timezone, timedelta
 
 MARK = re.compile(r'^\s*⏳\s*מחכה ל:\s*(?P<who>[^|\n]+?)\s*\|\s*מאז:\s*(?P<since>[^|\n]+?)\s*\|\s*נשאל ב:\s*(?P<link>\S+)\s*$', re.M)
 MARK_LOOSE = re.compile(r'^\s*⏳\s*מחכה ל:', re.M)
 ALERT_TAG = '<!-- watchdog:alert -->'
+BELLS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bells.json')
+
+
+def load_bells(path=BELLS_PATH):
+    """מספר PR (מחרוזת) -> {'who', 'mention'?}. קובץ חסר או שבור: אין פעמונים, והשומר עובד כמו קודם."""
+    try:
+        return json.load(open(path, encoding='utf-8')).get('bells', {})
+    except (OSError, ValueError):
+        return {}
+
+
+def mention_for(pr_number, bells):
+    m = (bells.get(str(pr_number)) or {}).get('mention', '')
+    return m if re.fullmatch(r'@[A-Za-z0-9-]+', m or '') else ''
 
 
 def parse_time(s):
@@ -71,9 +86,10 @@ def check_pr(pr, comments, now, threshold, realert, max_alerts):
             'minutes': mins, 'who': who or '(לא נכתב)', 'link': link or '(לא נכתב)', 'alert_no': len(alerts) + 1}
 
 
-def alert_body(f):
+def alert_body(f, mention=''):
     extra = '' if f['kind'] == 'תקוע' else f" **{f['kind']}:** השומר קרא אותה לפי שעת התגובה. המבנה הנכון: `⏳ מחכה ל: <בעלים> | מאז: <שעה ISO עם אזור> | נשאל ב: <קישור>`."
-    return (f"⏰ **שומר עצירות (ניסיון D-020):** הפריט ב-PR הזה מחכה ל**{f['who']}** "
+    head = f'{mention}\n' if mention else ''
+    return (head + f"⏰ **שומר עצירות (ניסיון D-020):** הפריט ב-PR הזה מחכה ל**{f['who']}** "
             f"מאז {f['since']} ({f['minutes']} דקות), ואין אחריו תגובה. נשאל ב: {f['link']}.{extra}\n\n"
             f"הבעלים: לכתוב כאן מה הצעד הבא, או שורת \"מחכה ל\" חדשה. התראה {f.get('alert_no', 1)}.\n\n{ALERT_TAG}")
 
@@ -117,6 +133,7 @@ def main(argv):
                 open(summary, 'a', encoding='utf-8').write('\n'.join(lines) + '\n')
             return 0
     found = []
+    bells = load_bells()
     for pr in paged(f'repos/{repo}/pulls?state=open', token):
         comments = paged(f'repos/{repo}/issues/{pr["number"]}/comments', token)
         f = check_pr(pr, comments, now, threshold, realert, max_alerts)
@@ -129,7 +146,7 @@ def main(argv):
         lines += [f"| #{f['pr']} | {f['kind']} | {f['who']} | {f['since']} | {f['minutes']} |" for f in found]
     for f in found:
         if write:
-            r = api(f"repos/{repo}/issues/{f['pr']}/comments", token, 'POST', {'body': alert_body(f)})
+            r = api(f"repos/{repo}/issues/{f['pr']}/comments", token, 'POST', {'body': alert_body(f, mention_for(f['pr'], bells))})
             lines.append(f"- נכתבה התראה ב-#{f['pr']}: {r.get('html_url')} ({r.get('created_at')})")
     print('\n'.join(lines))
     print(json.dumps(found, ensure_ascii=False))

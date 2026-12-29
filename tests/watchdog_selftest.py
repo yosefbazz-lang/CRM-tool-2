@@ -68,6 +68,19 @@ if 'Muse' not in body or 'https://github.com/o/r/pull/1' not in body: bad.append
 if W.check_pr({'number': 1}, CASES[1][0] + [c(0, W.alert_body(dict(f, kind='שורה במבנה שגוי')))], NOW, 60, 120, 2) is not None:
     bad.append('התראה טרייה של השומר גרמה להתראה נוספת')
 
+# הפעמון המתזכר (COORD-001): @ רק בראש התראה ב-PR פעמון שיש לו mention, ורק מהצורה @שם
+BELLS = {'167': {'who': 'OpenHands', 'mention': '@openhands'}, '166': {'who': 'Delta'}, '9': {'who': 'X', 'mention': '@a b\n@evil'}}
+if W.mention_for(167, BELLS) != '@openhands': bad.append('פעמון OpenHands בלי @openhands')
+if W.mention_for(166, BELLS) != '': bad.append('פעמון בלי mention קיבל @')
+if W.mention_for(1, BELLS) != '': bad.append('PR שאינו פעמון קיבל @')
+if W.mention_for(9, BELLS) != '': bad.append('mention לא תקין עבר')
+mb = W.alert_body(f, W.mention_for(167, BELLS))
+if not mb.startswith('@openhands\n') or mb.count('@') != 1 or W.ALERT_TAG not in mb: bad.append('התראה בפעמון OpenHands לא נפתחת ב-@openhands בלבד')
+if W.check_pr({'number': 167}, CASES[1][0] + [c(0, mb)], NOW, 60, 120, 2) is not None: bad.append('התראה עם @ גרמה להתראה נוספת')
+real = W.load_bells()
+if W.mention_for(167, real) != '@openhands' or any(W.mention_for(n, real) for n in (165, 166, 168)): bad.append('tools/bells.json: רק פעמון OpenHands (167) מתייג')
+if W.load_bells('/nonexistent/bells.json') != {}: bad.append('קובץ פעמונים חסר לא מחזיר ריק')
+
 # מצב כתיבה בלי TRIAL_UNTIL, או אחריו: לא פונה ל-GitHub בכלל
 def no_net(*a, **k): raise AssertionError('פנייה ל-GitHub במצב לא פעיל')
 W.api = no_net
@@ -81,4 +94,4 @@ for until in ('', '2020-01-01T00:00:00+00:00', 'לא תאריך'):
 
 if bad:
     print('השומר נכשל בבדיקה העצמית:'); [print(' -', b) for b in bad]; sys.exit(1)
-print(f'✓ השומר: {len(CASES)} מקרים ועוד 5 בספים של הניסיון (15/30), כולל הפריט המושתל (PR 1), התראה חוזרת, מבנה שגוי ומצב לא פעיל')
+print(f'✓ השומר: {len(CASES)} מקרים ועוד 5 בספים של הניסיון הראשון (15/30; הריצה המתוזמנת היום 20/20 לפי watchdog.yml), כולל הפריט המושתל (PR 1), התראה חוזרת, מבנה שגוי, מצב לא פעיל ופעמוני המודלים')
