@@ -2,6 +2,9 @@ name: דפדפנים (BROWSERS-001)
 # tests/cross_browser.py: אותו מסלול משתמש ב-Chromium, Firefox ו-WebKit (מנוע Safari):
 # טעינה, יצירת משימה, פתיחת כרטיס, בחירת איש קשר, ורוחב טלפון. TEST-PLAN, תאימות › דפדפנים.
 # workflow נפרד, כדי לא להאריך את "בדיקות קבועות" (שם רץ chromium בלבד).
+# ובנוסף, שלב ראשון של מעבר הלחיצות המלא (tests/flow.py) ב-Firefox וב-WebKit – מדווח בלבד:
+# כל מנוע בנפרד (מטריצה, fail-fast: false), כשל במנוע אחד לא עוצר את השני ולא חוסם מיזוג,
+# והלוג וצילום המצב נשמרים כחפצי workflow לכל מנוע שנכשל.
 on:
   pull_request:
     paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
@@ -32,3 +35,37 @@ jobs:
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium firefox webkit
       - name: דפדפנים – Chromium, Firefox ו-WebKit (tests/cross_browser.py)
         run: python tests/cross_browser.py index.html
+
+  flow-engines:
+    # שלב ראשון: מדווח בלבד. הכשל לא עוצר את המנוע השני ולא נחשב בדיקת חובה.
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפנים Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-all-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת שלושת הדפדפנים (גרסה מ-tests/playwright.lock)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium firefox webkit
+      - name: 'מעבר הלחיצות ב-${{ matrix.engine }} – מדווח בלבד'
+        continue-on-error: true
+        run: python tests/flow.py index.html flow-${{ matrix.engine }}.log --browser=${{ matrix.engine }} --shots=flow-shots
+      - name: 'לוג וצילומי מצב של ${{ matrix.engine }}'
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flow-${{ matrix.engine }}
+          path: |
+            flow-${{ matrix.engine }}.log
+            flow-shots/
+          if-no-files-found: ignore
