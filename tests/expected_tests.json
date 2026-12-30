@@ -127,31 +127,31 @@
    "file": "tests/test.py"
   },
   "T42": {
-   "file": "tests/test.py"
+   "file": "tests/session_t42.py"
   },
   "T43": {
-   "file": "tests/test.py"
+   "file": "tests/session_t43.py"
   },
   "T44": {
-   "file": "tests/test.py"
+   "file": "tests/session_t44.py"
   },
   "T45": {
-   "file": "tests/test.py"
+   "file": "tests/session_t45.py"
   },
   "T46": {
-   "file": "tests/test.py"
+   "file": "tests/session_t46.py"
   },
   "T47": {
-   "file": "tests/test.py"
+   "file": "tests/session_t47.py"
   },
   "T48": {
-   "file": "tests/test.py"
+   "file": "tests/session_t48.py"
   },
   "T49": {
-   "file": "tests/test.py"
+   "file": "tests/session_t49.py"
   },
   "T50": {
-   "file": "tests/test.py"
+   "file": "tests/session_t50.py"
   },
   "T51": {
    "file": "tests/test.py"
