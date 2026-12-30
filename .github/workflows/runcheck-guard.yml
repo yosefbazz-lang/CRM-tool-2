@@ -58,8 +58,12 @@ jobs:
           git worktree add -q --detach "$W" "$M"
           if ! git -C "$W" diff --quiet "$B" HEAD -- tools/runcheck.py; then
             echo "tools/runcheck.py השתנה ב-PR: A8 רץ בשלב א של tests.yml ולא כאן (כאן לא מריצים קוד מה-PR)"
-            cp "$RC" "$W/tools/runcheck.py"
-            git -C "$W" -c user.name=guard -c user.email=guard@localhost commit -q -m "guard: base checker in the temporary tree" -- tools/runcheck.py
+            # CodeRabbit 5089500056: a checker committed as a symlink is rejected before anything is written
+            [ ! -L "$W/tools/runcheck.py" ] || { echo "::error::tools/runcheck.py הוא קישור סמלי ב-PR. השומר דוחה אותו"; exit 1; }
+            # CodeRabbit 5089500068: restore the base checker with its file mode, and commit only when that changes the tree
+            git -C "$W" checkout "$BASE" -- tools/runcheck.py
+            git -C "$W" diff --cached --quiet -- tools/runcheck.py || \
+              git -C "$W" -c user.name=guard -c user.email=guard@localhost commit -q -m "guard: base checker in the temporary tree" -- tools/runcheck.py
           fi
           cd "$RUNNER_TEMP"
           python3 -I "$RC" static "$W" --base-ref "$B" --base-expected "$BE"
