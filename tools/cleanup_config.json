@@ -1,1 +1,40 @@
-{"yellow_days": 3, "red_days": 10, "protected": ["tests/protected.json", "src/js/01-store.js"], "report_issue": 14, "delete_enabled": false, "dry_run": true, "boards_excluded": [1, 11, 14, 21], "branches_excluded": ["main"]}
+{
+ "yellow_days": 3,
+ "red_days": 10,
+ "protected": [
+  "tests/protected.json",
+  "src/js/01-store.js"
+ ],
+ "report_issue": 14,
+ "delete_enabled": false,
+ "dry_run": true,
+ "boards_excluded": [
+  1,
+  11,
+  14,
+  21
+ ],
+ "branches_excluded": [
+  "main"
+ ],
+ "rules_version": "0.1",
+ "source": "research-hub",
+ "setup_instruction": "CLEANUP-SETUP-001",
+ "pilot_days": 14,
+ "merged_branch_mark_days": 7,
+ "merged_branch_quarantine_days": 7,
+ "unmerged_branch_auto_delete": false,
+ "draft_pr_mark_days": 21,
+ "draft_pr_auto_close": false,
+ "cache_only_closed_pr": true,
+ "deletion_log_retention_days": 90,
+ "deletion_log_artifact": "cleanup-deletion-log",
+ "exempt_label": "לשמור",
+ "owner_reply_resets_counter": true,
+ "bot_board_writes": false,
+ "cross_repo_token": false,
+ "local_adjustments": [
+  "yellow_days/red_days: הסימון הקיים (3 ו-10 ימים) נשאר בדוח, בנוסף לכללי 0.1",
+  "owner_reply_resets_counter: המונה נמדד מ-updated_at, ולכן כל פעילות בפריט מאפסת אותו, לא רק תגובת בעלים"
+ ]
+}
