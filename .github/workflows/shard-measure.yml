@@ -1,0 +1,33 @@
+name: מדידת זמן לכל יחידה ברסיסים (ענף מדידה בלבד)
+# רץ רק בדחיפה לענף claude/shard-measure, שאינו PR ואינו ממוזג. מודד כל יחידה מ-tests/shards.json בנפרד,
+# בשביל איזון הרסיסים (הכרעת BROWSER-CACHE-001-DEC). לא משנה שום קובץ במאגר.
+on:
+  push:
+    branches: [claude/shard-measure]
+    paths: [measure/unit_times.py, .github/workflows/shard-measure.yml]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - run: pip install playwright pillow && python -m playwright install --with-deps chromium
+      - name: צילומי בסיס ל-T80 (מאותה גרסה, למדידה בלבד)
+        run: |
+          python tests/shots.py index.html /tmp/t80/before
+          echo "T80_BASE=/tmp/t80/before" >> "$GITHUB_ENV"; echo "T80_OUT=/tmp/t80/after" >> "$GITHUB_ENV"
+      - run: python measure/unit_times.py ${{ matrix.part }} 4 index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unit-times-${{ matrix.part }}
+          path: /tmp/unit-times-${{ matrix.part }}.json
