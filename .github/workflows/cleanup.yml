@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --paginate \
-            | jq -s 'add // [] | map({number, title, updated_at, html_url})' > /tmp/pull_requests.json
+            | jq -s 'add // [] | map({number, title, updated_at, html_url, draft, head: .head.ref, labels: [.labels[]?.name]})' > /tmp/pull_requests.json
           # PR159 fix 2: the files of each PR, so a PR that touches a protected file is not marked
           echo '[]' > /tmp/pull_requests_files.json
           for n in $(jq -r '.[].number' /tmp/pull_requests.json); do
@@ -53,7 +53,7 @@ jobs:
           jq -s '.[0] as $f | .[1] | map(. as $p | . + {files: (($f | map(select(.number == $p.number)) | .[0].files) // [])})' \
             /tmp/pull_requests_files.json /tmp/pull_requests.json > /tmp/pull_requests_full.json
           gh api "repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=100" --paginate \
-            | jq -s 'add // [] | map(select(.pull_request == null) | {number, title, updated_at, html_url})' > /tmp/issues.json
+            | jq -s 'add // [] | map(select(.pull_request == null) | {number, title, updated_at, html_url, labels: [.labels[]?.name]})' > /tmp/issues.json
           # PR159 fix 2 (N6): branches, each with the date of its last commit
           gh api "repos/${GITHUB_REPOSITORY}/branches?per_page=100" --paginate \
             | jq -s 'add // [] | map({name, protected, sha: .commit.sha})' > /tmp/branches_raw.json
@@ -62,7 +62,12 @@ jobs:
             row=$(echo "$b" | base64 -d)
             sha=$(echo "$row" | jq -r '.sha')
             date=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}" --jq '.commit.committer.date')
-            echo "$row" | jq --arg d "$date" '. + {updated_at: $d}' > /tmp/branch_one.json
+            # CLEANUP-SETUP-001 (rules 0.1): merged = nothing on the branch that main lacks; open_pr = an open PR uses it
+            ahead=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${sha}" --jq '.ahead_by' || echo unknown)
+            name=$(echo "$row" | jq -r '.name')
+            open_pr=$(jq --arg n "$name" 'any(.[]; .head == $n)' /tmp/pull_requests.json)
+            echo "$row" | jq --arg d "$date" --arg a "$ahead" --argjson o "$open_pr" \
+              '. + {updated_at: $d, merged: (if $a == "0" then true elif $a == "unknown" then null else false end), open_pr: $o}' > /tmp/branch_one.json
             jq -s '.[0] + [.[1]]' /tmp/branches.json /tmp/branch_one.json > /tmp/branches_acc.json
             mv /tmp/branches_acc.json /tmp/branches.json
           done
@@ -79,6 +84,18 @@ jobs:
           python3 tools/cleanup_check.py \
             --input /tmp/cleanup_input.json \
             --existing-comments /tmp/existing_comments.json \
+            --deletion-log /tmp/cleanup-deletion-log.json \
+            --run-id "${GITHUB_RUN_ID}" \
             > /tmp/cleanup_report.md
           cat /tmp/cleanup_report.md >> "${GITHUB_STEP_SUMMARY}"
           cat /tmp/cleanup_report.md
+
+      # CLEANUP-SETUP-001: the simulated deletion log is kept 90 days, and artifacts-cleanup.yml skips it
+      - name: Keep the simulated deletion log (DRY_RUN, 90 days)
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanup-deletion-log-${{ github.run_id }}
+          path: /tmp/cleanup-deletion-log.json
+          retention-days: 90
+          if-no-files-found: error
