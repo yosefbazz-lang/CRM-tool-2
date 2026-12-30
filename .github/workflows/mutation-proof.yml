@@ -1,0 +1,34 @@
+# הוכחת מוטציות (OPENHANDS-QUEUE-007 פרוסה 9) – הרצה ידנית, לא בכל PR.
+# שותל תקלות מכוונות בעותק של index.html ומוודא שהבדיקות נופלות עליהן.
+# כל שורה מריצה בדיקת דפדפן שלמה, ולכן זה לא שער PR: זה כלי לתחזוקת הבדיקות עצמן.
+name: הוכחת מוטציות
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mutation-proof-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: מטמון דפדפן Playwright (גרסה נעולה)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה נעולה ב-tests/playwright.lock)
+        # נעילה: רק הגרסה שב-tests/playwright.lock (playwright==1.66.1). אין fallback לא-נעול.
+        run: |
+          test -f tests/playwright.lock
+          pip install -r tests/playwright.lock
+          python -m playwright install --with-deps chromium
+      - name: בונים index.html מ-src/
+        run: python3 tools/build.py
+      - name: הוכחת מוטציות
+        run: python3 tools/mutation_proof.py
