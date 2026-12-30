@@ -1,0 +1,71 @@
+# GUARD-PROBE-001: copy of runcheck-guard.yml with a push trigger on this scratch branch only,
+# to tell a body problem from an event problem (startup_failure on every pull_request_target run). Not for merge.
+name: בדיקת הפעלה בלבד – עותק של השומר על push (GUARD-PROBE-001)
+# PR163 (RUNCHECK-001) מריץ את tools/runcheck.py מתוך tests.yml. PR שמשנה את tests.yml כך ששלב א לא רץ
+# נבדק על ידי ה-tests.yml של עצמו, ולכן אף אחד לא תופס אותו (הסיכון שנשאר, הכרעת Gamma 8177966686).
+# כאן הבודק רץ מ-pull_request_target: ה-workflow הזה נלקח תמיד מ-main, ו-PR לא יכול לשנות או למחוק אותו לעצמו.
+#
+# כלל הבטיחות של pull_request_target: שום קובץ מה-PR לא מורץ כאן. קוד ה-PR רק נקרא:
+# - הבודק ו-tests/expected_tests.json נלקחים מהבסיס (git show), ומורצים עם python -I מתוך $RUNNER_TEMP.
+# - עץ ה-PR נפתח ב-worktree נפרד, והבודק קורא אותו (AST, טקסט, git diff). בלי checkout שלו לתיקיית העבודה.
+# - A8 (שמריץ את הבודק מה-PR על המקרים השליליים) לא רץ כאן, כי זה קוד מה-PR. הוא ממשיך לרוץ בשלב א של tests.yml.
+#   כדי ש-A8 לא יופעל, הבודק מהבסיס מועתק לעץ הזמני לפני הבדיקה (commit מקומי בלבד, לא נדחף לשום מקום).
+#   מחיקה של הבודק או של הרשימה נבדקת לפני כן, מול ה-PR האמיתי.
+# - הרשאות קריאה בלבד, בלי סודות, ו-persist-credentials: false.
+#
+# עד ש-tools/runcheck.py נמצא ב-main (מיזוג PR163) הבדיקה מדווחת ועוברת, כדי לא לחסום PRים אחרים.
+# כדי שהיא תחסום מיזוג צריך להוסיף אותה כבדיקת חובה בהגנת main. זו החלטה נפרדת, ולא נעשית ב-PR הזה.
+on:
+  push:
+    branches: [claude/guard-probe-001]
+permissions:
+  contents: read
+concurrency:
+  group: runcheck-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  runcheck-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: בודק קבוע, שלב א מהבסיס, על עץ ה-PR בלי להריץ ממנו כלום
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REMOTE: origin
+        run: |
+          set -euo pipefail
+          if ! git cat-file -e "$BASE:tools/runcheck.py" 2>/dev/null; then
+            echo "::notice::בבסיס $BASE אין tools/runcheck.py (PR163 עוד לא מוזג). אין מה לבדוק כאן"; exit 0
+          fi
+          RC="$RUNNER_TEMP/runcheck.py"; BE="$RUNNER_TEMP/base-expected.json"
+          git show "$BASE:tools/runcheck.py" > "$RC"
+          git show "$BASE:tests/expected_tests.json" > "$BE" || { echo "::error::בבסיס $BASE יש tools/runcheck.py בלי tests/expected_tests.json"; exit 1; }
+          git fetch -q --no-tags "$REMOTE" "+refs/pull/$PR/head:refs/guard/head" "+refs/pull/$PR/merge:refs/guard/merge" || {
+            echo "::error::אין עץ מיזוג ל-PR #$PR (כנראה התנגשות מול main). צריך לסנכרן את ה-PR מול main"; exit 1; }
+          [ "$(git rev-parse refs/guard/head)" = "$HEAD_SHA" ] || { echo "::error::ה-head של ה-PR זז בזמן הבדיקה. הבדיקה תרוץ שוב על הדחיפה החדשה"; exit 1; }
+          M=$(git rev-parse refs/guard/merge)
+          [ "$(git rev-parse "$M^2")" = "$HEAD_SHA" ] || { echo "::error::עץ המיזוג $M לא נבנה מה-head $HEAD_SHA"; exit 1; }
+          B=$(git rev-parse "$M^1")
+          echo "הבסיס $B · ה-head $HEAD_SHA · עץ המיזוג $M · הבודק מ-$BASE"
+          # A0 מול ה-PR האמיתי: מחיקה או שינוי שם של הבודק או של הרשימה
+          del=$(git diff --no-renames --diff-filter=D --name-only "$B" "$M" -- tools/runcheck.py tests/expected_tests.json)
+          [ -z "$del" ] || { echo "::error::ה-PR מוחק את $del. הבודק והרשימה לא נמחקים"; exit 1; }
+          W="$RUNNER_TEMP/pr-tree"
+          git worktree add -q --detach "$W" "$M"
+          if ! git -C "$W" diff --quiet "$B" HEAD -- tools/runcheck.py; then
+            echo "tools/runcheck.py השתנה ב-PR: A8 רץ בשלב א של tests.yml ולא כאן (כאן לא מריצים קוד מה-PR)"
+            # CodeRabbit 5089500056: a checker committed as a symlink is rejected before anything is written
+            [ ! -L "$W/tools/runcheck.py" ] || { echo "::error::tools/runcheck.py הוא קישור סמלי ב-PR. השומר דוחה אותו"; exit 1; }
+            # CodeRabbit 5089500068: restore the base checker with its file mode, and commit only when that changes the tree
+            git -C "$W" checkout "$BASE" -- tools/runcheck.py
+            git -C "$W" diff --cached --quiet -- tools/runcheck.py || \
+              git -C "$W" -c user.name=guard -c user.email=guard@localhost commit -q -m "guard: base checker in the temporary tree" -- tools/runcheck.py
+          fi
+          cd "$RUNNER_TEMP"
+          python3 -I "$RC" static "$W" --base-ref "$B" --base-expected "$BE"
