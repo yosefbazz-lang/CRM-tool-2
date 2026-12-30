@@ -227,26 +227,30 @@ jobs:
           else
             echo "T80_APPROVED=0" >> "$GITHUB_ENV"; echo "אין PR ממוזג עם התווית – T80 בודק בלי אישור"
           fi
-      - name: flow.py ו-esc_behavior.py במקביל (test.py עבר לרסיסים – browser-shard)
-        # test.py פוצל לשישה רסיסים מקבילים (OPENHANDS-TESTS-SPLIT-001, עבודה browser-shard),
-        # כי הוא היה הריצה הארוכה: ~24:55. כאן נשארו שתי הבדיקות האחרות, בדיוק אותן פקודות.
+      - name: כל הבדיקות הקבועות במקביל – tests/test.py, flow.py ו-esc_behavior.py
+        # שלוש בדיקות בלתי תלויות: כל אחת פותחת דפדפן משלה וקוראת את אותו index.html.
+        # במקום 27+6+1 דקות ברצף, הן רצות יחד; אותו כיסוי, אותה בדיקה, אותו כשל.
         working-directory: tests
         shell: bash
         run: |
           : > /tmp/flow-summary.md
           : > /tmp/times.log
+          (t0=$(date +%s); python test.py ../index.html; rc=$?; echo "test.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/tests-main.log 2>&1 & p1=$!
           (t0=$(date +%s); python flow.py ../index.html /tmp/flow-summary.md; rc=$?; echo "flow.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/flow.log 2>&1 & p2=$!
           (t0=$(date +%s); python esc_behavior.py ../index.html && python esc_behavior.py --selftest ../index.html; rc=$?; echo "esc_behavior.py rc=$rc seconds=$(($(date +%s)-t0))" >> /tmp/times.log; exit $rc) > /tmp/esc.log 2>&1 & p3=$!
-          s2=0; s3=0
+          s1=0; s2=0; s3=0
+          wait $p1 || s1=$?
           wait $p2 || s2=$?
           wait $p3 || s3=$?
           cat /tmp/times.log
-          for f in /tmp/flow.log /tmp/esc.log; do
+          for f in /tmp/tests-main.log /tmp/flow.log /tmp/esc.log; do
             echo "::group::$f"; cat "$f"; echo "::endgroup::"
           done
           cat /tmp/flow-summary.md >> "$GITHUB_STEP_SUMMARY"
-          echo "תוצאות: flow.py=$s2 esc_behavior.py=$s3"
-          [ "$s2" -eq 0 ] && [ "$s3" -eq 0 ]
+          echo "תוצאות: test.py=$s1 flow.py=$s2 esc_behavior.py=$s3"
+          s4=0; python -I "$RUNCHECK" results .. /tmp/test-results.json || s4=1
+          echo "בודק קבוע, שלב ב: $s4"
+          [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ] && [ "$s3" -eq 0 ] && [ "$s4" -eq 0 ]
       - name: עותק הדגמה
         run: python tools/make_demo.py
       - uses: actions/upload-artifact@v4
@@ -259,103 +263,24 @@ jobs:
             tests/*.png
             /tmp/t80
 
-  browser-shard:
-    # OPENHANDS-TESTS-SPLIT-001 (PACK-004; הכרעה TEAM-Q-BROWSER-001-DEC): tests/test.py פוצל לארבעה רסיסים מקבילים,
-    # מאוזנים לפי משך (tests/shards.json). test.py לבדו רץ 1,359 שניות בעבודת browser ב-main (ריצה 52784604250).
-    # כל רסיס מריץ את טקסט המקור עצמו של ההצהרות מ-test.py (tests/shard_run.py + tests/shards.json);
-    # test.py לא נערך, ואין כאן בדיקה חדשה או בדיקה שהוסרה.
-    needs: static
-    if: needs.static.outputs.fast != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
-      - uses: actions/setup-python@v5
-        with: {python-version: '3.12'}
-      - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
-        if: github.event_name == 'pull_request'
-        run: python tools/build.py
-      - name: מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
-      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock אם קיים)
-        run: |
-          if [ -f tests/playwright.lock ]; then pip install -r tests/playwright.lock pillow; else pip install playwright pillow; fi
-          python -m playwright install --with-deps chromium
-      - name: צילומי בסיס ל-T80 על המחשב הזה – תמיד מהגרסה הקודמת (IMP-347)
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if git cat-file -e "$BASE:index.html" 2>/dev/null; then
-            git show "$BASE:index.html" > /tmp/prev.html
-          else
-            if [ "${{ github.event_name }}" = pull_request ]; then
-              echo "::error::אין גרסה קודמת להשוואה (BASE=$BASE) – T80 לא יכול לרוץ, ולכן הבדיקה אדומה"; exit 1
-            fi
-            echo "::warning::דחיפה ראשונה בלי גרסה קודמת (BASE=$BASE) – T80 משווה לעצמו; חריגה כתובה, לא PR"
-            cp index.html /tmp/prev.html
-          fi
-          python tests/shots.py /tmp/prev.html /tmp/t80/before
-          echo "T80_BASE=/tmp/t80/before" >> "$GITHUB_ENV"
-          echo "T80_OUT=/tmp/t80/after" >> "$GITHUB_ENV"
-      - name: דחיפה ל-main – T80 מכיר באישור המראה רק של ה-PR שמוזג בדחיפה הזו
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
-          REPO: ${{ github.repository }}
-        run: |
-          n=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq "[.[]|select(.merged_at!=null and .merge_commit_sha==\"$SHA\" and .base.ref==\"main\" and any(.labels[];.name==\"מראה-מאושר\"))]|length")
-          if [ "${n:-0}" -gt 0 ]; then echo "T80_APPROVED=1" >> "$GITHUB_ENV"; else echo "T80_APPROVED=0" >> "$GITHUB_ENV"; fi
-      - name: רסיס ${{ matrix.shard }} – tests/shard_run.py
-        working-directory: tests
-        env:
-          SHARD_KEYS_OUT: ${{ github.workspace }}/shard-${{ matrix.shard }}-keys.txt
-        run: |
-          t0=$(date +%s)
-          rc=0; python shard_run.py ${{ matrix.shard }} ../index.html || rc=$?
-          echo "רסיס ${{ matrix.shard }} rc=$rc seconds=$(($(date +%s)-t0))"
-          # RUNCHECK-001 שלב ב: הרשימה שהרסיס כתב (הזנב של test.py) עוברת לשער, שמאחד ומריץ את הבודק מהבסיס
-          if [ -f /tmp/test-results.json ]; then cp /tmp/test-results.json "$GITHUB_WORKSPACE/shard-${{ matrix.shard }}-results.json"; fi
-          exit $rc
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shard-${{ matrix.shard }}-keys
-          retention-days: 1
-          if-no-files-found: warn
-          path: |
-            shard-${{ matrix.shard }}-keys.txt
-            shard-${{ matrix.shard }}-results.json
-
   tests:
     # שער סופי (OPENHANDS-TESTS-SPLIT-001). שם העבודה נשאר "tests" בכוונה: זה שם בדיקת החובה
     # בהגנת main (D-007), והוא חייב להמשיך לדווח. שני התנאים יחד – static הצליח, ו-browser הצליח
     # או דולג רק כשהמסלול המהיר התיר זאת. מסלול מהיר לא מכשיר דילוג של עבודה שנכשלה:
     # fast=true נכתב רק אחרי שהמסלול עצמו עבר, וגם אז static חייב להיות success.
     # כל בדיקה שנפלה בעבודה אחת מורידה את "tests" לאדום, ולכן אין מיזוג.
-    needs: [static, browser, browser-shard]
+    needs: [static, browser]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
       - name: שער – שתי העבודות עברו (או מסלול מהיר תקין ומדווח)
         env:
           STATIC: ${{ needs.static.result }}
           BROWSER: ${{ needs.browser.result }}
-          SHARDS: ${{ needs.browser-shard.result }}
           FAST: ${{ needs.static.outputs.fast }}
         run: |
-          echo "static=$STATIC browser=$BROWSER shards=$SHARDS fast=$FAST"
+          echo "static=$STATIC browser=$BROWSER fast=$FAST"
           ok=1
           if [ "$STATIC" = success ]; then echo "✓ העבודה הסטטית עברה"; else
             echo "::error::העבודה הסטטית לא עברה ($STATIC) – ראו את השלב שנכשל בעבודה static"
@@ -374,54 +299,5 @@ jobs:
             echo "::error::עבודת הדפדפן הסתיימה ב-$BROWSER לאחד מהשלבים שלה, ולכן הבדיקה לא עברה"
             ok=0
           fi
-          if [ "$FAST" = true ]; then
-            if [ "$SHARDS" = skipped ]; then echo "✓ רסיסי test.py דולגו במסלול המהיר"; else
-              echo "::error::מסלול מהיר, אבל רסיסי test.py הסתיימו ב-$SHARDS ולא בדילוג"; ok=0; fi
-          elif [ "$SHARDS" = success ]; then
-            echo "✓ כל ארבעת רסיסי test.py עברו"
-          else
-            echo "::error::רסיסי test.py הסתיימו ב-$SHARDS – רסיס אחד או יותר נפל/דולג, ולכן הבדיקה לא עברה"
-            ok=0
-          fi
           [ "$ok" = 1 ] || exit 1
-          echo "✓ כל החלקים עברו – 'בדיקות קבועות' ירוק"
-      - uses: actions/download-artifact@v4
-        if: needs.static.outputs.fast != 'true'
-        with:
-          pattern: shard-*-keys
-          path: /tmp/keys
-          merge-multiple: true
-      - name: איחוד מפתחות הרסיסים מול הרשימה המצופה (166)
-        if: needs.static.outputs.fast != 'true'
-        run: |
-          cat /tmp/keys/shard-*-keys.txt | sed 's/[[:space:]]*$//' | sed '/^$/d' | sort > /tmp/union.txt
-          sed 's/[[:space:]]*$//' tests/expected_keys.txt | sed '/^$/d' | sort > /tmp/expected.txt
-          echo "איחוד: $(wc -l < /tmp/union.txt) | מצופה: $(wc -l < /tmp/expected.txt) | ייחודיים באיחוד: $(sort -u /tmp/union.txt | wc -l)"
-          if ! diff -q /tmp/union.txt /tmp/expected.txt > /dev/null; then
-            echo "::error::איחוד המפתחות של הרסיסים אינו שווה ל-tests/expected_keys.txt"
-            echo "== חסרים:"; comm -13 /tmp/union.txt /tmp/expected.txt | head -20
-            echo "== עודפים:"; comm -23 /tmp/union.txt /tmp/expected.txt | head -20
-            exit 1
-          fi
-          echo "✓ 166 מפתחות, בלי חוסר ובלי כפילות"
-      - name: איחוד התוצאות של הרסיסים ושלב ב של הבודק הקבוע מהבסיס (RUNCHECK-001 על הרסיסים)
-        # בלי פיצול, שלב ב רץ בעבודת browser על /tmp/test-results.json של test.py. כאן כל רסיס כתב רשימה משלו,
-        # ולכן השער מאחד אותן ומריץ את הבודק מהבסיס, באותו כלל כמו בשלב א. רסיס בלי קובץ תוצאות = B0, אדום.
-        if: needs.static.outputs.fast != 'true'
-        env:
-          EVENT: ${{ github.event_name }}
-          REF: ${{ github.ref }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          B=
-          if [ "$EVENT" = pull_request ]; then B="$BASE"
-          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then B="$BEFORE"
-          fi
-          if [ -z "$B" ] || echo "$B" | grep -Eq '^0+$'; then B=$(git rev-parse HEAD~1); fi
-          RC="$RUNNER_TEMP/runcheck.py"
-          git show "$B:tools/runcheck.py" > "$RC" || { echo "::error::בבסיס $B אין tools/runcheck.py"; exit 1; }
-          n=$(ls /tmp/keys/shard-*-results.json 2>/dev/null | wc -l)
-          [ "$n" -eq 4 ] || { echo "::error::$n מתוך 4 רסיסים כתבו קובץ תוצאות – רסיס לא סיים, ולכן הבדיקה אדומה"; exit 1; }
-          python3 -I -c 'import json,sys,glob; u=set(); [u.update(json.load(open(f,encoding="utf-8"))) for f in sorted(glob.glob("/tmp/keys/shard-*-results.json"))]; json.dump(sorted(u),open("/tmp/test-results.json","w",encoding="utf-8"),ensure_ascii=False); print("איחוד:",len(u))'
-          python -I "$RC" results . /tmp/test-results.json
+          echo "✓ שני החלקים עברו – 'בדיקות קבועות' ירוק"
