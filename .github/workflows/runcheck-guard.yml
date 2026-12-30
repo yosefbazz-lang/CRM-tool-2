@@ -108,11 +108,14 @@ jobs:
           cd "$RUNNER_TEMP"
           python3 -I "$RC" static "$W" --base-ref "$B" --base-expected "$BE"
       - name: סטטוס סופי על ה-head
-        if: always() && steps.pr.outputs.found == '1'
+        # פסק 8221471443: ריצה שבוטלה (cancel-in-progress כשריצה חדשה מתחילה על אותו head) לא כותבת סטטוס בכלל,
+        # כדי ש-failure שלה לא יגיע אחרי ה-pending של הריצה החדשה. success() || failure() לא רץ בביטול
+        if: (success() || failure()) && steps.pr.outputs.found == '1'
         env:
           OUTCOME: ${{ steps.guard.outcome }}
         run: |
           set -euo pipefail
+          case "$OUTCOME" in cancelled|skipped) echo "outcome=$OUTCOME: לא כותבים סטטוס"; exit 0;; esac
           if [ "$OUTCOME" = "success" ]; then st=success; d="הבודק הקבוע מהבסיס עבר"; else st=failure; d="הבודק הקבוע מהבסיס נכשל: הפרטים בריצה"; fi
           gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$st" -f context="$CTX" \
             -f description="$d" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
