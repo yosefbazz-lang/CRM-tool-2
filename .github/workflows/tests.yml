@@ -260,7 +260,8 @@ jobs:
             /tmp/t80
 
   browser-shard:
-    # OPENHANDS-TESTS-SPLIT-001 (PACK-004): tests/test.py פוצל לשישה רסיסים מקבילים.
+    # OPENHANDS-TESTS-SPLIT-001 (PACK-004; הכרעה TEAM-Q-BROWSER-001-DEC): tests/test.py פוצל לארבעה רסיסים מקבילים,
+    # מאוזנים לפי משך (tests/shards.json). test.py לבדו רץ 1,359 שניות בעבודת browser ב-main (ריצה 52784604250).
     # כל רסיס מריץ את טקסט המקור עצמו של ההצהרות מ-test.py (tests/shard_run.py + tests/shards.json);
     # test.py לא נערך, ואין כאן בדיקה חדשה או בדיקה שהוסרה.
     needs: static
@@ -270,7 +271,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -319,9 +320,10 @@ jobs:
           SHARD_KEYS_OUT: ${{ github.workspace }}/shard-${{ matrix.shard }}-keys.txt
         run: |
           t0=$(date +%s)
-          python shard_run.py ${{ matrix.shard }} ../index.html
-          rc=$?
+          rc=0; python shard_run.py ${{ matrix.shard }} ../index.html || rc=$?
           echo "רסיס ${{ matrix.shard }} rc=$rc seconds=$(($(date +%s)-t0))"
+          # RUNCHECK-001 שלב ב: הרשימה שהרסיס כתב (הזנב של test.py) עוברת לשער, שמאחד ומריץ את הבודק מהבסיס
+          if [ -f /tmp/test-results.json ]; then cp /tmp/test-results.json "$GITHUB_WORKSPACE/shard-${{ matrix.shard }}-results.json"; fi
           exit $rc
       - uses: actions/upload-artifact@v4
         if: always()
@@ -329,7 +331,9 @@ jobs:
           name: shard-${{ matrix.shard }}-keys
           retention-days: 1
           if-no-files-found: warn
-          path: shard-${{ matrix.shard }}-keys.txt
+          path: |
+            shard-${{ matrix.shard }}-keys.txt
+            shard-${{ matrix.shard }}-results.json
 
   tests:
     # שער סופי (OPENHANDS-TESTS-SPLIT-001). שם העבודה נשאר "tests" בכוונה: זה שם בדיקת החובה
@@ -343,6 +347,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - name: שער – שתי העבודות עברו (או מסלול מהיר תקין ומדווח)
         env:
           STATIC: ${{ needs.static.result }}
@@ -373,7 +378,7 @@ jobs:
             if [ "$SHARDS" = skipped ]; then echo "✓ רסיסי test.py דולגו במסלול המהיר"; else
               echo "::error::מסלול מהיר, אבל רסיסי test.py הסתיימו ב-$SHARDS ולא בדילוג"; ok=0; fi
           elif [ "$SHARDS" = success ]; then
-            echo "✓ כל שמונת רסיסי test.py עברו"
+            echo "✓ כל ארבעת רסיסי test.py עברו"
           else
             echo "::error::רסיסי test.py הסתיימו ב-$SHARDS – רסיס אחד או יותר נפל/דולג, ולכן הבדיקה לא עברה"
             ok=0
@@ -399,3 +404,24 @@ jobs:
             exit 1
           fi
           echo "✓ 166 מפתחות, בלי חוסר ובלי כפילות"
+      - name: איחוד התוצאות של הרסיסים ושלב ב של הבודק הקבוע מהבסיס (RUNCHECK-001 על הרסיסים)
+        # בלי פיצול, שלב ב רץ בעבודת browser על /tmp/test-results.json של test.py. כאן כל רסיס כתב רשימה משלו,
+        # ולכן השער מאחד אותן ומריץ את הבודק מהבסיס, באותו כלל כמו בשלב א. רסיס בלי קובץ תוצאות = B0, אדום.
+        if: needs.static.outputs.fast != 'true'
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          B=
+          if [ "$EVENT" = pull_request ]; then B="$BASE"
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then B="$BEFORE"
+          fi
+          if [ -z "$B" ] || echo "$B" | grep -Eq '^0+$'; then B=$(git rev-parse HEAD~1); fi
+          RC="$RUNNER_TEMP/runcheck.py"
+          git show "$B:tools/runcheck.py" > "$RC" || { echo "::error::בבסיס $B אין tools/runcheck.py"; exit 1; }
+          n=$(ls /tmp/keys/shard-*-results.json 2>/dev/null | wc -l)
+          [ "$n" -eq 4 ] || { echo "::error::$n מתוך 4 רסיסים כתבו קובץ תוצאות – רסיס לא סיים, ולכן הבדיקה אדומה"; exit 1; }
+          python3 -I -c 'import json,sys,glob; u=set(); [u.update(json.load(open(f,encoding="utf-8"))) for f in sorted(glob.glob("/tmp/keys/shard-*-results.json"))]; json.dump(sorted(u),open("/tmp/test-results.json","w",encoding="utf-8"),ensure_ascii=False); print("איחוד:",len(u))'
+          python -I "$RC" results . /tmp/test-results.json
