@@ -1,7 +1,7 @@
 {
  "note": "קו בסיס לשלב 1 בסקירת המבנה. מעדכנים רק באותו PR שבו מדד ירד, או בעלייה מנומקת ב-#14.",
  "metrics": {
-  "css_dup_selectors": 68,
+  "css_dup_selectors": 67,
   "css_dup_selectors_3plus": 5,
   "css_dup_any_context": 122,
   "css_important": 18,
