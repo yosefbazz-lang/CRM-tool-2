@@ -6,7 +6,9 @@
 
 הספים: 30,000 בתים (סף נמוך, כמו tests/structure_guard.py) ו-50,000 בתים (הסף הגבוה של I-040J). קובץ שאינו ברשימת הבסיס ונמצא מעל 30,000 בתים – נכשל.
 קובץ שברשימת הבסיס – התקרה שלו היא הבתים שרשומים בה, והוא יכול רק לרדת.
-קובץ שירד מתחת לתקרה הרשומה – אזהרה, ומורידים את הרשומה באותו PR.
+קובץ שירד מתחת לתקרה הרשומה – נכשל עד שמורידים את הרשומה באותו PR (אכיפת "רק לרדת", פסק 8225276848 סעיף 4).
+רשומה של קובץ שכבר לא קיים – נכשלת עד שמוחקים אותה.
+הסריקה רקורסיבית: גם קבצים בתיקיות משנה תחת src/js נבדקים, בשם יחסי (sub/x.js) (פסק 8225276848 סעיף 3).
 
 הסריקה על src/js בלבד. src/style-main.css ו-src/implog.md גדולים מהסף הגבוה, וההחלטה עליהם
 (פיצול או החרגה) היא החלטת צוות שלא נרשמה; הם מחוץ לבדיקה הזו בכוונה.
@@ -23,8 +25,15 @@ HIGH = 50_000
 
 
 def sizes(folder=SRC):
-    return {n: os.path.getsize(os.path.join(folder, n))
-            for n in sorted(os.listdir(folder)) if n.endswith('.js')}
+    """כל קובץ .js תחת folder, גם בתיקיות משנה. המפתח: נתיב יחסי עם '/'. קישור סמלי לא נספר כקובץ."""
+    out = {}
+    for d, dirs, files in os.walk(folder):
+        dirs.sort()
+        for n in sorted(files):
+            full = os.path.join(d, n)
+            if n.endswith('.js') and not os.path.islink(full):
+                out[os.path.relpath(full, folder).replace(os.sep, '/')] = os.path.getsize(full)
+    return out
 
 
 def load_baseline(path=BASELINE):
@@ -57,12 +66,12 @@ def check(now=None, base=None):
                 errors.append(f'{name}: {size} בתים, מעל התקרה שרשומה ({base[name]}). '
                               'קובץ ברשימת הבסיס יכול רק לרדת.')
             elif size < base[name]:
-                warns.append(f'{name}: ירד ל-{size} בתים (רשום {base[name]}). מורידים את הרשומה באותו PR.')
+                errors.append(f'{name}: ירד ל-{size} בתים (רשום {base[name]}). מורידים את הרשומה ל-{size} באותו PR.')
         elif size > LOW:
             errors.append(f'{name}: {size} בתים, מעל הסף הנמוך ({LOW}) ואינו ברשימת הבסיס. '
                           'מפצלים, או שמוסיפים רשומה מנומקת — לא בשקט.')
     for name in sorted(set(base) - set(now)):
-        warns.append(f'{name}: ברשימת הבסיס ואינו קיים יותר. מוחקים את הרשומה.')
+        errors.append(f'{name}: ברשימת הבסיס ואינו קיים יותר. מוחקים את הרשומה באותו PR.')
     return errors, warns
 
 
@@ -81,7 +90,19 @@ def selftest():
     expect('קובץ חדש מתחת לסף – עובר', False, {'a.js': 29_000}, {})
     expect('קובץ ברשימת הבסיס שגדל – נכשל', True, {'a.js': 40_000}, {'a.js': 36_478})
     expect('קובץ מעל הסף הגבוה – נכשל גם עם רשומה', True, {'a.js': 52_000}, {'a.js': 52_000})
-    expect('קובץ ברשימת הבסיס שירד – אזהרה, לא כשל', False, {'a.js': 30_000}, {'a.js': 36_478})
+    expect('קובץ ברשימת הבסיס שירד והרשומה לא ירדה – נכשל', True, {'a.js': 30_000}, {'a.js': 36_478})
+    expect('קובץ ברשימת הבסיס שירד והרשומה ירדה איתו – עובר', False, {'a.js': 30_000}, {'a.js': 30_000})
+    expect('רשומה של קובץ שנמחק – נכשל', True, {}, {'a.js': 36_478})
+    import tempfile
+    d = tempfile.mkdtemp()
+    os.makedirs(os.path.join(d, 'sub'))
+    with open(os.path.join(d, 'sub', 'big.js'), 'w') as fh:
+        fh.write('x' * 31_000)
+    with open(os.path.join(d, 'small.js'), 'w') as fh:
+        fh.write('x')
+    expect('קובץ גדול בתיקיית משנה (עקיפה) – נכשל', True, sizes(d), {})
+    os.remove(os.path.join(d, 'sub', 'big.js'))
+    expect('תיקיית משנה עם קבצים קטנים בלבד – עובר', False, sizes(d), {})
     return 0 if ok else 1
 
 
