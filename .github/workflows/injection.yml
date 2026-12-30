@@ -1,0 +1,42 @@
+name: בדיקת הזרקה
+# OPENHANDS-QUEUE-001 פריט 6 (TEST-PLAN, "שלמות" ו"עמידות").
+# בודק שהזנת המשתמש לא הופכת לקוד: שם משימה עם <img onerror> לא מריץ כלום,
+# ואתר איש קשר עם javascript: לא נשמר כקישור שאפשר להריץ.
+# הראיה שהבדיקה אמיתית: --selftest מריץ אותה על עותק שבור ומחייב אותה להיכשל.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: injection-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  injection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: מטמון דפדפן Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock אם קיים)
+        run: |
+          if [ -f tests/playwright.lock ]; then pip install -r tests/playwright.lock; else pip install playwright; fi
+          python -m playwright install --with-deps chromium
+      - name: בונים index.html מ-src/
+        run: python3 tools/build.py
+      - name: בדיקת הזרקה
+        run: python3 tests/injection.py index.html
+      - name: הבדיקה עצמה נכשלת על כלי שבור
+        run: python3 tests/injection.py --selftest
