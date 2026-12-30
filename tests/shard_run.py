@@ -187,23 +187,25 @@ def parallel(path, n=None):
     """TEAM-Q-BROWSER-001-DEC: הרסיסים רצים במקביל, כל אחד בתהליך ובדפדפן משלו, באותה עבודה של browser.
     כך tests.yml והצעד שמריץ את test.py נשארים כמו שהם, ושלב ב של הבודק הקבוע קורא את האיחוד כרגיל.
     השער: כל רסיס סיים ב-0, כל רסיס כתב קובץ תוצאות, ואיחוד המפתחות שווה בדיוק ל-tests/expected_keys.txt."""
-    import subprocess, time
+    import subprocess, tempfile, time
+    # CodeRabbit 5100983997: הנתיב נפתר מול התיקייה של מי שקרא, לפני שהרסיסים רצים מתוך tests/
+    path = os.path.abspath(path)
+    # CodeRabbit 5100984009: לכל הרצה תיקייה זמנית משלה, כדי ששתי הרצות במקביל לא ימחקו או יקראו תוצאות זו של זו
+    work = tempfile.mkdtemp(prefix='shards-')
     plan = json.load(open(PLAN, encoding='utf-8'))
     n = len(plan['shards']) if n is None else n
     procs = []
     t0 = time.time()
     for k in range(n):
-        out = '/tmp/test-results-%d.json' % k
-        if os.path.exists(out):
-            os.remove(out)
+        out = os.path.join(work, 'test-results-%d.json' % k)
         env = dict(os.environ, SHARD_RESULTS_OUT=out)
-        log = open('/tmp/shard-%d.log' % k, 'w', encoding='utf-8')
+        log = open(os.path.join(work, 'shard-%d.log' % k), 'w', encoding='utf-8')
         procs.append((k, out, log, time.time(), subprocess.Popen([sys.executable, os.path.join(HERE, 'shard_run.py'), str(k), path],
                                                                cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT)))
     ok, union = True, []
     for k, out, log, ts, p in procs:
         rc = p.wait(); log.close()
-        print(open('/tmp/shard-%d.log' % k, encoding='utf-8').read(), end='')
+        print(open(os.path.join(work, 'shard-%d.log' % k), encoding='utf-8').read(), end='')
         print('רסיס %d rc=%d seconds=%d' % (k, rc, time.time() - ts))
         if rc != 0:
             ok = False
