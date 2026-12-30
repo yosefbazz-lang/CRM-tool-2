@@ -27,7 +27,7 @@
     מודל בלי גישה (Lovable, GPT) – דרך outbox: מחזיר רק את החלקים שהשתנו, כל חלק שלם, עם רשימת שינויים. רק Claude ממזג ובונה את index.html.
   • ל-Claude: בכל גרסה חדשה – לעדכן כאן את מספר הגרסה ואת המזהים הגבוהים.
   ====================================================================================
---><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.cfield .shost{color:var(--muted,#888);font-size:12px} /* S-177 */
+--><html lang="he"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.cfield .shost{color:var(--muted,#888);font-size:12px} /* S-177 */
 /* S-178: כרטיס איש קשר – "⚡ פעולות" ו"📋 משימות" בצד שמאל, כמו בשורת משימה */
 .ccard.cfgrid{display:grid;grid-template-columns:1fr 220px;gap:6px 14px;align-items:start}
 .ccard.cfgrid>.cnew{grid-column:1/-1}
@@ -238,7 +238,7 @@ svg.i-down{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:curr
 /* Layout: one narrow column like a notepad; capture field on top, search + view tabs, then the list. */
 :root{
   /* IMP-311: צבעי Lovable, "עדין" (היזם 10/12/2026: "א: עדין") – שמנת, ירוק כהה; היו: #f3f5f8 #ffffff #1d2533 #647086 #dde2ea #24477a #ffffff */
-  --bg:#f8f5ee; --surface:#fffdf8; --ink:#1d3a30; --muted:#6b7464; --line:#e6e0d2;
+  --bg:#f8f5ee; --surface:#fffdf8; --ink:#1d3a30; --muted:#606957; --line:#e6e0d2;
   --accent:#1e5a44; --accent-ink:#fffdf8; --tabline:#d9a845; --mark:#ffe36b; --mark-ink:#3a3000;
   --late:#b3261e; --late-bg:#fdecea; --ok:#2e7d4f; --ok-bg:#eef7f1; --warn:#a85b0c; --warn-line:#c9731a; --warn-bg:#fff7ee; --person:#e7eefa; --person-ink:#24477a;
   
@@ -3559,9 +3559,21 @@ function reportErr(e){setTimeout(()=>{throw e},0)}
 function failNote(t,tag){return el(tag,{class:'failitem'},'⚠️ משימה '+(t&&t.num?'#'+t.num+' ':'')+'– לא הוצגה בגלל תקלה. שאר המשימות תקינות.')}
 function safeItem(t,opts){try{return itemView(t,opts)}catch(e){reportErr(e);return failNote(t,'li')}}
 function safePart(f){try{f()}catch(e){reportErr(e);showBanner(FAIL_BANNER)}}
+/* PERF-LIST-001: ציור במנות – 80 ראשונים מיד, השאר בפריימים הבאים. המראה והסדר זהים;
+   ב-1,000 משימות הציור המלא בבת אחת חרג מ-400 מ"ש (PR182). פריט פתוח תמיד במנה הראשונה. */
+function appendChunked(ul,items,opts){
+  let i=0; const must=items.findIndex(t=>t.id===openId||t.id===peekId);
+  const step=()=>{ if(i&&!ul.isConnected) return;
+    const end=Math.min(items.length,Math.max(i+80,must>=i?must+1:0));
+    const frag=document.createDocumentFragment();
+    for(;i<end;i++) frag.append(safeItem(items[i],opts));
+    ul.append(frag);
+    if(i<items.length) requestAnimationFrame(step); };
+  step(); return ul;
+}
 function group(title,items,opts={},cls=''){
   if(!items.length) return null;
-  return el('section',{class:'group'},el('h2',{class:cls},title+' · '+items.length),el('ul',{},items.map(t=>safeItem(t,opts))));
+  return el('section',{class:'group'},el('h2',{class:cls},title+' · '+items.length),appendChunked(el('ul',{}),items,opts));
 }
 function empty(title,body){return el('div',{class:'empty'},el('strong',{},title),body)}
 
@@ -3800,11 +3812,11 @@ function renderMain(){
     if(later.length){
       v.append(el('button',{class:'later-toggle',type:'button','aria-expanded':String(showLater),onclick:()=>{showLater=!showLater;render()}},
         (showLater?'▾ ':'◂ ')+'בהמשך (בעוד יותר משבועיים) · '+later.length));
-      if(showLater) v.append(el('ul',{},later.map(t=>safeItem(t))));
+      if(showLater) v.append(appendChunked(el('ul',{}),later));
     }
     if(sq){const dn=tasks.filter(t=>t.status==='done'&&hit(t)&&(!ctxFilter||t.ctx===ctxFilter)).sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||''));
       if(dn.length){v.append(el('button',{class:'later-toggle sfdone',type:'button','aria-expanded':String(sfDoneOpen),onclick:()=>{sfDoneOpen=!sfDoneOpen;render()}},(sfDoneOpen?'▾ ':'◂ ')+'הסתיימו · '+dn.length));
-        if(sfDoneOpen) v.append(el('ul',{},dn.map(t=>safeItem(t))))}}
+        if(sfDoneOpen) v.append(appendChunked(el('ul',{}),dn))}}
   } else if(tab==='done'){
     const items=tasks.filter(t=>t.status==='done').sort((a,b)=>(b.done_at||'').localeCompare(a.done_at||'')).slice(0,100);
     if(!items.length) v.append(empty('עוד לא הסתיימו משימות',''));
