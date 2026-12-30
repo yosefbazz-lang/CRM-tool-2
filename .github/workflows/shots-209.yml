@@ -1,0 +1,35 @@
+name: צילומי תפריט עוד ל-PR209 (ענף צילומים בלבד)
+# רץ רק בדחיפה לענף claude/shots-209, שאינו PR ואינו ממוזג. מצלם את תפריט "עוד" מ-index.html של main (לפני)
+# ומה-head של PR209 (אחרי), ומכניס את התמונות לענף הזה בלבד, ל-docs/shots/pr209/.
+on:
+  push:
+    branches: [claude/shots-209]
+    paths: [tools/shots/more_menu.py, .github/workflows/shots-209.yml]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: צילום לפני (main) ואחרי (PR209)
+        run: |
+          set -euo pipefail
+          git fetch -q origin main e1ea09a51402955faf834223ea1d6ed83dac9f58
+          git show origin/main:index.html > /tmp/before.html
+          git show e1ea09a51402955faf834223ea1d6ed83dac9f58:index.html > /tmp/after.html
+          echo "main: $(git rev-parse origin/main)"
+          python tools/shots/more_menu.py /tmp/before.html docs/shots/pr209/before
+          python tools/shots/more_menu.py /tmp/after.html docs/shots/pr209/after
+          ls -la docs/shots/pr209
+      - name: הכנסת התמונות לענף הצילומים
+        run: |
+          git config user.name "Claude (build)"; git config user.email noreply@anthropic.com
+          git add docs/shots/pr209/*.png
+          git commit -q -m "shots: more menu before (main) and after (PR209 e1ea09a5)"
+          git push -q origin HEAD:claude/shots-209
