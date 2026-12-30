@@ -1,0 +1,42 @@
+# גיבוי ושחזור – סבב שלם (OPENHANDS-QUEUE-007 פרוסה 10).
+# workflow נפרד, כדי לא להאריך את "בדיקות קבועות": מייצאים גיבוי מהכלי, מוחקים משימה,
+# מייבאים את אותו קובץ, ובודקים שהמשימה חזרה. כולל בדיקה עצמית שהבדיקה נופלת על כלי שבור.
+name: גיבוי ושחזור
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tools/build.py'
+      - 'tests/backup_roundtrip.py'
+      - 'tests/helpers.py'
+      - 'tests/stub.js'
+      - '.github/workflows/backup-roundtrip.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: backup-roundtrip-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: מטמון דפדפן Playwright (גרסה נעולה)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן
+        run: |
+          if [ -f tests/playwright.lock ]; then pip install -r tests/playwright.lock; else pip install playwright; fi
+          python -m playwright install --with-deps chromium
+      - name: בונים index.html מ-src/
+        run: python3 tools/build.py
+      - name: גיבוי ושחזור – סבב שלם
+        run: python3 tests/backup_roundtrip.py index.html
+      - name: הבדיקה נופלת על כלי שבור
+        run: python3 tests/backup_roundtrip.py --selftest

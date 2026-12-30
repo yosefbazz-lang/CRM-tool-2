@@ -36,6 +36,9 @@ if "--self-test" in sys.argv:
 
 now = datetime.datetime.now(datetime.timezone.utc)
 BOARD = "yosefbazz-lang/research-hub/issues/1"
+# Workflow token is scoped to CRM-tool-2: recording to research-hub
+# fails 403. Record violations in this repo (issues: write works).
+RECORD_BOARD = "yosefbazz-lang/CRM-tool-2/issues/14"
 ID = r"[A-Z][A-Z0-9]+(?:-[A-Z0-9]+)+"
 OWN_RE = re.compile(r"בעלות(?:\s+הבאה)?\s*[:\-]?\s+(" + ID + r")")
 EV_RE = re.compile(r"ראי[הת]\s*[:\-]?\s+(" + ID + r")")
@@ -44,10 +47,10 @@ AUTHOR_RE = re.compile(r"מאת:\s*([A-Za-z]+(?:\s*\([^)]*\))?)")
 REVIEWER_RE = re.compile(r"מבקר:\s*([A-Za-z]+)")
 
 
-def fetch_board():
+def fetch_board(board=BOARD):
     out, page = [], 1
     while True:
-        url = (f"https://api.github.com/repos/{BOARD}/comments"
+        url = (f"https://api.github.com/repos/{board}/comments"
                f"?per_page=100&page={page}")
         req = urllib.request.Request(url, headers={
             "Authorization": "Bearer " + os.environ["GH_TOKEN"],
@@ -74,7 +77,7 @@ def record_violations(keys, owners):
             f"הסלמה לבעלים ולגיבוי: {esc}. מה משחרר: ראיה או בעלות "
             "הבאה של אותו בעלים בלוח.\n" + lines)
     req = urllib.request.Request(
-        f"https://api.github.com/repos/{BOARD}/comments",
+        f"https://api.github.com/repos/{RECORD_BOARD}/comments",
         data=json.dumps({"body": body}).encode(), method="POST",
         headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                  "Accept": "application/vnd.github+json",
@@ -185,6 +188,12 @@ for kind, c, o in stops:
     keys.append(key)
     owners.add(o)
 
+if os.environ.get("GH_TOKEN"):
+    try:
+        for c in fetch_board(RECORD_BOARD):
+            recorded.update(re.findall(r"`((?:NO-EVIDENCE|NO-STOP)[^`]*)`", c["body"]))
+    except Exception:
+        pass
 new_keys = [k for k in keys if k not in recorded]
 try:
     record_violations(new_keys, owners)

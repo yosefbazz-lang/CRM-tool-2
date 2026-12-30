@@ -10,6 +10,8 @@ import session_layout
 import session_links
 import session_editor
 import session_toast
+import session_t33,session_t34,session_t35,session_t36,session_t37,session_t38,session_t39,session_t40
+import session_t42,session_t43,session_t44,session_t45,session_t46,session_t47,session_t48,session_t49,session_t50
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -19,374 +21,25 @@ async def main(path):
         await session_editor.run(b,H,res)
         await session_toast.run(b,H,res)
         await b.close()
-    # T33: חלון "כמו בווינדוס" – עם פס גלילה אמיתי הדף לא זז הצידה; פס כותרת עם ─ ☐ ✕; גרירה מזיזה; ✕ סוגר
-    async with async_playwright() as p:
-        b=await p.chromium.launch(ignore_default_args=['--hide-scrollbars']); r33={}
-        pw,ew=await page(b,H,w=1400); await tab(pw,'כל הפתוחות'); await pw.evaluate("scrollTo(0,500)")
-        q="()=>{const e=[...document.querySelectorAll('#view section.group li.item.cardrow')][3].getBoundingClientRect();return [e.left,e.top,e.width]}"
-        a=await pw.evaluate(q); await edit(pw,'#view section.group li.item.cardrow',2); await pw.wait_for_timeout(400); c=await pw.evaluate(q)
-        r33['nojump']=a==c
-        r33['bar']=await pw.evaluate("()=>['.tw-min','.tw-max','.tw-x'].every(s=>document.querySelector('#view .twin-bar '+s))&&/#\\d/.test(document.querySelector('#view .twin-ttl').textContent)")
-        bb=await pw.locator('#view .twin-ttl').bounding_box(); b0=await pw.locator('#view .twin-box').bounding_box()
-        await pw.mouse.move(bb['x']+40,bb['y']+10); await pw.mouse.down(); await pw.mouse.move(bb['x']-60,bb['y']+70,steps=5); await pw.mouse.up(); await pw.wait_for_timeout(150)
-        b1=await pw.locator('#view .twin-box').bounding_box(); r33['drag']=abs(b1['x']-b0['x']+100)<3 and abs(b1['y']-b0['y']-60)<3
-        r33['drag_size']=abs(b1['width']-b0['width'])<1 and abs(b1['height']-b0['height'])<1  # גרירה לא מגדילה (דיווח היזם, v192)
-        for k in range(3):
-            bb=await pw.locator('#view .twin-ttl').bounding_box(); await pw.mouse.move(bb['x']+40,bb['y']+10); await pw.mouse.down(); await pw.mouse.move(bb['x']+70,bb['y']+20,steps=8); await pw.mouse.up()
-        b2=await pw.locator('#view .twin-box').bounding_box(); r33['drag_size3']=abs(b2['width']-b0['width'])<1 and abs(b2['height']-b0['height'])<1
-        bb=await pw.locator('#view .twin-ttl').bounding_box(); await pw.mouse.move(bb['x']+40,bb['y']+10); await pw.mouse.down(); await pw.mouse.move(bb['x']+40,bb['y']-110,steps=6); await pw.mouse.up()
-        b2=await pw.locator('#view .twin-box').bounding_box()
-        g=await pw.locator('#view .twin-g.g-se').bounding_box(); await pw.mouse.move(g['x']+7,g['y']+7); await pw.mouse.down(); await pw.mouse.move(g['x']-193,g['y']-143,steps=6); await pw.mouse.up(); await pw.wait_for_timeout(100)
-        b3=await pw.locator('#view .twin-box').bounding_box(); r33['shrink']=abs(b3['width']-(b2['width']-200))<3 and abs(b3['height']-(b2['height']-150))<3 and abs(b3['x']-b2['x'])<1
-        g=await pw.locator('#view .twin-g.g-nw').bounding_box(); await pw.mouse.move(g['x']+7,g['y']+7); await pw.mouse.down(); await pw.mouse.move(g['x']-93,g['y']-43,steps=6); await pw.mouse.up(); await pw.wait_for_timeout(100)
-        b4=await pw.locator('#view .twin-box').bounding_box(); r33['grow_nw']=abs(b4['width']-(b3['width']+100))<3 and abs(b4['height']-(b3['height']+50))<3 and abs((b4['x']+b4['width'])-(b3['x']+b3['width']))<2
-        if not all(r33.get(k) for k in ('drag_size','drag_size3','shrink','grow_nw')): print('T33 גודל',b0,b1,b2,b3,b4)
-        await pw.click('#view .twin-bar .tw-max'); await pw.wait_for_timeout(150); m=await pw.locator('#view .twin-box').bounding_box(); r33['max']=m['width']>=1380
-        await pw.click('#view .twin-bar .tw-min'); await pw.wait_for_timeout(150); r33['min']=await pw.evaluate("()=>!!document.querySelector('#view .twin.is-min')&&!document.documentElement.classList.contains('twin-on')")
-        await pw.click('#view .twin-bar .tw-min'); await pw.wait_for_timeout(150)
-        await pw.click('#view .twin-bar .tw-x'); await pw.wait_for_timeout(300)
-        if await pw.locator('.xask .xa-drop').count(): await pw.locator('.xask .xa-drop').first.click(); await pw.wait_for_timeout(300)
-        r33['x']=await pw.evaluate("()=>!document.querySelector('#view .twin')") and await pw.evaluate(q)==a
-        r33['err']=not ew
-        bad=[k for k,v in r33.items() if not v]
-        if bad: print('T33 נכשל:',bad)
-        res['T33 חלון כמו בווינדוס: הדף לא זז הצידה כשהחלון נפתח (פס גלילה אמיתי); פס כותרת עם ─ ☐ ✕; גרירה מזיזה בלי לשנות גודל, ידיות מגדילות ומקטינות, ☐ מגדיל, ─ ממזער, ✕ סוגר']= not bad
-        await b.close()
-    # T34 (Issue #13): "עבור מי מטפלים" – שדה אחד עם רשימה נפתחת; בחירה מסמנת ומקשרת; Escape סוגר את הרשימה ולא את החלון
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r34={}
-        for w in (400,1400):
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
-            await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150); await pf.locator('.twin .forpick .fdd-o:has-text("בשבילי")').click(); await pf.wait_for_timeout(300)
-            r34[f'closed_{w}']=await pf.evaluate("()=>{const f=document.querySelector('.twin .forpick');return !!f&&f.querySelectorAll('button').length===1&&!f.querySelector('.fchip')&&f.querySelector('.fdd-btn').textContent.includes('בשבילי')}")
-            await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150)
-            r34[f'list_{w}']=await pf.evaluate("()=>{const o=[...document.querySelectorAll('.twin .forpick .fdd-o')].map(e=>e.textContent);return o.some(x=>x.includes('בשבילי'))&&o.some(x=>x.includes('דוד לוי'))&&document.activeElement.classList.contains('fdd-q')}")
-            await pf.fill('.twin .forpick .fdd-q','דוד'); await pf.wait_for_timeout(150)
-            r34[f'filter_{w}']=await pf.evaluate("()=>[...document.querySelectorAll('.twin .forpick .fdd-o')].length===1")
-            await pf.locator('.twin .forpick .fdd-o:has-text("דוד לוי")').click(); await pf.wait_for_timeout(200)
-            await pf.keyboard.press('Escape'); await pf.wait_for_timeout(200)
-            r34[f'pick_{w}']=await pf.evaluate("()=>!!document.querySelector('#view .twin')&&!document.querySelector('.twin .forpick .fdd-pop')&&document.querySelector('.twin .forpick .fdd-btn').textContent.includes('דוד לוי')")
-            await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150); await pf.locator('.twin .forpick .fdd-o:has-text("בשבילי")').click(); await pf.wait_for_timeout(200)
-            r34[f'me_{w}']=await pf.evaluate("()=>document.querySelector('.twin .forpick .fdd-btn').textContent.includes('בשבילי')&&!document.querySelector('.twin .forpick .fdd-pop')")
-            r34[f'err_{w}']=not ef
-        bad=[k for k,v in r34.items() if not v]
-        if bad: print('T34 נכשל:',bad)
-        res['T34 "עבור מי מטפלים": שדה אחד עם רשימה נפתחת (בשבילי + מי שמטפל עבורם), חיפוש בהקלדה, בחירה ו"בשבילי", Escape סוגר רק את הרשימה (טלפון ומחשב)']= not bad
-        await b.close()
-    # T35 (Issue #13): "עבור מי מטפלים" – גם שאר אנשי הקשר; הסימון "עבורו אני מטפל" נשמר רק ב"שמור", ושינויים שלא נשמרו לא נמחקים
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r35={}
-        pf,ef=await page(b,H,w=1400); await tab(pf,'כל הפתוחות')
-        await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
-        await pf.fill('.twin #edit-text','שם שלא נשמר T35')
-        await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150)
-        r35['others']=await pf.evaluate("()=>{const h=[...document.querySelectorAll('.twin .forpick .fdd-h')].map(e=>e.textContent);return h.some(x=>x.includes('שאר אנשי הקשר'))&&[...document.querySelectorAll('.twin .forpick .fdd-o')].some(e=>e.textContent.includes('משה כהן'))}")
-        await pf.evaluate("window.__w=[]")
-        await pf.locator('.twin .forpick .fdd-o:has-text("משה כהן")').click(); await pf.wait_for_timeout(300)
-        r35['picked']=await pf.evaluate("()=>document.querySelector('.twin .forpick .fdd-btn').textContent.includes('משה כהן')&&document.querySelector('.twin #edit-text').value==='שם שלא נשמר T35'")
-        r35['nowrite']=await pf.evaluate("()=>!(window.__w||[]).some(x=>x[1]==='contacts')")
-        await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
-        await pf.locator('.twin .ebar .btn.primary').click(); await pf.wait_for_timeout(400)
-        r35['saved']=await pf.evaluate("()=>{const w=window.__w||[];return w.some(x=>x[1]==='contacts'&&x[2]==='c2'&&x[3]&&x[3].kind==='client')&&w.some(x=>x[1]==='tasks'&&JSON.stringify(x[3]).includes('c2'))}")
-        # ✕ בשדה מנקה (היזם: "לא ניתן למחוק את המידע", משימה 19)
-        await edit(pf,'#view section.group li.item.cardrow',0); await pf.wait_for_timeout(400)
-        await pf.click('.twin .forpick .fdd-btn'); await pf.wait_for_timeout(150); await pf.evaluate("()=>{if(!document.querySelector('.twin .forpick .fdd-o.on:not(:first-child)')){const o=[...document.querySelectorAll('.twin .forpick .fdd-o')].find(e=>!e.textContent.includes('בשבילי'));o&&o.click()}}"); await pf.wait_for_timeout(200); await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
-        await pf.click('.twin .forpick .fdd-x'); await pf.wait_for_timeout(200)
-        r35['clear']=await pf.evaluate("()=>document.querySelector('.twin .forpick .fdd-btn').textContent.includes('בשבילי')&&!document.querySelector('.twin .forpick .fdd-x')")
-        r35['err']=not ef
-        bad=[k for k,v in r35.items() if not v]
-        if bad: print('T35 נכשל:',bad)
-        res['T35 "עבור מי מטפלים": גם שאר אנשי הקשר; "עבורו אני מטפל" נשמר רק ב"שמור", ושינוי שלא נשמר במשימה לא נמחק']= not bad
-        await b.close()
-    # T36 (Issue #14): "מול מי" – שדה אחד, בחירה אחת, נשמר ב"שמור"; "מול ... · עבור ..." בכחול מעל הכותרת בכרטיס ובמסך הראשון; ✕ מנקה
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in (1400,420):
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            r[f'{w} עבור בלי מול']=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),c=li&&li.querySelector('.thead .txt'),v=li&&li.querySelector('.tvs');const s=c?c.textContent+(v?' · '+v.textContent.replace('🏢 ',''):''):'';return !!c&&/ · עבור /.test(s)&&!/מול /.test(s)}")  # ה2: באריח "מול/עבור" בשורה נפרדת (.tvs)
-            await edit(pf,'#view li.item.cardrow',0); await pf.wait_for_timeout(400)
-            r[f'{w} השדה אחרי הנושא']=await pf.evaluate("()=>{const v=document.querySelector('.twin .vsrow'),f=document.querySelector('.twin .forpick');return !!v&&!!f&&(v.compareDocumentPosition(f)&4)>0&&v.querySelector('.fdd-v').textContent==='לא נבחר'}")
-            await pf.click('.twin .vspick .fdd-btn'); await pf.wait_for_timeout(150)
-            await pf.keyboard.type('גזבר'); await pf.wait_for_timeout(150)
-            n=await pf.evaluate("()=>[...document.querySelectorAll('.twin .vspick .fdd-o')].map(o=>o.textContent)")
-            r[f'{w} חיפוש']=n==['גזברות העירייה']
-            await pf.click('.twin .vspick .fdd-o:has-text("גזברות")'); await pf.wait_for_timeout(150)
-            r[f'{w} נבחר ונסגר']=await pf.evaluate("()=>!document.querySelector('.twin .vspick.open')&&document.querySelector('.twin .vspick .fdd-v').textContent==='גזברות העירייה'&&!!document.querySelector('.twin')")
-            await pf.click('.twin .vspick .fdd-btn'); await pf.wait_for_timeout(100); await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
-            r[f'{w} Escape סוגר רק את הרשימה']=await pf.evaluate("()=>!document.querySelector('.twin .vspick.open')&&!!document.querySelector('.twin')")
-            await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} בכרטיס']=await pf.evaluate("()=>{const c=[...document.querySelectorAll('#view li.item.cardrow')].map(li=>{const t=li.querySelector('.thead .txt'),v=li.querySelector('.tvs');return {t,s:(t?t.textContent:'')+(v?' · '+v.textContent.replace('🏢 ',''):'')}}).filter(o=>o.t&&o.s.includes(' · מול '));return c.length===1&&c[0].s.includes(' · מול גזברות העירייה · עבור ')&&getComputedStyle(c[0].t).fontWeight>=600}")  # ה2: באריח "מול מי" בשורה נפרדת (.tvs)
-            r[f'{w} בלי חריגה']=await pf.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1")
-            await tab(pf,'מה מחכה לך')
-            r[f'{w} במסך הראשון']=await pf.evaluate("()=>[...document.querySelectorAll('#brief .bttl')].some(c=>c.textContent.includes(' · מול גזברות העירייה'))")
-            await tab(pf,'כל הפתוחות')
-            await edit(pf,'#view li.item.cardrow:has-text("מול גזברות")',0); await pf.wait_for_timeout(400)
-            await pf.click('.twin .vspick .fdd-x'); await pf.wait_for_timeout(150)
-            r[f'{w} ✕ מנקה']=await pf.evaluate("()=>document.querySelector('.twin .vspick .fdd-v').textContent==='לא נבחר'&&!document.querySelector('.twin .vspick .fdd-x')")
-            await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} נוקה בכרטיס']=await pf.evaluate("()=>![...document.querySelectorAll('#view li.item.cardrow .thead .txt, #view li.item.cardrow .tvs')].some(c=>c.textContent.includes('מול '))")
-            r[f'{w} בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T36 נכשל:',bad)
-        res['T36 "מול מי": שדה עם רשימה נפתחת, בחירה אחת, חיפוש, Escape, ✕; נשמר ב"שמור" ומופיע בכותרת "נושא · מול ... · עבור ..." בכרטיס ובמסך הראשון (IMP-268; טלפון ומחשב)']= not bad
-        await b.close()
-    # T37 (Issue #6): "עבור מי מטפלים" בענף – שדה עם רשימה נפתחת, אדם אחד; שאר אנשי הקשר מסומנים רק ב"שמור"; ✕ מנקה
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in (1400,420):
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            sel='#view li.item.cardrow:has-text("רואה חשבון")'
-            await edit(pf,sel); await pf.wait_for_timeout(400)
-            r[f'{w} שדה במקום טקסט']=await pf.evaluate("()=>!!document.querySelector('.twin .bre .brfor .fdd-btn')&&!document.querySelector('.twin .bre .br-for')")
-            await pf.click('.twin .bre .brfor .fdd-btn'); await pf.wait_for_timeout(150); await pf.keyboard.type('משה'); await pf.wait_for_timeout(150)
-            await pf.click('.twin .bre .brfor .fdd-o:has-text("משה כהן")'); await pf.wait_for_timeout(150)
-            r[f'{w} נבחר ונסגר']=await pf.evaluate("()=>!document.querySelector('.twin .brfor.open')&&document.querySelector('.twin .brfor .fdd-v').textContent==='משה כהן'")
-            r[f'{w} לא נשמר לפני שמור']=await pf.evaluate("()=>!(window.__w||[]).some(x=>x[1]==='contacts')")
-            await pf.click('.twin .bre .brfor .fdd-btn'); await pf.wait_for_timeout(100); await pf.keyboard.press('Escape'); await pf.wait_for_timeout(150)
-            r[f'{w} Escape סוגר רק את הרשימה']=await pf.evaluate("()=>!document.querySelector('.twin .brfor.open')&&!!document.querySelector('.twin')")
-            await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} נשמר שם ומזהה']=await pf.evaluate("()=>(window.__w||[]).some(x=>x[1]==='tasks'&&(x[3].branches||[]).some(b=>b.for==='משה כהן'&&b.for_id==='c2'))")
-            r[f'{w} סומן עבורו אני מטפל']=await pf.evaluate("()=>(window.__w||[]).some(x=>x[1]==='contacts'&&x[2]==='c2'&&x[3].kind==='client')")
-            await edit(pf,sel); await pf.wait_for_timeout(400)
-            r[f'{w} נטען שוב']=await pf.evaluate("()=>document.querySelector('.twin .brfor .fdd-v').textContent==='משה כהן'")
-            await pf.click('.twin .bre .brfor .fdd-x'); await pf.wait_for_timeout(150)
-            r[f'{w} ✕ מנקה']=await pf.evaluate("()=>document.querySelector('.twin .brfor .fdd-v').textContent==='בשבילי'&&!document.querySelector('.twin .brfor .fdd-x')")
-            await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} נוקה']=await pf.evaluate("()=>{const x=(window.__w||[]).filter(x=>x[1]==='tasks').pop();return !!x&&x[3].branches[0].for===null&&x[3].branches[0].for_id===null}")
-            r[f'{w} בלי חריגה']=await pf.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1")
-            r[f'{w} בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T37 נכשל:',bad)
-        res['T37 "עבור מי מטפלים" בענף: שדה עם רשימה נפתחת, אדם אחד, חיפוש, Escape, ✕; נשמר שם ומזהה, "עבורו אני מטפל" רק ב"שמור" (טלפון ומחשב)']= not bad
-        await b.close()
-    # T38 (Issue #7): "מועד אחרון" בעריכת משימה – שדה תאריך עם ✕, נשמר ב"שמור", תגית אדומה בכרטיס ו"מועד אחרון" במסך הראשון
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        import datetime
-        d3=(datetime.date.today()+datetime.timedelta(days=3)).isoformat()
-        for w in (1400,420):
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            sel='#view li.item.cardrow:has-text("ספק אינטרנט")'
-            await edit(pf,sel); await pf.wait_for_timeout(400)
-            r[f'{w} שדה ריק ובלי ✕']=await pf.evaluate("()=>{const i=document.querySelector('.twin .dlbox #edit-deadline'),x=document.querySelector('.twin .dlbox .dl-x');return !!i&&i.value===''&&!!x&&x.hidden&&!!i.closest('.two')&&(document.querySelector('.twin #edit-due').compareDocumentPosition(i)&4)>0}")
-            await pf.fill('.twin #edit-deadline',d3); await pf.wait_for_timeout(100)
-            r[f'{w} ✕ מופיע']=await pf.evaluate("()=>!document.querySelector('.twin .dlbox .dl-x').hidden")
-            r[f'{w} לא נשמר לפני שמור']=await pf.evaluate("()=>!(window.__w||[]).length")
-            await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} נשמר']=await pf.evaluate("(d)=>(window.__w||[]).some(x=>x[1]==='tasks'&&x[3].deadline===d)",d3)
-            r[f'{w} תגית בכרטיס']=await pf.evaluate("()=>{const li=[...document.querySelectorAll('#view li.item.cardrow')].find(l=>l.textContent.includes('ספק אינטרנט'));const t=li&&li.querySelector('.btag');return !!t&&t.textContent.startsWith('מועד אחרון')&&t.classList.contains('t-late')}")
-            await tab(pf,'מה מחכה לך')
-            r[f'{w} במסך הראשון']=await pf.evaluate("()=>[...document.querySelectorAll('#brief .bgrp')].some(g=>g.querySelector('.bgh').textContent.startsWith('מועד אחרון')&&g.textContent.includes('ספק אינטרנט'))")
-            await tab(pf,'כל הפתוחות')
-            await edit(pf,sel); await pf.wait_for_timeout(400)
-            r[f'{w} נטען שוב']=await pf.evaluate("(d)=>document.querySelector('.twin #edit-deadline').value===d",d3)
-            await pf.click('.twin .dlbox .dl-x'); await pf.wait_for_timeout(100)
-            r[f'{w} ✕ מוחק']=await pf.evaluate("()=>document.querySelector('.twin #edit-deadline').value===''&&document.querySelector('.twin .dlbox .dl-x').hidden")
-            await pf.click('.twin .ebar button:has-text("שמור")'); await pf.wait_for_timeout(400)
-            r[f'{w} נמחק']=await pf.evaluate("()=>{const x=(window.__w||[]).filter(x=>x[1]==='tasks').pop();return !!x&&x[3].deadline===null}")
-            r[f'{w} בלי חריגה']=await pf.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+1")
-            r[f'{w} בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T38 נכשל:',bad)
-        await b.close()
-        res['T38 "מועד אחרון": שדה תאריך מתחת ל"תאריך", ✕ מוחק, נשמר ב"שמור", תגית אדומה בכרטיס ו"מועד אחרון" במסך הראשון (טלפון ומחשב)']= not bad
-    # T39 (Issue #15): ריבוע פתוח בכרטיס נסגר כשפותחים את המשימה (מהכותרת TSK-2 או מ"פתיחה ←")
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for how,sel in [('כותרת','.txt'),('פתיחה','.bopen')]:
-            for c in ['fa','fc']:
-                pf,ef=await page(b,H); await tab(pf,'כל הפתוחות')
-                tid=await pf.evaluate("()=>document.querySelector('#view li.item.cardrow').id"); await peek(pf,tid[5:])
-                await pf.locator(f'#{tid} .foldbtn.{c}').click(); await pf.wait_for_timeout(250)
-                await pf.evaluate("(s)=>document.querySelector(s).click()",f'#{tid} {sel}'); await pf.wait_for_timeout(400)  # IMP-263: "פתיחה" מכוסה בריבוע הצף – לחיצה ישירה (גם מקלדת)
-                r[f'{how} {c} חלון נפתח']=await pf.evaluate("()=>!!document.querySelector('.twin li.item.editing')")
-                r[f'{how} {c} הכרטיס מאחור סגור']=await pf.evaluate("(id)=>{const e=document.getElementById(id+'-bg');return !!e&&!e.querySelector('.cfoot .ftab,.cfoot .fold>.cbox')}",tid)
-                await pf.click('.twin .tw-x'); await pf.wait_for_timeout(400)
-                r[f'{how} {c} אחרי סגירה – סגור']=await pf.evaluate("(id)=>{const e=document.getElementById(id);return !!e&&!e.querySelector('.cfoot .ftab,.cfoot .fold>.cbox')}",tid)
-                r[f'{how} {c} בלי שגיאות']=not ef
-                await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T39 נכשל:',bad)
-        res['T39 ריבוע פתוח בכרטיס ("⚡ פעולות", "אנשי קשר") נסגר כשפותחים את המשימה מהכותרת או מ"פתיחה ←"']= not bad
-        await b.close()
-    # T40 (Issue #15): ריבוע צף – מה שנפתח מכפתור לא דוחף כלום (בכרטיס ובחלון), והלשונית באותו צבע כמו הריבוע וצמודה אליו
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1100,420]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            ids=await pf.evaluate("()=>[...document.querySelectorAll('#view li.item.cardrow')].slice(0,3).map(e=>e.id)")
-            pos="(ids)=>ids.map(i=>{const e=document.getElementById(i).getBoundingClientRect();return [Math.round(e.top+scrollY),Math.round(e.height)]})"
-            await peek(pf,ids[0][5:]); L3=[ids[0]+'-bg']+ids[1:]  # IMP-340: הלשוניות בחלון; האריחים ברשימה לא זזים
-            p0=await pf.evaluate(pos,L3); y0=await pf.evaluate("()=>scrollY")
-            for c in ['ff','fa','fc']:
-                await pf.locator(f'#{ids[0]} .foldbtn.{c}').click(); await pf.wait_for_timeout(350)
-                await pf.evaluate("(y)=>scrollTo(0,y)",y0); await pf.wait_for_timeout(50)
-                r[f'{w} {c} שום כרטיס לא זז ולא גדל']=await pf.evaluate(pos,L3)==p0
-                g=await pf.evaluate("(id)=>{const t=document.querySelector('#'+id+' .tstrip>.ttab[aria-selected=true]'),a=document.querySelector('#'+id+' .tarea');if(!t||!a)return null;return [a.getBoundingClientRect().top-t.getBoundingClientRect().bottom,getComputedStyle(t).borderTopColor,getComputedStyle(a).borderTopColor]}",ids[0])
-                r[f'{w} {c} הלשונית הפתוחה מחוברת לאזור התוכן, באותו צבע']=bool(g) and -4<=g[0]<=1 and g[1]==g[2]
-            await pf.locator(f'#{ids[0]} .ttab.fn').click(); await pf.wait_for_timeout(300)
-            await edit(pf,f'#{ids[0]}',0); await pf.wait_for_timeout(400)
-            nx="()=>{const n=document.querySelector('.twin #edit-text');return n?Math.round(n.getBoundingClientRect().top):null}"
-            a=await pf.evaluate(nx)
-            await pf.locator('.twin .efold .foldbtn.ff').click(); await pf.wait_for_timeout(350)
-            # IMP-348 (בדיקת התצוגה 14/12): החלונית בחלון המשימה בתוך הזרימה, מתחת לכפתורים, ולא מכסה שום שדה (במקום IMP-263 "צף")
-            r[f'{w} חלון: החלונית לא מכסה שדות']=a is not None and await pf.evaluate("""()=>{const bx=document.querySelector('.twin .efold>.cbox');if(!bx||getComputedStyle(bx).position!=='static')return false;const R=bx.getBoundingClientRect();return [...document.querySelectorAll('.twin .editor input,.twin .editor textarea,.twin .editor select')].filter(f=>!bx.contains(f)&&f.offsetParent).every(f=>{const q=f.getBoundingClientRect();return q.bottom<=R.top+1||q.top>=R.bottom-1||q.right<=R.left||q.left>=R.right})}""")
-            r[f'{w} בלי שגיאות']=not ef
-            await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T40 נכשל:',bad)
-        res['T40 מה שנפתח (קבצים, פעולות, אנשי קשר) לא מזיז כרטיסים ברשימה; בחלון המשימה החלונית לא מכסה שדות (IMP-348); בכרטיס – הלשונית הפתוחה מחוברת לתוכן ובאותו צבע (IMP-265) (טלפון ומחשב)']= not bad
-        await b.close()
-    # T42 (IMP-265, Issue #15): לשוניות כמו בדפדפן – השורה מתחת לכותרת, אזור התוכן בגובה קבוע, "📌 הצעד הבא" מחזיר את גוף הכרטיס
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1100,420]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            i0=await pf.evaluate("()=>document.querySelector('#view li.item.cardrow').id"); await peek(pf,i0[5:])
-            geo="(id)=>{const q=s=>document.querySelector('#'+id+' '+s);const th=q('.thead'),st=q('.tstrip'),a=q('.tarea');if(!th||!st||!a)return null;return {ok:th.getBoundingClientRect().bottom<=st.getBoundingClientRect().top+1&&st.getBoundingClientRect().bottom<=a.getBoundingClientRect().top+3,h:Math.round(a.getBoundingClientRect().height),nx:!!a.querySelector('.bnext')}}"
-            g0=await pf.evaluate(geo,i0); r[f'{w} השורה מתחת לכותרת, התוכן מתחתיה']=bool(g0) and g0['ok'] and g0['nx']
-            for c in ['fa','fc','fl','fr','ff']:
-                await pf.locator(f'#{i0} .ttab.{c}').click(); await pf.wait_for_timeout(300)
-                g=await pf.evaluate(geo,i0); r[f'{w} {c} בלי גלילה פנימית, בלי "הצעד הבא"']=bool(g) and bool(g0) and not g['nx'] and await pf.evaluate("(id)=>{const a=document.querySelector('#'+id+' .tarea');return a.scrollHeight<=a.clientHeight+1&&a.scrollWidth<=a.clientWidth+1}",i0)  # IMP-348: גובה לפי התוכן, בלי מסגרת בתוך מסגרת
-            await pf.locator(f'#{i0} .ttab.fn').click(); await pf.wait_for_timeout(300)
-            g=await pf.evaluate(geo,i0); r[f'{w} "הצעד הבא" מחזיר']=bool(g) and g['nx'] and await pf.evaluate("(id)=>document.querySelectorAll('#'+id+' .ttab[aria-selected=true]').length===1&&document.querySelector('#'+id+' .ttab.fn').getAttribute('aria-selected')==='true'",i0)
-            r[f'{w} בלי חריגה מהכרטיס']=await pf.evaluate("(id)=>{const li=document.getElementById(id),c=li.getBoundingClientRect(),r=li.querySelector('.tstrip').getBoundingClientRect();return r.right<=c.right+2&&r.left>=c.left-2}",i0)  # IMP-266: שורת הלשוניות בתוך הכרטיס (בטלפון – גלילה בתוכה)
-            r[f'{w} בלי שגיאות']=not ef
-            await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T42 נכשל:',bad)
-        res['T42 לשוניות כמו בדפדפן: מתחת לכותרת, אזור תוכן בגובה לפי התוכן בלי גלילה פנימית (IMP-348), "📌 הצעד הבא" מחזיר (טלפון ומחשב)']= not bad
-        await b.close()
-    # T43 (IMP-266): בכל לשונית סמל + שם, בלי מספר; כולן בשורה אחת ובלי גלילה במחשב; רוחב הכרטיס לפי הלשוניות (שניים בשורה במסך רחב); בטלפון – הלשונית הפתוחה נראית
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1100,1400,1920]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות'); await peek(pf)
-            g=await pf.evaluate("()=>[...document.querySelectorAll('#view .twin li.item.cardrow .tstrip')].map(s=>[s.scrollWidth<=s.clientWidth+1,[...s.children].every(t=>{const x=t.textContent.replace('✕','').trim();return /[א-ת]{2}/.test(x)&&!/·\\s*\\d/.test(x)}),new Set([...s.children].map(t=>Math.round(t.getBoundingClientRect().top))).size<=2])")
-            r[f'{w} שם בכל לשונית, בלי מספר']=bool(g) and all(x[1] for x in g)
-            r[f'{w} כל הלשוניות נכנסות, בלי גלילה']=bool(g) and all(x[0] for x in g)
-            r[f'{w} בלי שגיאות']=not ef
-            await pf.close()
-        pf,ef=await page(b,H,w=400); await tab(pf,'כל הפתוחות')
-        i0=await pf.evaluate("()=>document.querySelector('#view li.item.cardrow').id"); await peek(pf,i0[5:])
-        await pf.locator(f'#{i0} .ttab.ff').click(); await pf.wait_for_timeout(300)
-        r['400 הלשונית הפתוחה (האחרונה) נראית']=await pf.evaluate("(id)=>{const s=document.querySelector('#'+id+' .tstrip'),a=s.querySelector('.ttab[aria-selected=true]'),sr=s.getBoundingClientRect(),ar=a.getBoundingClientRect();return ar.left>=sr.left-1&&ar.right<=sr.right+1}",i0)
-        r['400 בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T43 נכשל:',bad)
-        res['T43 לשוניות (בחלון הכרטיס, IMP-340): סמל + שם בלי מספר, כולן בשורה אחת במחשב, בטלפון הפתוחה נראית']= not bad
-        await b.close()
-    # T44 (IMP-267): במסך רחב (1800) – שני כרטיסים בשורה, וכל הלשוניות בשורה אחת בלי גלילה; המסך הראשון ושאר הלשוניות בלי שגיאות
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        pf,ef=await page(b,H,w=1800); await tab(pf,'כל הפתוחות')
-        g=await pf.evaluate("()=>{const L=[...document.querySelectorAll('#view section.group>ul>li.cardrow')];const t=L.slice(0,5).map(x=>Math.round(x.getBoundingClientRect().top));return {row:t.length>=4&&t.slice(0,4).every(x=>x===t[0]),tiles:L.every(li=>li.classList.contains('tile')),ov:document.documentElement.scrollWidth<=innerWidth+1}}")
-        r['לפחות ארבעה אריחים בשורה']=g['row']; r['כולם אריחים']=g['tiles']; r['בלי גלילה הצידה בדף']=g['ov']
-        r['בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T44 נכשל:',bad)
-        res['T44 (IMP-340, החליף את IMP-267) מסך רחב (1800): אריחים, ארבעה ויותר בשורה, בלי גלילה הצידה']= not bad
-        await b.close()
-    # T45 (IMP-268): הכותרת = נושא · מול · עבור – בכרטיס, במסך הראשון ובפס החלון; "מול/עבור" לא מופיעים פעמיים (לא בשורה הקטנה)
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        pf,ef=await page(b,H,w=1800); await tab(pf,'כל הפתוחות')
-        r['אין cwho בשורה הקטנה']=await pf.evaluate("()=>!document.querySelector('#view .ccat .cwho')")
-        g=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),v=li.querySelector('.tvs');return li.querySelector('.thead .txt').textContent+(v?' · '+v.textContent.replace('🏢 ',''):'')}")  # ה2: באריח הנושא לבד, ו"מול/עבור" ב-.tvs; בפס החלון הכותרת המלאה
-        r['כותרת עם עבור']=' · עבור ' in g
-        await edit(pf,'#view li.item.cardrow',0); await pf.wait_for_timeout(400)
-        r['פס החלון']=await pf.evaluate("(g)=>{const b=document.querySelector('.twin-bar .twin-ttl bdi');return !!b&&b.textContent===g}",g)
-        await pf.keyboard.press('Escape'); await pf.wait_for_timeout(300)
-        await tab(pf,'מה מחכה לך')
-        r['מסך ראשון בלי cwho']=await pf.evaluate("()=>!document.querySelector('#brief .bcat .cwho')&&[...document.querySelectorAll('#brief .bttl')].some(x=>x.textContent.includes(' · עבור '))")
-        r['בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T45 נכשל:',bad)
-        res['T45 הכותרת נבנית מהשדות: נושא · מול · עבור – בכרטיס, במסך הראשון ובפס החלון, בלי כפילות (IMP-268)']= not bad
-        await b.close()
-    # T46 (IMP-270, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא; במסך רחב – כמה בשורה, כמו קודם
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="()=>{const c=[...document.querySelectorAll('#brief .bcards')];return c.length?Math.max(...c.map(x=>getComputedStyle(x).gridTemplateColumns.split(' ').length)):0}"
-        for w,want in [(600,'one'),(680,'one'),(400,'one'),(1400,'many')]:
-            pf,ef=await page(b,H,w=w); await pf.wait_for_timeout(300); n=await pf.evaluate(Q)
-            r[f'{w}']=(n==1) if want=='one' else (n>1)
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T46 נכשל:',bad)
-        res['T46 המסך הראשון במסך צר (עד 680): כרטיס אחד בשורה; במסך רחב – כמו קודם (IMP-270)']= not bad
-        await b.close()
-    # T47 (IMP-272, TAB-12, Issue #4; שונה ב-IMP-358): שורת הלשוניות – בכל רוחב כל הלשוניות גלויות במלואן, בלי גלילה הצידה ובלי דהייה בקצה.
-    # קודם (IMP-272): במסך צר הלשוניות נגללו הצידה עם דהייה בקצה השמאלי. היזם 16/12/2026 (צילום ברוחב של מחשב צר): הלשונית הראשונה נחתכה
-    # ("ה מחכה לך") ופס הגלילה נראה. עכשיו מה שלא נכנס בשורה אחת יורד לשורה נוספת. הבדיקה המלאה בששת הרוחבים – T119.
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="()=>{const n=document.getElementById('tabs'),s=getComputedStyle(n),q=n.getBoundingClientRect();return {m:(s.maskImage||s.webkitMaskImage||'none'),sc:n.scrollWidth>n.clientWidth+1,out:[...n.querySelectorAll('.tab')].filter(t=>{const r=t.getBoundingClientRect();return r.left<q.left-1||r.right>q.right+1}).length}}"
-        for w in [400,600,1400]:
-            pf,ef=await page(b,H,w=w); await pf.wait_for_timeout(300); v=await pf.evaluate(Q)
-            r[f'בלי דהייה {w}']=v['m']=='none'
-            r[f'בלי גלילה הצידה {w}']=not v['sc']
-            r[f'כל הלשוניות בתוך השורה {w}']=v['out']==0
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T47 נכשל:',bad)
-        res['T47 שורת הלשוניות: כל הלשוניות גלויות, בלי גלילה הצידה ובלי דהייה (IMP-272, שונה ב-IMP-358)']= not bad
-        await b.close()
-    # T48 (IMP-273, BOX-52, LOV-003 ממצא 1): בכרטיס המשימה – קו דק (1px) ובהיר סביב תוכן הלשונית ועל הלשונית הפתוחה; הלשונית הפתוחה עדיין מחוברת לתוכן
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="""()=>{const li=document.querySelector('#view .twin li.item.cardrow');if(!li)return null;const a=li.querySelector('.tarea'),t=li.querySelector('.ttab[aria-selected="true"]');const sa=getComputedStyle(a),st=getComputedStyle(t);const al=c=>{let m=c.match(/\\/\\s*([\\d.]+)\\s*\\)/);if(m)return parseFloat(m[1]);m=c.match(/rgba\\([^,]+,[^,]+,[^,]+,\\s*([\\d.]+)/);return m?parseFloat(m[1]):1};return {aw:sa.borderTopWidth,tw:st.borderTopWidth,ac:al(sa.borderTopColor),tc:al(st.borderTopColor),gap:a.getBoundingClientRect().top-t.getBoundingClientRect().bottom}}"""
-        for w in [1800,400]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות'); await peek(pf); v=await pf.evaluate(Q)
-            r[f'יש כרטיס {w}']=bool(v)
-            if v:
-                r[f'קו דק סביב התוכן {w}']=v['aw']=='1px'
-                r[f'קו דק על הלשונית הפתוחה {w}']=v['tw']=='1px'
-                r[f'קו בהיר {w}']=v['ac']<0.6 and v['tc']<0.6
-                r[f'הלשונית מחוברת לתוכן {w}']=v['gap']<=0
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T48 נכשל:',bad)
-        res['T48 כרטיס המשימה: קו דק ובהיר סביב תוכן הלשונית ועל הלשונית הפתוחה, והיא מחוברת לתוכן (IMP-273)']= not bad
-        await b.close()
-    # T49 (IMP-274, TSK-57, LOV-003 ממצא 2): בכרטיס המשימה – כל הלשוניות הסגורות באותו צבע שקט; הלשונית הפתוחה בצבע אחר (שלה)
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="""()=>{const li=document.querySelector('#view .twin li.item.cardrow');if(!li)return null;const c=[...li.querySelectorAll('.ttab:not([aria-selected="true"])')].map(t=>{const s=getComputedStyle(t);return s.color+'|'+s.borderTopColor+'|'+s.backgroundColor});const o=li.querySelector('.ttab[aria-selected="true"]');return {n:c.length,u:new Set(c).size,cls:o.className,oc:getComputedStyle(o).color,closed:(c[0]||'').split('|')[0]}}"""
-        for w in [1800,400]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            await peek(pf); await pf.click(C+' .ttab.fc'); await pf.wait_for_timeout(300); v=await pf.evaluate(Q)
-            r[f'יש כרטיס {w}']=bool(v)
-            if v:
-                r[f'הסגורות באותו מראה {w}']=v['n']>=4 and v['u']==1
-                r[f'הפתוחה בצבע אחר {w}']=('fc' in v['cls']) and v['oc']!=v['closed']
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T49 נכשל:',bad)
-        res['T49 כרטיס המשימה: הלשוניות הסגורות שקטות ואחידות, רק הפתוחה בצבע שלה (IMP-274)']= not bad
-        await b.close()
-    # T50 (IMP-275, HDR-57): "💾 גיבוי נתונים" ב"⚙️ עוד" שומר קובץ JSON עם כל המשימות ואנשי הקשר, ולא כותב לנתונים
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1800,400]:
-            pf,ef=await page(b,H,w=w)
-            await pf.evaluate("()=>{window.__w=[];window.__dlOn=true}")
-            await pf.click('#more-btn'); await pf.wait_for_timeout(200)
-            r[f'הכפתור גלוי {w}']=await pf.is_visible('#backup-btn')
-            if r[f'הכפתור גלוי {w}']:
-                await pf.click('#backup-btn'); await pf.wait_for_timeout(500)
-            v=await pf.evaluate("""()=>{const d=(window.__dl||[]).at(-1);if(!d)return null;let j=null;try{j=JSON.parse(d.data)}catch(_){};const nt=document.querySelectorAll('#view li.item').length;return {fn:d.filename,ok:!!j,t:j&&j.tasks.length,c:j&&j.contacts.length,num:j&&j.meta&&('last_num' in j.meta),w:(window.__w||[]).filter(x=>!(x[1]==='meta'&&x[2]==='backup')).length}}""")
-            r[f'נשמר קובץ {w}']=bool(v)
-            if v:
-                r[f'שם הקובץ {w}']=v['fn'].startswith('CRM גיבוי נתונים (') and v['fn'].endswith(').json')
-                r[f'JSON תקין עם משימות ואנשי קשר {w}']=v['ok'] and v['t']>0 and v['c']>0 and v['num']
-                r[f'לא נכתב כלום למשימות ולאנשי הקשר {w} (חוץ מתאריך הגיבוי, IMP-279)']=v['w']==0
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T50 נכשל:',bad)
-        res['T50 גיבוי נתונים: קובץ JSON עם כל המשימות ואנשי הקשר, בלי כתיבה לנתונים (IMP-275)']= not bad
-        await b.close()
+    # T33–T40: הועברו ל-tests/session_t33.py עד tests/session_t40.py (PR161). כל אחת רצה פעם אחת, כאן, באותו סדר כמו קודם
+    await session_t33.run(H,res)
+    await session_t34.run(H,res)
+    await session_t35.run(H,res)
+    await session_t36.run(H,res)
+    await session_t37.run(H,res)
+    await session_t38.run(H,res)
+    await session_t39.run(H,res)
+    await session_t40.run(H,res)
+    # T42–T50: הועברו ל-tests/session_t42.py עד tests/session_t50.py (PR162). כל אחת רצה פעם אחת, כאן, באותו סדר כמו קודם
+    await session_t42.run(H,res)
+    await session_t43.run(H,res)
+    await session_t44.run(H,res)
+    await session_t45.run(H,res)
+    await session_t46.run(H,res)
+    await session_t47.run(H,res)
+    await session_t48.run(H,res)
+    await session_t49.run(H,res)
+    await session_t50.run(H,res)
     # T51 (IMP-276, TSK-59, I-040J.7): משימה אחת עם שדה פגום – במקומה כרטיס "לא הוצגה בגלל תקלה", ושאר המשימות מוצגות (במסך הראשון וברשימה)
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
@@ -3592,6 +3245,7 @@ async def main(path):
     await visual_late.run(H,res)
     await dom_drag.run(H,res)
     await visual_292b.run(H,res)
+    json.dump(list(res),open('/tmp/test-results.json','w',encoding='utf-8'),ensure_ascii=False)  # RUNCHECK-001: רשימת הבדיקות שרצו, לשלב ב של tools/runcheck.py
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
 sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)

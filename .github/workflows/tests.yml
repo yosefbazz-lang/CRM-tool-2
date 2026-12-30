@@ -54,8 +54,44 @@ jobs:
             echo "מסלול מלא: האירוע $EVENT ($REF), או שאין כלל מסלול בגרסה הקודמת"
             echo "fast=false" >> "$GITHUB_OUTPUT"
           fi
+      - name: בודק קבוע, שלב א – בדיקה שהועברה, נמחקה או לא נקראה (tools/runcheck.py מהבסיס, RUNCHECK-001)
+        # הבודק ו-tests/expected_tests.json נלקחים מהבסיס, כמו כלל המסלול: PR לא מחליש את הבודק שבודק אותו.
+        # הרצה מה-head רק פעם אחת: כשהבודק לא היה אף פעם בהיסטוריה של הבסיס, והשינוי מוסיף את שני הקבצים.
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          B=; H=
+          if [ "$EVENT" = pull_request ]; then B="$BASE"; H="$HEAD_SHA"
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then B="$BEFORE"; H="$AFTER"
+          fi
+          if [ -z "$B" ] || echo "$B" | grep -Eq '^0+$'; then B=$(git rev-parse HEAD~1); fi
+          RC="$RUNNER_TEMP/runcheck.py"
+          if git cat-file -e "$B:tools/runcheck.py" 2>/dev/null; then
+            git show "$B:tools/runcheck.py" > "$RC"
+            git show "$B:tests/expected_tests.json" > "$RUNNER_TEMP/base-expected.json" || { echo "::error::בבסיס $B יש tools/runcheck.py בלי tests/expected_tests.json"; exit 1; }
+            echo "הבודק נלקח מהבסיס $B"
+          elif [ -n "$(git log -1 --format=%H "$B" -- tools/runcheck.py tests/expected_tests.json)" ]; then
+            echo "::error::tools/runcheck.py או tests/expected_tests.json היו בעבר בהיסטוריה של $B ואינם בו עכשיו. אין הרצה מה-head: החזירו אותם ב-PR נפרד שעובר עם הבודק של הבסיס"; exit 1
+          else
+            added=$(git diff --no-renames --diff-filter=A --name-only "$B" HEAD)
+            echo "$added" | grep -qx tools/runcheck.py && echo "$added" | grep -qx tests/expected_tests.json || { echo "::error::בבסיס אין בודק, והשינוי הזה לא מוסיף גם את tools/runcheck.py וגם את tests/expected_tests.json"; exit 1; }
+            cp tools/runcheck.py "$RC"; echo "אתחול: הבודק נכנס בשינוי הזה ורץ מה-head (פעם אחת בלבד)"
+          fi
+          if [ -f "$RUNNER_TEMP/base-expected.json" ]; then
+            python -I "$RC" static . --base-ref "$B" --base-expected "$RUNNER_TEMP/base-expected.json"
+          else
+            python -I "$RC" static . --base-ref "$B"
+          fi
+          python -I "$RC" --selftest .
       - name: בדיקה עצמית של כלל המסלול (tests/fast_path.py --selftest)
         run: python -I tests/fast_path.py --selftest
+      - name: בדיקות node בלי דפדפן (CLAUDE-SLICE-002, CLAUDE-SLICE-003; עד עכשיו לא רצו בשום workflow)
+        run: node tests/claude_slice_002.test.js && node tests/claude_slice_003.test.js
       - name: נאמנות הכללים המחולצים ל-docs/rules – רצה בכל מסלול, גם במהיר (tests/rules_fidelity.py, א-1 ב-PR #32)
         # docs/rules/*.md מותרים במסלול המהיר, ולכן הבדיקה שקוראת אותם לא יכולה להיות מותנית במסלול (#14 7920945812).
         # בלי תנאי (if) בכוונה. tests/fast_path.py --selftest נכשל אם מוסיפים לכאן תנאי (ALWAYS_RUN). כמה שניות.
@@ -116,6 +152,34 @@ jobs:
       - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
         if: github.event_name == 'pull_request'
         run: python tools/build.py
+      - name: בודק קבוע, שלב ב – הבודק מהבסיס, באותה עבודה (RUNCHECK-001)
+        # $RUNNER_TEMP לא משותף בין עבודות, ולכן מביאים את הבודק שוב כאן, באותו כלל כמו בשלב א.
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          B=; H=
+          if [ "$EVENT" = pull_request ]; then B="$BASE"; H="$HEAD_SHA"
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then B="$BEFORE"; H="$AFTER"
+          fi
+          if [ -z "$B" ] || echo "$B" | grep -Eq '^0+$'; then B=$(git rev-parse HEAD~1); fi
+          RC="$RUNNER_TEMP/runcheck.py"
+          if git cat-file -e "$B:tools/runcheck.py" 2>/dev/null; then
+            git show "$B:tools/runcheck.py" > "$RC"
+            git show "$B:tests/expected_tests.json" > "$RUNNER_TEMP/base-expected.json" || { echo "::error::בבסיס $B יש tools/runcheck.py בלי tests/expected_tests.json"; exit 1; }
+            echo "הבודק נלקח מהבסיס $B"
+          elif [ -n "$(git log -1 --format=%H "$B" -- tools/runcheck.py tests/expected_tests.json)" ]; then
+            echo "::error::tools/runcheck.py או tests/expected_tests.json היו בעבר בהיסטוריה של $B ואינם בו עכשיו. אין הרצה מה-head: החזירו אותם ב-PR נפרד שעובר עם הבודק של הבסיס"; exit 1
+          else
+            added=$(git diff --no-renames --diff-filter=A --name-only "$B" HEAD)
+            echo "$added" | grep -qx tools/runcheck.py && echo "$added" | grep -qx tests/expected_tests.json || { echo "::error::בבסיס אין בודק, והשינוי הזה לא מוסיף גם את tools/runcheck.py וגם את tests/expected_tests.json"; exit 1; }
+            cp tools/runcheck.py "$RC"; echo "אתחול: הבודק נכנס בשינוי הזה ורץ מה-head (פעם אחת בלבד)"
+          fi
+          echo "RUNCHECK=$RC" >> "$GITHUB_ENV"
       - run: pip install playwright pillow && python -m playwright install --with-deps chromium
       - name: צילומי בסיס ל-T80 על המחשב הזה – תמיד מהגרסה הקודמת (IMP-347)
         env:
