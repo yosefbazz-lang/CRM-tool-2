@@ -3248,4 +3248,9 @@ async def main(path):
     json.dump(list(res),open('/tmp/test-results.json','w',encoding='utf-8'),ensure_ascii=False)  # RUNCHECK-001: רשימת הבדיקות שרצו, לשלב ב של tools/runcheck.py
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
-sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
+# TEAM-Q-BROWSER-001-DEC: ברירת המחדל – ארבעה רסיסים במקביל באותה עבודה (tests/shard_run.py, tests/shards.json).
+# TEST_SERIAL=1 מריץ את main() ברצף, כמו קודם (למשל לאיתור תקלה). בשתי הדרכים רצות אותן הצהרות בדיוק.
+if os.environ.get('TEST_SERIAL') == '1' or os.environ.get('SHARD_RESULTS_OUT'):
+    sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
+import shard_run
+sys.exit(shard_run.parallel(sys.argv[1]))
