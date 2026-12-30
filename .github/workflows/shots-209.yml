@@ -20,9 +20,9 @@ jobs:
       - name: צילום לפני (main) ואחרי (PR209)
         run: |
           set -euo pipefail
-          git fetch -q origin main e1ea09a51402955faf834223ea1d6ed83dac9f58
+          git fetch -q origin main f616b46b251c83c03671970fd254928042312680
           git show origin/main:index.html > /tmp/before.html
-          git show e1ea09a51402955faf834223ea1d6ed83dac9f58:index.html > /tmp/after.html
+          git show f616b46b251c83c03671970fd254928042312680:index.html > /tmp/after.html
           echo "main: $(git rev-parse origin/main)"
           python tools/shots/more_menu.py /tmp/before.html docs/shots/pr209/before
           python tools/shots/more_menu.py /tmp/after.html docs/shots/pr209/after
@@ -31,5 +31,5 @@ jobs:
         run: |
           git config user.name "Claude (build)"; git config user.email noreply@anthropic.com
           git add docs/shots/pr209/*.png
-          git commit -q -m "shots: more menu before (main) and after (PR209 e1ea09a5)"
+          git commit -q -m "shots: more menu before (main) and after (PR209 f616b46b)"
           git push -q origin HEAD:claude/shots-209
