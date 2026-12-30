@@ -1,0 +1,11 @@
+# רשומת בסיס לבדיקת העברית (OPENHANDS-QUEUE-001 פריט 4).
+# סמלים וקידומות שהמשתמש רואה, בלי מילה בעברית. מופע חדש נכשל. אין להוסיף כאן בלי החלטה.
+js|04-contact-form.js|textContent|–
+js|04-contact-form.js|textContent|⚠️
+js|05-task-boxes.js|error|http
+js|06-task-card.js|textContent|·
+js|06-task-card.js|textContent|▴
+js|06-task-card.js|textContent|▾
+template|<button>|✕
+template|<button>|✕
+template|<button>|✕

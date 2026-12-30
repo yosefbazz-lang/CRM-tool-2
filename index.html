@@ -1783,11 +1783,12 @@ async function save(coll,id,patch,opt){
 /* S-90: onLocal נקרא מיד אחרי ההוספה במסך, בלי לחכות לשמירה ברשת (רשת איטית / סינון) */
 async function create(coll,data,onLocal){
   if(!db){const lid='local'+Date.now();store(coll).push({id:lid,...data});render();onLocal&&onLocal(lid);return lid}
-  let rid=null;
-  try{const ref=Store.doc(coll); rid=ref.id; store(coll).push({id:ref.id,...data}); render(); onLocal&&onLocal(ref.id); await ref.set(data); return ref.id}
+  let rid=null, own=null; const tm=()=>{const T=document.getElementById('toast'),M=document.getElementById('toast-msg'); return T&&!T.hidden&&M?M.textContent:null};
+  try{const ref=Store.doc(coll); rid=ref.id; store(coll).push({id:ref.id,...data}); render(); const t0=tm(); onLocal&&onLocal(ref.id); const t1=tm(); if(t1!==null&&t1!==t0) own=t1; await ref.set(data); return ref.id}
   catch(e){ /* IMP-207 (מוגן א., "מאשר" 23/11): כשל – הפריט החדש יורד מהמסך, וחלון העריכה שלו נסגר */
     if(rid){if(coll==='tasks') tasks=tasks.filter(x=>x.id!==rid); else contacts=contacts.filter(x=>x.id!==rid);
       if(openId===rid) openId=null; if(editContact===rid) editContact=null; render()}
+    if(own!==null&&tm()===own) hideToast(); /* FIX-CREATE-001 (החלטת צוות COORD-006): ההודעה ש-onLocal פתח ("נוצרה") לא נשארת כשהשמירה נכשלה; הודעה אחרת, וה"בטל" שלה, נשארות */
     showBanner(e&&e.code==='quota_exceeded'?'הגעת למגבלת האחסון. מחק פריטים ישנים כדי לפנות מקום.':'הפריט לא נשמר, והמסך חזר למצב הקודם. נסה שוב.')}
 }
 /* מוגן: א. שמירת הנתונים – לא לשנות בלי אישור מפורש של היזם (I-040A.8) */

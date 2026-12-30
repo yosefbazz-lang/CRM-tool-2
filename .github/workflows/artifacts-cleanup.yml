@@ -5,6 +5,7 @@ name: ניקוי אחסון – קבצי הרצה ישנים
 # למה 30,000 ולא 400 (22/12/2026, #14): כל דחיפה שומרת כ-60MB, וביום עבודה עמוס נוצרים כ-13,000MB.
 # עם שמירה של יום אחד, זה הנפח הרגיל. 400MB היה אדום כל יום, ואדום קבוע מלמד להתעלם. אדום מעל 30,000 אומר שהשמירה הקצרה הפסיקה לעבוד.
 # שום קובץ לא נמחק בלי רישום, ושום דבר אחר לא נמחק: לא קוד, לא ענפים ולא צילומי בסיס.
+# CLEANUP-SETUP-001: רישום המחיקה המדומה של מחלקת הניקוי (cleanup-deletion-log-*) לא נמחק כאן. הוא נשמר 90 יום.
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -29,7 +30,7 @@ jobs:
         run: |
           cutoff=$(date -u -d "-${KEEP_DAYS} days" +%Y-%m-%dT%H:%M:%SZ)
           gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
-            --jq ".artifacts[] | select(.expired|not) | select(.created_at < \"$cutoff\") | [.id, .name, .workflow_run.id, .size_in_bytes, .created_at] | @tsv" > old.tsv
+            --jq ".artifacts[] | select(.expired|not) | select(.name | startswith(\"cleanup-deletion-log\") | not) | select(.created_at < \"$cutoff\") | [.id, .name, .workflow_run.id, .size_in_bytes, .created_at] | @tsv" > old.tsv
           {
             echo "### קבצי הרצה שנמחקו (ישנים מ-${KEEP_DAYS} ימים)"
             echo
