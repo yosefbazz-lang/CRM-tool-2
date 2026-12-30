@@ -1,0 +1,5 @@
+# רשימת בסיס ל-innerHTML / insertAdjacentHTML ב-src/js (OPENHANDS-QUEUE-001 פריט 2).
+# כל מופע כאן הוא קבוע בטקסט, בלי נתון של המשתמש. מופע חדש נכשל; אין להוסיף לכאן בלי החלטה.
+b.innerHTML='<span aria-hidden="true">🗑️</span>מחק';
+function flagIco(){const s=document.createElement('span');s.setAttribute('aria-hidden','true');s.className='ico-flag';s.innerHTML=FLAG_SVG;return s}
+s.innerHTML='<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'; return s};
