@@ -3,4 +3,5 @@
 check_file_size.py
 check_index_size.py
 check_labels_hebrew.py
+check_guard_status.py
 check_innerhtml.py
