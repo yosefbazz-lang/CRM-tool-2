@@ -1,40 +1,80 @@
-name: בודק קבוע מהבסיס – שומר על שינוי workflow (RUNCHECK-GUARD-001)
+name: בודק קבוע מהבסיס – שומר על שינוי workflow (RUNCHECK-GUARD-002)
 # PR163 (RUNCHECK-001) מריץ את tools/runcheck.py מתוך tests.yml. PR שמשנה את tests.yml כך ששלב א לא רץ
 # נבדק על ידי ה-tests.yml של עצמו, ולכן אף אחד לא תופס אותו (הסיכון שנשאר, הכרעת Gamma 8177966686).
-# כאן הבודק רץ מ-pull_request_target: ה-workflow הזה נלקח תמיד מ-main, ו-PR לא יכול לשנות או למחוק אותו לעצמו.
 #
-# כלל הבטיחות של pull_request_target: שום קובץ מה-PR לא מורץ כאן. קוד ה-PR רק נקרא:
+# RUNCHECK-GUARD-002: הגרסה הראשונה (PR177) רצה מ-pull_request_target, ו-GitHub לא הפעיל אותה אף פעם:
+# "GitHub restricts pull_request_target on public repositories by default" (ריצה 52743122970, Startup failure).
+# כאן השומר רץ מ-workflow_run: הוא מתעורר כשאחד מ-workflow-ים של ה-PR מתחיל, ותמיד בגרסה שלו מ-main,
+# ולכן PR לא יכול לשנות או למחוק אותו לעצמו. התוצאה נכתבת כסטטוס "runcheck-guard" על ה-head של ה-PR.
+#
+# מה הוא מפסיד לעומת pull_request_target:
+# - הוא מתעורר רק כשאחד מה-workflow-ים שברשימה מתחיל. PR שמבטל את כולם לא מקבל סטטוס בכלל,
+#   וזה נתפס רק אם הסטטוס הוא בדיקת חובה בהגנת main (החלטת הצוות, לא נעשית כאן).
+# - workflow_run רץ רק מהקובץ שב-main, ולכן אי אפשר להוכיח אותו ב-CI של ה-PR לפני המיזוג.
+#
+# כלל הבטיחות נשאר: שום קובץ מה-PR לא מורץ כאן. קוד ה-PR רק נקרא:
 # - הבודק ו-tests/expected_tests.json נלקחים מהבסיס (git show), ומורצים עם python -I מתוך $RUNNER_TEMP.
 # - עץ ה-PR נפתח ב-worktree נפרד, והבודק קורא אותו (AST, טקסט, git diff). בלי checkout שלו לתיקיית העבודה.
 # - A8 (שמריץ את הבודק מה-PR על המקרים השליליים) לא רץ כאן, כי זה קוד מה-PR. הוא ממשיך לרוץ בשלב א של tests.yml.
-#   כדי ש-A8 לא יופעל, הבודק מהבסיס מועתק לעץ הזמני לפני הבדיקה (commit מקומי בלבד, לא נדחף לשום מקום).
-#   מחיקה של הבודק או של הרשימה נבדקת לפני כן, מול ה-PR האמיתי.
-# - הרשאות קריאה בלבד, בלי סודות, ו-persist-credentials: false.
-#
-# עד ש-tools/runcheck.py נמצא ב-main (מיזוג PR163) הבדיקה מדווחת ועוברת, כדי לא לחסום PRים אחרים.
-# כדי שהיא תחסום מיזוג צריך להוסיף אותה כבדיקת חובה בהגנת main. זו החלטה נפרדת, ולא נעשית ב-PR הזה.
+# - ההרשאה היחידה לכתיבה היא statuses: write, לסטטוס על ה-head. בלי סודות, ו-persist-credentials: false.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_run:
+    # כל workflow שמופעל על pull_request ב-main. PR צריך לבטל את כולם כדי שהשומר לא יתעורר
+    workflows:
+      - "בדיקות קבועות"
+      - "בדיקות סטטיות"
+      - "כללי PR"
+      - "Enforcement"
+      - "בדיקת פריסה בשישה רוחבים"
+      - "בדיקת הזרקה"
+      - "שומר עצירות (ניסיון D-020)"
+      - "גיבוי ושחזור"
+      - "Cleanup marking only"
+    types: [requested]
 permissions:
   contents: read
+  pull-requests: read
+  statuses: write
 concurrency:
-  group: runcheck-guard-${{ github.event.pull_request.number }}
+  group: runcheck-guard-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 jobs:
   runcheck-guard:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      CTX: runcheck-guard
     steps:
+      - name: מציאת ה-PR של ה-head, וסטטוס "בבדיקה"
+        id: pr
+        run: |
+          set -euo pipefail
+          R="$GITHUB_REPOSITORY"
+          # workflow_run.pull_requests ריק ב-PR מ-fork, ולכן ה-PR נמצא לפי ה-head בין ה-PRים הפתוחים
+          gh api "repos/$R/pulls?state=open&per_page=100" --paginate \
+            --jq ".[] | select(.head.sha == \"$HEAD_SHA\") | [.number, .base.sha] | @tsv" > "$RUNNER_TEMP/pr.tsv"
+          if [ ! -s "$RUNNER_TEMP/pr.tsv" ]; then
+            echo "::notice::אין PR פתוח שה-head שלו $HEAD_SHA (נסגר או נדחף שוב). אין מה לבדוק"; echo "found=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          read -r PR BASE < <(head -1 "$RUNNER_TEMP/pr.tsv")
+          echo "found=1" >> "$GITHUB_OUTPUT"; echo "pr=$PR" >> "$GITHUB_OUTPUT"; echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          echo "PR #$PR · head $HEAD_SHA · base $BASE"
+          gh api -X POST "repos/$R/statuses/$HEAD_SHA" -f state=pending -f context="$CTX" \
+            -f description="הבודק הקבוע מהבסיס רץ על ה-PR" -f target_url="$GITHUB_SERVER_URL/$R/actions/runs/$GITHUB_RUN_ID" > /dev/null
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.found == '1'
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: בודק קבוע, שלב א מהבסיס, על עץ ה-PR בלי להריץ ממנו כלום
+        id: guard
+        if: steps.pr.outputs.found == '1'
         env:
-          PR: ${{ github.event.pull_request.number }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ steps.pr.outputs.pr }}
+          BASE: ${{ steps.pr.outputs.base }}
           REMOTE: origin
         run: |
           set -euo pipefail
@@ -67,3 +107,16 @@ jobs:
           fi
           cd "$RUNNER_TEMP"
           python3 -I "$RC" static "$W" --base-ref "$B" --base-expected "$BE"
+      - name: סטטוס סופי על ה-head
+        # פסק 8221471443: ריצה שבוטלה (cancel-in-progress כשריצה חדשה מתחילה על אותו head) לא כותבת סטטוס בכלל,
+        # כדי ש-failure שלה לא יגיע אחרי ה-pending של הריצה החדשה. success() || failure() לא רץ בביטול
+        if: (success() || failure()) && steps.pr.outputs.found == '1'
+        env:
+          OUTCOME: ${{ steps.guard.outcome }}
+        run: |
+          set -euo pipefail
+          case "$OUTCOME" in cancelled|skipped) echo "outcome=$OUTCOME: לא כותבים סטטוס"; exit 0;; esac
+          if [ "$OUTCOME" = "success" ]; then st=success; d="הבודק הקבוע מהבסיס עבר"; else st=failure; d="הבודק הקבוע מהבסיס נכשל: הפרטים בריצה"; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$st" -f context="$CTX" \
+            -f description="$d" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          echo "סטטוס $CTX=$st על $HEAD_SHA"
