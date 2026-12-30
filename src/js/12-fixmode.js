@@ -26,8 +26,8 @@
  /* S-140: גובה השדה הצף – כדי שקפיצה למשימה בעריכה תעצור מתחתיו ולא תסתיר את תיבת הכפתורים */
  for(const ev of ['focusin','focusout']) cmd.addEventListener(ev,()=>setTimeout(setH,0));
  window.addEventListener('scroll',chk,{passive:true});window.addEventListener('resize',()=>{if(cmd.classList.contains('floating')) measure(); chk();setH()});chk();setH()})();
-const APP_VERSION=291;
-const APP_SEMVER='0.30.0'; /* D-047 (היזם 23/12): המספר החדש MAJOR.MINOR.PATCH. בכל שחרור משנים אותו יחד עם APP_VERSION: MINOR ביכולת חדשה, PATCH בתיקון */
+const APP_VERSION=292;
+const APP_SEMVER='0.31.0'; /* D-047 (היזם 23/12): המספר החדש MAJOR.MINOR.PATCH. בכל שחרור משנים אותו יחד עם APP_VERSION: MINOR ביכולת חדשה, PATCH בתיקון */
 let fixMode=false; const fixTip=document.createElement('div'); fixTip.className='fixtip'; fixTip.hidden=true; document.body.append(fixTip);
 /* S-97: כפתור מצב תיקון צף בפינה (HDR-40), ותגית שמעתיקה את המזהה שלו (HDR-41) */
 const fixFloat=el('div',{id:'fix-float'},
