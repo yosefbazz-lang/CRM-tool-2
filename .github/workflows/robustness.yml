@@ -1,0 +1,35 @@
+name: עמידות (ROBUST-001)
+# tests/robustness.py: safeHref על המטריצה (רק http, https, mailto, tel נהיים קישור; javascript:, data:,
+# vbscript:, file: מחזירים null, גם עם רווח או תו בקרה באמצע) + סריקה סטטית של src/js: אין eval,
+# אין new Function, אין document.write. TEST-PLAN, אמינות › עמידות.
+# workflow נפרד, כמו קיבולת ונגישות, כדי לא להאריך את "בדיקות קבועות". רץ רק כשמשהו שהבדיקה תלויה בו משתנה.
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/robustness.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/robustness.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/robustness.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/robustness.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: robustness-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  robustness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
+      - name: עמידות – safeHref וקוד מסוכן ב-src/js (tests/robustness.py)
+        run: python tests/robustness.py index.html
