@@ -56,28 +56,44 @@ async def cdp(pg):
     return c
 
 
+def checked_metrics(m):
+    # מדד חסר או אפס אינו "יציב": הוא לא נבדק, ולכן המקרה נכשל במפורש.
+    out = {}
+    for key, name in (('heap', 'JSHeapUsedSize'), ('nodes', 'Nodes'),
+                      ('listeners', 'JSEventListeners')):
+        if name not in m or not m[name]:
+            raise ValueError(f'מדד חסר או אפס, לא נבדק: {name}')
+        out[key] = int(m[name])
+    return out
+
+
 async def metrics(c):
     await c.send('HeapProfiler.collectGarbage')
     m = {x['name']: x['value'] for x in (await c.send('Performance.getMetrics'))['metrics']}
-    return {'heap': int(m.get('JSHeapUsedSize', 0)), 'nodes': int(m.get('Nodes', 0)),
-            'listeners': int(m.get('JSEventListeners', 0))}
+    return checked_metrics(m)
 
 
 async def go(pg, tab_id):
     await pg.evaluate("(id)=>document.getElementById(id).click()", tab_id)
     await pg.wait_for_timeout(120)
+    return await pg.evaluate(
+        "(id)=>document.getElementById(id).getAttribute('aria-selected')==='true'", tab_id)
 
 
 async def open_close_card(pg, tid):
-    ok = await pg.evaluate("(id)=>{const li=document.getElementById('task-'+id); const c=li&&li.querySelector('.ccat'); if(c){c.click(); return true} return false}", tid)
+    clicked = await pg.evaluate("(id)=>{const li=document.getElementById('task-'+id); const c=li&&li.querySelector('.ccat'); if(c){c.click(); return true} return false}", tid)
     await pg.wait_for_timeout(120)
+    opened = await pg.evaluate("()=>!!document.querySelector('#view .twin')")
     await pg.evaluate("()=>{const x=document.querySelector('#view .twin .tw-x'); if(x) x.click()}")
     await pg.wait_for_timeout(120)
-    return ok
+    closed = await pg.evaluate("()=>!document.querySelector('#view .twin')")
+    return bool(clicked and opened and closed)
 
 
 def pct(a, b):
-    return 0 if not a else round((b - a) * 100 / a, 1)
+    if not a:
+        raise ValueError('בסיס אפס, לא נבדק')
+    return round((b - a) * 100 / a, 1)
 
 
 async def m1_card_cycle(b, H):
@@ -86,17 +102,20 @@ async def m1_card_cycle(b, H):
     pg, errs = await page(b, H); c = await cdp(pg)
     await pg.add_init_script(LS)
     await pg.reload(); await pg.wait_for_timeout(700)
-    await go(pg, 'tab-all')
-    r['יש כרטיס לפתיחה'] = await open_close_card(pg, 't1')
+    r['מעבר מאומת ללשונית הכול'] = await go(pg, 'tab-all')
+    r['יש כרטיס לפתיחה וסגירה מאומתת'] = await open_close_card(pg, 't1')
+    warm = 0
     for _ in range(5):  # חימום: מטמונים ואובייקטים שנבנים פעם אחת
-        await open_close_card(pg, 't1')
+        warm += await open_close_card(pg, 't1')
+    r['חימום: 5 פתיחות וסגירות מאומתות'] = warm == 5
     base = await tree(pg, c); base_m = await metrics(c)
-    steps = []
+    steps = []; cycles = 0
     for i in range(200):
-        await open_close_card(pg, 't1')
+        cycles += await open_close_card(pg, 't1')
         if (i + 1) % 50 == 0:
             steps.append(await tree(pg, c))
     end = await tree(pg, c); end_m = await metrics(c)
+    r['200 פתיחות וסגירות מאומתות בפועל'] = cycles == 200
     r['200 פתיחות וסגירות: הצמתים לא מטפסים (עד 20 מעל החימום)'] = end['nodes'] - base['nodes'] <= 20
     r['200 פתיחות וסגירות: המאזינים לא מטפסים (עד 10 מעל החימום)'] = end['listeners'] - base['listeners'] <= 10
     r['אין גידול קבוע: כל 50 סיבובים לא מוסיפים צמתים (השוואה לחמישים הקודמים)'] = all(
@@ -105,26 +124,30 @@ async def m1_card_cycle(b, H):
     r['בלי שגיאות בדף'] = not errs
     await pg.close()
     return r, {'base': base, 'end': end, 'steps': [(s['nodes'], s['listeners']) for s in steps],
-               'heap_kb': round((end_m['heap'] - base_m['heap']) / 1024),
+               'cycles': cycles, 'warm': warm, 'heap_kb': round((end_m['heap'] - base_m['heap']) / 1024),
                'nodes%': pct(base['nodes'], end['nodes']), 'listeners%': pct(base['listeners'], end['listeners'])}
 
 
 async def m2_tab_cycle(b, H):
     r = {}
     pg, errs = await page(b, H); c = await cdp(pg)
+    warm = 0
     for t in TABS:
-        await go(pg, t)
+        warm += await go(pg, t)
+    r['חימום: 6 מעברי לשוניות מאומתים'] = warm == 6
     base = await metrics(c)
+    moves = 0
     for _ in range(40):
         for t in TABS:
-            await go(pg, t)
+            moves += await go(pg, t)
     end = await metrics(c)
+    r['240 מעברי לשוניות מאומתים בפועל'] = moves == 240
     r['40 סיבובים: המאזינים לא גדלו ביותר מ-20%'] = pct(base['listeners'], end['listeners']) <= 20
     r['40 סיבובים: הצמתים לא גדלו ביותר מ-15%'] = pct(base['nodes'], end['nodes']) <= 15
     r['הזיכרון לא מטפס ביותר מ-8MB'] = end['heap'] - base['heap'] <= 8 * 1024 * 1024
     r['בלי שגיאות בדף'] = not errs
     await pg.close()
-    return r, {'base': base, 'end': end, 'nodes%': pct(base['nodes'], end['nodes']), 'listeners%': pct(base['listeners'], end['listeners'])}
+    return r, {'base': base, 'end': end, 'moves': moves, 'nodes%': pct(base['nodes'], end['nodes']), 'listeners%': pct(base['listeners'], end['listeners'])}
 
 
 async def m3_create_many(b, H):
@@ -147,12 +170,23 @@ async def m3_create_many(b, H):
     return r, {'base': base, 'end': end, 'per_task_kb': round(per / 1024, 1), 'saved': n}
 
 
+async def visible_cards(pg):
+    return await pg.evaluate(
+        "()=>[...document.querySelectorAll('[id^=task-]')]"
+        ".filter(e=>e.getClientRects().length).length")
+
+
 async def m4_search_cycle(b, H):
     r = {}
     pg, errs = await page(b, H); c = await cdp(pg)
-    await go(pg, 'tab-all')
+    r['מעבר מאומת ללשונית הכול'] = await go(pg, 'tab-all')
+    before = await visible_cards(pg)
     await pg.fill('#capture', 'מזגן'); await pg.wait_for_timeout(200)
+    filtered = await visible_cards(pg)
     await pg.fill('#capture', ''); await pg.wait_for_timeout(200)
+    cleared = await visible_cards(pg)
+    r['החיפוש מסנן בפועל: מספר הכרטיסים הגלויים משתנה'] = (
+        before > 0 and filtered != before and cleared == before)
     base = await metrics(c)
     for i in range(100):
         await pg.fill('#capture', 'מזגן' if i % 2 == 0 else '')
@@ -164,7 +198,7 @@ async def m4_search_cycle(b, H):
     r['הזיכרון לא מטפס ביותר מ-8MB'] = end['heap'] - base['heap'] <= 8 * 1024 * 1024
     r['בלי שגיאות בדף'] = not errs
     await pg.close()
-    return r, {'base': base, 'end': end, 'nodes': end['nodes'] - base['nodes'], 'listeners': end['listeners'] - base['listeners']}
+    return r, {'base': base, 'end': end, 'nodes': end['nodes'] - base['nodes'], 'listeners': end['listeners'] - base['listeners'], 'cards': [before, filtered, cleared]}
 
 
 CASES = (('M1', 'פתיחה וסגירה של כרטיס 200 פעמים', m1_card_cycle),
@@ -192,7 +226,33 @@ async def main(path):
     return bad
 
 
+def selftest():
+    cases = []
+    def expect_error(name, fn):
+        try:
+            fn()
+        except ValueError:
+            cases.append((name, True))
+        else:
+            cases.append((name, False))
+    expect_error('מדד חסר נכשל', lambda: checked_metrics(
+        {'JSHeapUsedSize': 1, 'Nodes': 1}))
+    expect_error('מדד אפס נכשל', lambda: checked_metrics(
+        {'JSHeapUsedSize': 1, 'Nodes': 0, 'JSEventListeners': 1}))
+    expect_error('בסיס אפס נכשל', lambda: pct(0, 5))
+    cases.append(('מדדים תקינים עוברים', checked_metrics(
+        {'JSHeapUsedSize': 3, 'Nodes': 2, 'JSEventListeners': 1})
+        == {'heap': 3, 'nodes': 2, 'listeners': 1}))
+    for name, ok in cases:
+        print(f'{"✓" if ok else "✗"} {name}')
+    bad = sum(1 for _, ok in cases if not ok)
+    print(f'בדיקת שלילה של מדדי זיכרון: {"עבר" if not bad else "נכשל"}')
+    return 1 if bad else 0
+
+
 if __name__ == '__main__':
+    if '--selftest' in sys.argv:
+        sys.exit(selftest())
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     sys.exit(1 if asyncio.run(main(sys.argv[1])) else 0)
