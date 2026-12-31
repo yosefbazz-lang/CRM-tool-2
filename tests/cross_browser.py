@@ -21,6 +21,22 @@ import asyncio, os, subprocess, sys
 
 ALL_BROWSERS = ('chromium', 'firefox', 'webkit')
 STATUS_PASS, STATUS_FAIL, STATUS_NOT = 'עבר', 'נכשל', 'לא נבדק'
+EXPECTED_CHECKS = (
+    'B1 שש לשוניות נטענו',
+    'B1 אין שגיאת דף בטעינה',
+    'B2 המשימה נשמרה',
+    'B2 חלון העריכה נסגר ב-X',
+    'B2 היא מוצגת ב"למיון"',
+    'B3 הכרטיס נפתח',
+    'B3 הכרטיס נסגר ב-X',
+    'B4 כרטיס איש הקשר נפתח',
+    'B4 אין שגיאת דף אחרי כל המסלול',
+    'B5 טלפון: אין חריגה לרוחב',
+    'B5 טלפון: שורת הלשוניות נראית',
+    'B5 טלפון: לחיצה על לשונית עוברת',
+    'B5 טלפון: אין חריגה לרוחב אחרי מעבר',
+    'B5 טלפון: אין שגיאת דף',
+)
 OVERFLOW = "()=>{const d=document.documentElement; return d.scrollWidth-d.clientWidth}"
 TABS = "()=>[...document.querySelectorAll('#tabs button.tab')].map(t=>t.id)"
 # נראות אמיתית של שורת הלשוניות: מידות חיוביות וגם visibility/display/opacity (CodeRabbit 5089796207)
@@ -55,8 +71,8 @@ def parse_browsers(spec):
 
 
 def checks_status(checks):
-    """אפס בדיקות = לא נבדק. אחרת: עבר רק אם כולן עברו."""
-    if not checks:
+    """חסרה בדיקה צפויה = לא נבדק. עבר רק אם כל 14 הצפויות נוכחות וכולן עברו."""
+    if not checks or any(name not in checks for name in EXPECTED_CHECKS):
         return STATUS_NOT
     return STATUS_PASS if all(checks.values()) else STATUS_FAIL
 
@@ -134,9 +150,8 @@ async def flow(b, H):
     await pg.wait_for_timeout(900)
     r['B2 המשימה נשמרה'] = await pg.evaluate("()=>window.__all('tasks').some(t=>t.text==='משימה בין-דפדפנית')")
     # אחרי יצירה נפתח חלון העריכה ומכסה את המסך; משתמש סוגר אותו ב-X לפני שהוא עובר ללשונית
-    if await pg.locator('#view .twin .tw-x').count():
-        await pg.click('#view .twin .tw-x', timeout=5000)
-        await pg.wait_for_timeout(300)
+    await pg.click('#view .twin .tw-x', timeout=5000)
+    await pg.wait_for_timeout(300)
     r['B2 חלון העריכה נסגר ב-X'] = await pg.locator('#view .twin').count() == 0
     await click_tab(pg, 'tab-inbox')
     r['B2 היא מוצגת ב"למיון"'] = await pg.evaluate("()=>document.getElementById('view').innerText.includes('משימה בין-דפדפנית')")
@@ -145,9 +160,8 @@ async def flow(b, H):
     await pg.click('#task-t1 .txt', timeout=5000)
     await pg.wait_for_timeout(400)
     r['B3 הכרטיס נפתח'] = await pg.locator('#view .twin').count() > 0
-    if await pg.locator('#view .twin .tw-x').count():
-        await pg.click('#view .twin .tw-x', timeout=5000)
-        await pg.wait_for_timeout(300)
+    await pg.click('#view .twin .tw-x', timeout=5000)
+    await pg.wait_for_timeout(300)
     r['B3 הכרטיס נסגר ב-X'] = await pg.locator('#view .twin').count() == 0
 
     await click_tab(pg, 'tab-contacts')
@@ -269,19 +283,19 @@ def selftest():
 
     @case('מנוע אחד עבר ומנוע שני לא נבדק – הכול "לא נבדק", לא "עבר"')
     def _():
-        reps = asyncio.run(run_engines(['chromium', 'webkit'], _opener({'ב1': True}, 'webkit')))
+        reps = asyncio.run(run_engines(['chromium', 'webkit'], _opener(dict.fromkeys(EXPECTED_CHECKS, True), 'webkit')))
         line = summary(reps)
         return line.startswith(f'דפדפנים: {STATUS_NOT}') and exit_code(reps) == 1, line
 
     @case('כל המנועים עברו – "עבר", קוד 0')
     def _():
-        reps = asyncio.run(run_engines(['chromium', 'firefox'], _opener({'ב1': True, 'ב2': True})))
+        reps = asyncio.run(run_engines(['chromium', 'firefox'], _opener(dict.fromkeys(EXPECTED_CHECKS, True))))
         line = summary(reps)
         return line.startswith(f'דפדפנים: {STATUS_PASS}') and exit_code(reps) == 0, line
 
     @case('בדיקה שנכשלה – "נכשל", קוד 1')
     def _():
-        reps = asyncio.run(run_engines(['chromium'], _opener({'ב1': True, 'ב2': False})))
+        reps = asyncio.run(run_engines(['chromium'], _opener({**dict.fromkeys(EXPECTED_CHECKS, True), EXPECTED_CHECKS[0]: False})))
         line = summary(reps)
         return line.startswith(f'דפדפנים: {STATUS_FAIL}') and exit_code(reps) == 1, line
 
@@ -297,11 +311,27 @@ def selftest():
         async def mixed(name):
             if name == 'webkit':
                 raise BrowserNotStarted('הדפדפן לא עלה')
-            return {'ב1': name == 'chromium'}
+            full = dict.fromkeys(EXPECTED_CHECKS, True)
+            if name != 'chromium':
+                full[EXPECTED_CHECKS[0]] = False
+            return full
         reps = asyncio.run(run_engines(['chromium', 'firefox', 'webkit'], mixed))
         text = '\n'.join(report_lines(reps))
         ok = '✓ chromium' in text and '✗ firefox' in text and '∅ webkit' in text and f'דפדפנים: {STATUS_FAIL}' in text
         return ok, text
+
+    @case('חסרה בדיקה צפויה אחת מתוך 14 – "לא נבדק", קוד 1')
+    def _():
+        partial = dict.fromkeys(EXPECTED_CHECKS[:-1], True)
+        reps = asyncio.run(run_engines(['chromium'], _opener(partial)))
+        line = summary(reps)
+        ok = reps[0]['status'] == STATUS_NOT and line.startswith(f'דפדפנים: {STATUS_NOT}') and exit_code(reps) == 1
+        return ok, line
+
+    @case('בדיקה חלקית בלבד – "לא נבדק", לא "עבר"')
+    def _():
+        reps = asyncio.run(run_engines(['chromium'], _opener({'ב1': True})))
+        return reps[0]['status'] == STATUS_NOT and exit_code(reps) == 1, summary(reps)
 
     @case('שורת פקודה עם --browsers= ריק – "לא נבדק", קוד לא אפס (הבאג המקורי)')
     def _():
