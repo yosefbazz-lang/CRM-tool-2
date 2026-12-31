@@ -18,6 +18,10 @@
 
 נוספו (OPENHANDS-QUEUE-005 פריט 5): ריק לגמרי, אמוג'י וערבוב שפות, מילה ארוכה בלי רווחים,
 שני אנשי קשר עם אותו שם, וחיפוש בתווים מיוחדים. כל אחת מהן בודקת את מה שנשמר, לא רק "אין שגיאה".
+
+חיפוש בתווים מיוחדים: לכל תו שנראה כביטוי רגולרי נוצרת משימה שהטקסט שלה מכיל אותו, והחיפוש
+חייב להחזיר בדיוק אותה (ולא עוד). תו בודד אינו מפעיל חיפוש בכלי (נדרשים שני תווים), ולכן בו
+נבדק רק שאין קריסה – זו הטענה המדויקת, ולא "תוצאות נכונות לתו בודד".
 """
 import asyncio
 import os
@@ -38,6 +42,22 @@ CONTACTS = 'tab-contacts'
 OVERFLOW = "()=>{const d=document.documentElement; return d.scrollWidth-d.clientWidth}"   # >0 = חריגה לרוחב
 BROKEN = "()=>!/\\bundefined\\b|\\bnull\\b|\\bNaN\\b/.test(document.body.innerText)"
 STORED = "(v)=>window.__all('tasks').some(t=>t.text===v)"
+# שורות תוצאות החיפוש שמתחת לשדה (09-command.js, updateCmd). כשהתיבה מוסתרת נשארות בה שורות
+# מהשאילתה הקודמת, ולכן קוראים hidden יחד עם השורות ולא מסתמכים עליהן לבד.
+RESULT_ROWS = ("()=>{const b=document.getElementById('cmd-res');"
+               "return {hidden:b.hidden, rows:[...b.querySelectorAll('.ritem.rtask')]"
+               ".map(e=>e.innerText.replace(/\\s+/g,' ').trim())}}")
+# (שאילתה, טקסט המשימה שנוצרת להשוואה) – השאילתה חייבת להחזיר בדיוק את המשימה הזאת
+SEARCH_SPECIALS = [
+    ('100%', 'סיום פרויקט 100% בדיקה'),
+    ('a_b', 'קובץ a_b.log'),
+    ('c:\\temp', 'נתיב c:\\temp\\x'),
+    ('a.*', 'regex a.* בדיקה'),
+    ('(סוגריים)', 'בדיקת (סוגריים) כאן'),
+    ('[סוגריים]', 'בדיקת [סוגריים] כאן'),
+    ("דוד'ס", "דוד'ס בדיקה"),
+]
+SINGLE_SPECIALS = ('%', '_', "'", '\\', '(', '[', ']')
 
 
 async def go(pg, tab_id):
@@ -64,12 +84,15 @@ async def later(pg):
 
 
 async def repeat_task(pg, text, due, rep):
-    """משימה עם תאריך וחזרה: יצירה → "למיון" → "תאריך / רשימה…" (פותח את חלון העריכה) → שמירה."""
+    """משימה עם תאריך וחזרה: יצירה → "למיון" → "תאריך / רשימה…" (פותח את חלון העריכה) → שמירה.
+    כשחלון העריכה לא נפתח אין ממשיכים למלא שדות שלא קיימים – מחזירים את הסיבה לכשל ברור."""
     await add(pg, text)
     await go(pg, INBOX)
     opened = await pg.evaluate("""(t)=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.innerText.includes(t));
       if(!li)return 'no-row'; const b=[...li.querySelectorAll('button.btn')].find(b=>b.textContent.includes('תאריך'));
       if(!b)return 'no-btn'; b.click(); return 'ok'}""", text)
+    if opened != 'ok':
+        return opened
     await pg.wait_for_timeout(450)
     await pg.fill('#edit-due', due)
     await pg.select_option('#edit-kind', 'fixed')
@@ -201,20 +224,46 @@ async def case_duplicate_contacts(b, Hhtml):
 
 
 async def case_search_specials(b, Hhtml):
+    """חיפוש בתווים מיוחדים: תוצאה צפויה לכל אחד מהם, ולא רק "לא נפל".
+
+    לכל תו שנראה כמו ביטוי רגולרי נוצר מקרה שהטקסט שלו מכיל אותו, והחיפוש באותו רצף חייב
+    להחזיר בדיוק את אותו פריט. במצב שבו החיפוש מתייחס לשאילתה כביטוי (regex) ‏`a.*` מחזיר
+    עוד משימות, ‏`c:\\temp` מחזיר אפס, ולכן הבדיקה נכשלת – כלומר היא בודקת את ההתאמה המדויקת.
+
+    תו בודד (%, _, ', \\, (, [, ]) לא מפעיל חיפוש בכלל: updateCmd מחייב שני תווים.
+    לכן בו נבדק רק שאין קריסה ואין טקסט שבור, וזו הטענה המדויקת – לא "תוצאות נכונות".
+    """
     pg, errs = await H.page(b, Hhtml)
-    before = await count(pg, ALL)
-    for q in ('%', '_', "'", '\\\\', '.*', '(', '[', ']'):
+    before = await count(pg, INBOX)
+    for _, text in SEARCH_SPECIALS:
+        await add(pg, text)
+    stored = all([await pg.evaluate(STORED, text) for _, text in SEARCH_SPECIALS])
+    seen, failed = [], []
+    for q, text in SEARCH_SPECIALS:
         await pg.fill('#capture', q)
-        await pg.wait_for_timeout(150)
-    broken = await pg.evaluate(BROKEN)
-    over = await pg.evaluate(OVERFLOW)
+        await pg.wait_for_timeout(350)
+        res = await pg.evaluate(RESULT_ROWS)
+        broken = await pg.evaluate(BROKEN)
+        over = await pg.evaluate(OVERFLOW)
+        seen.append(f'{q} → {res["rows"]}')
+        if res['hidden'] or len(res['rows']) != 1 or text not in res['rows'][0] or not broken or over > 0:
+            failed.append(q)
+        await pg.fill('#capture', '')
+        await pg.wait_for_timeout(250)
+    for ch in SINGLE_SPECIALS:
+        await pg.fill('#capture', ch)
+        await pg.wait_for_timeout(200)
+    broken_single = await pg.evaluate(BROKEN)
+    over_single = await pg.evaluate(OVERFLOW)
     await pg.fill('#capture', '')
     await pg.wait_for_timeout(300)
-    after = await pg.evaluate(COUNT)
+    after = await count(pg, INBOX)
     await pg.close()
-    ok = before == after and broken and over <= 0 and not errs
-    return ('חיפוש בתווים מיוחדים (%, _, \', \\, .*, סוגריים) לא מפיל את המסך ולא משנה את הרשימה', ok,
-            f'פריטים לפני: {before}, אחרי: {after}, בלי טקסט שבור: {broken}, חריגה: {over}px, שגיאות: {errs}')
+    ok = (not failed and stored and broken_single and over_single <= 0
+          and after == before + len(SEARCH_SPECIALS) and not errs)
+    return ('חיפוש בתווים מיוחדים (%, _, \', \\, .*, סוגריים): כל רצף מחזיר בדיוק את הפריט שלו, ותו בודד לא מפיל את המסך', ok,
+            f'תוצאות: {seen}; נכשלו: {failed}; נשמרו: {stored}; פריטים לפני: {before}, אחרי: {after}, '
+            f'בלי טקסט שבור: {broken_single}, חריגה: {over_single}px, שגיאות: {errs}')
 
 
 async def case_leap_year(b, Hhtml):
@@ -229,20 +278,27 @@ async def case_leap_year(b, Hhtml):
     second = await due_of(pg, 'שנתית 29/2')
     # שנה קדימה ל-2031 (לא מעוברת) – החזרה הבאה נופלת על שנה מעוברת וחייבת לחזור ל-29/2
     await go(pg, ALL); await later(pg)
-    await pg.evaluate("""()=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.innerText.includes('שנתית 29/2'));
-      li.querySelector('.ccat').click()}""")
+    reopened = await pg.evaluate("""()=>{const li=[...document.querySelectorAll('#view li.item')].find(x=>x.innerText.includes('שנתית 29/2'));
+      if(!li)return 'no-row'; const c=li.querySelector('.ccat'); if(!c)return 'no-cat'; c.click(); return 'ok'}""")
     await pg.wait_for_timeout(400)
-    await pg.evaluate("()=>document.querySelector('#view .twin .bopen').click()")
-    await pg.wait_for_timeout(450)
+    if reopened == 'ok':
+        reopened = await pg.evaluate("""()=>{const b=document.querySelector('#view .twin .bopen'); if(!b)return 'no-open'; b.click(); return 'ok'}""")
+        await pg.wait_for_timeout(450)
+    else:
+        await pg.wait_for_timeout(250)
+    if reopened != 'ok':
+        await pg.close()
+        return ('חזרה שנתית מתאריך 29/2: 28/2 בשנה לא מעוברת, וחזרה ל-29/2 בשנה מעוברת', False,
+                f'עריכה: {opened}, פתיחה מחדש לעריכת התאריך: {reopened}, מועדים: {[start, first, second]}, שגיאות: {errs}')
     await pg.fill('#edit-due', '2031-02-28')
     await pg.click('.ebar .btn.primary'); await pg.wait_for_timeout(700)
     await complete(pg, 'שנתית 29/2'); await pg.wait_for_timeout(700)
     third = await due_of(pg, 'שנתית 29/2')
     await pg.close()
     want = [['2028-02-29', 'open', 29], ['2029-02-28', 'open', 29], ['2030-02-28', 'open', 29], ['2032-02-29', 'open', 29]]
-    ok = opened == 'ok' and [start, first, second, third] == [[w] for w in want] and not errs
+    ok = opened == 'ok' and reopened == 'ok' and [start, first, second, third] == [[w] for w in want] and not errs
     return ('חזרה שנתית מתאריך 29/2: 28/2 בשנה לא מעוברת, וחזרה ל-29/2 בשנה מעוברת', ok,
-            f'עריכה: {opened}, מועדים: {[start, first, second, third]}, שגיאות: {errs}')
+            f'עריכה: {opened}/{reopened}, מועדים: {[start, first, second, third]}, שגיאות: {errs}')
 
 
 async def case_monthly_31(b, Hhtml):
