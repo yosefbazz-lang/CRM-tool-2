@@ -11,6 +11,7 @@ import session_links
 import session_editor
 import session_toast
 import session_t33,session_t34,session_t35,session_t36,session_t37,session_t38,session_t39,session_t40
+import session_t42,session_t43,session_t44,session_t45,session_t46,session_t47,session_t48,session_t49,session_t50
 async def main(path):
     H=html(path); res={}
     async with async_playwright() as p:
@@ -29,156 +30,16 @@ async def main(path):
     await session_t38.run(H,res)
     await session_t39.run(H,res)
     await session_t40.run(H,res)
-    # T42 (IMP-265, Issue #15): לשוניות כמו בדפדפן – השורה מתחת לכותרת, אזור התוכן בגובה קבוע, "📌 הצעד הבא" מחזיר את גוף הכרטיס
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1100,420]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            i0=await pf.evaluate("()=>document.querySelector('#view li.item.cardrow').id"); await peek(pf,i0[5:])
-            geo="(id)=>{const q=s=>document.querySelector('#'+id+' '+s);const th=q('.thead'),st=q('.tstrip'),a=q('.tarea');if(!th||!st||!a)return null;return {ok:th.getBoundingClientRect().bottom<=st.getBoundingClientRect().top+1&&st.getBoundingClientRect().bottom<=a.getBoundingClientRect().top+3,h:Math.round(a.getBoundingClientRect().height),nx:!!a.querySelector('.bnext')}}"
-            g0=await pf.evaluate(geo,i0); r[f'{w} השורה מתחת לכותרת, התוכן מתחתיה']=bool(g0) and g0['ok'] and g0['nx']
-            for c in ['fa','fc','fl','fr','ff']:
-                await pf.locator(f'#{i0} .ttab.{c}').click(); await pf.wait_for_timeout(300)
-                g=await pf.evaluate(geo,i0); r[f'{w} {c} בלי גלילה פנימית, בלי "הצעד הבא"']=bool(g) and bool(g0) and not g['nx'] and await pf.evaluate("(id)=>{const a=document.querySelector('#'+id+' .tarea');return a.scrollHeight<=a.clientHeight+1&&a.scrollWidth<=a.clientWidth+1}",i0)  # IMP-348: גובה לפי התוכן, בלי מסגרת בתוך מסגרת
-            await pf.locator(f'#{i0} .ttab.fn').click(); await pf.wait_for_timeout(300)
-            g=await pf.evaluate(geo,i0); r[f'{w} "הצעד הבא" מחזיר']=bool(g) and g['nx'] and await pf.evaluate("(id)=>document.querySelectorAll('#'+id+' .ttab[aria-selected=true]').length===1&&document.querySelector('#'+id+' .ttab.fn').getAttribute('aria-selected')==='true'",i0)
-            r[f'{w} בלי חריגה מהכרטיס']=await pf.evaluate("(id)=>{const li=document.getElementById(id),c=li.getBoundingClientRect(),r=li.querySelector('.tstrip').getBoundingClientRect();return r.right<=c.right+2&&r.left>=c.left-2}",i0)  # IMP-266: שורת הלשוניות בתוך הכרטיס (בטלפון – גלילה בתוכה)
-            r[f'{w} בלי שגיאות']=not ef
-            await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T42 נכשל:',bad)
-        res['T42 לשוניות כמו בדפדפן: מתחת לכותרת, אזור תוכן בגובה לפי התוכן בלי גלילה פנימית (IMP-348), "📌 הצעד הבא" מחזיר (טלפון ומחשב)']= not bad
-        await b.close()
-    # T43 (IMP-266): בכל לשונית סמל + שם, בלי מספר; כולן בשורה אחת ובלי גלילה במחשב; רוחב הכרטיס לפי הלשוניות (שניים בשורה במסך רחב); בטלפון – הלשונית הפתוחה נראית
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1100,1400,1920]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות'); await peek(pf)
-            g=await pf.evaluate("()=>[...document.querySelectorAll('#view .twin li.item.cardrow .tstrip')].map(s=>[s.scrollWidth<=s.clientWidth+1,[...s.children].every(t=>{const x=t.textContent.replace('✕','').trim();return /[א-ת]{2}/.test(x)&&!/·\\s*\\d/.test(x)}),new Set([...s.children].map(t=>Math.round(t.getBoundingClientRect().top))).size<=2])")
-            r[f'{w} שם בכל לשונית, בלי מספר']=bool(g) and all(x[1] for x in g)
-            r[f'{w} כל הלשוניות נכנסות, בלי גלילה']=bool(g) and all(x[0] for x in g)
-            r[f'{w} בלי שגיאות']=not ef
-            await pf.close()
-        pf,ef=await page(b,H,w=400); await tab(pf,'כל הפתוחות')
-        i0=await pf.evaluate("()=>document.querySelector('#view li.item.cardrow').id"); await peek(pf,i0[5:])
-        await pf.locator(f'#{i0} .ttab.ff').click(); await pf.wait_for_timeout(300)
-        r['400 הלשונית הפתוחה (האחרונה) נראית']=await pf.evaluate("(id)=>{const s=document.querySelector('#'+id+' .tstrip'),a=s.querySelector('.ttab[aria-selected=true]'),sr=s.getBoundingClientRect(),ar=a.getBoundingClientRect();return ar.left>=sr.left-1&&ar.right<=sr.right+1}",i0)
-        r['400 בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T43 נכשל:',bad)
-        res['T43 לשוניות (בחלון הכרטיס, IMP-340): סמל + שם בלי מספר, כולן בשורה אחת במחשב, בטלפון הפתוחה נראית']= not bad
-        await b.close()
-    # T44 (IMP-267): במסך רחב (1800) – שני כרטיסים בשורה, וכל הלשוניות בשורה אחת בלי גלילה; המסך הראשון ושאר הלשוניות בלי שגיאות
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        pf,ef=await page(b,H,w=1800); await tab(pf,'כל הפתוחות')
-        g=await pf.evaluate("()=>{const L=[...document.querySelectorAll('#view section.group>ul>li.cardrow')];const t=L.slice(0,5).map(x=>Math.round(x.getBoundingClientRect().top));return {row:t.length>=4&&t.slice(0,4).every(x=>x===t[0]),tiles:L.every(li=>li.classList.contains('tile')),ov:document.documentElement.scrollWidth<=innerWidth+1}}")
-        r['לפחות ארבעה אריחים בשורה']=g['row']; r['כולם אריחים']=g['tiles']; r['בלי גלילה הצידה בדף']=g['ov']
-        r['בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T44 נכשל:',bad)
-        res['T44 (IMP-340, החליף את IMP-267) מסך רחב (1800): אריחים, ארבעה ויותר בשורה, בלי גלילה הצידה']= not bad
-        await b.close()
-    # T45 (IMP-268): הכותרת = נושא · מול · עבור – בכרטיס, במסך הראשון ובפס החלון; "מול/עבור" לא מופיעים פעמיים (לא בשורה הקטנה)
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        pf,ef=await page(b,H,w=1800); await tab(pf,'כל הפתוחות')
-        r['אין cwho בשורה הקטנה']=await pf.evaluate("()=>!document.querySelector('#view .ccat .cwho')")
-        g=await pf.evaluate("()=>{const li=document.querySelector('#view li.item.cardrow'),v=li.querySelector('.tvs');return li.querySelector('.thead .txt').textContent+(v?' · '+v.textContent.replace('🏢 ',''):'')}")  # ה2: באריח הנושא לבד, ו"מול/עבור" ב-.tvs; בפס החלון הכותרת המלאה
-        r['כותרת עם עבור']=' · עבור ' in g
-        await edit(pf,'#view li.item.cardrow',0); await pf.wait_for_timeout(400)
-        r['פס החלון']=await pf.evaluate("(g)=>{const b=document.querySelector('.twin-bar .twin-ttl bdi');return !!b&&b.textContent===g}",g)
-        await pf.keyboard.press('Escape'); await pf.wait_for_timeout(300)
-        await tab(pf,'מה מחכה לך')
-        r['מסך ראשון בלי cwho']=await pf.evaluate("()=>!document.querySelector('#brief .bcat .cwho')&&[...document.querySelectorAll('#brief .bttl')].some(x=>x.textContent.includes(' · עבור '))")
-        r['בלי שגיאות']=not ef
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T45 נכשל:',bad)
-        res['T45 הכותרת נבנית מהשדות: נושא · מול · עבור – בכרטיס, במסך הראשון ובפס החלון, בלי כפילות (IMP-268)']= not bad
-        await b.close()
-    # T46 (IMP-270, Issue #4): המסך הראשון במסך צר (עד 680) – כרטיס אחד בשורה, ברוחב מלא; במסך רחב – כמה בשורה, כמו קודם
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="()=>{const c=[...document.querySelectorAll('#brief .bcards')];return c.length?Math.max(...c.map(x=>getComputedStyle(x).gridTemplateColumns.split(' ').length)):0}"
-        for w,want in [(600,'one'),(680,'one'),(400,'one'),(1400,'many')]:
-            pf,ef=await page(b,H,w=w); await pf.wait_for_timeout(300); n=await pf.evaluate(Q)
-            r[f'{w}']=(n==1) if want=='one' else (n>1)
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T46 נכשל:',bad)
-        res['T46 המסך הראשון במסך צר (עד 680): כרטיס אחד בשורה; במסך רחב – כמו קודם (IMP-270)']= not bad
-        await b.close()
-    # T47 (IMP-272, TAB-12, Issue #4; שונה ב-IMP-358): שורת הלשוניות – בכל רוחב כל הלשוניות גלויות במלואן, בלי גלילה הצידה ובלי דהייה בקצה.
-    # קודם (IMP-272): במסך צר הלשוניות נגללו הצידה עם דהייה בקצה השמאלי. היזם 16/12/2026 (צילום ברוחב של מחשב צר): הלשונית הראשונה נחתכה
-    # ("ה מחכה לך") ופס הגלילה נראה. עכשיו מה שלא נכנס בשורה אחת יורד לשורה נוספת. הבדיקה המלאה בששת הרוחבים – T119.
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="()=>{const n=document.getElementById('tabs'),s=getComputedStyle(n),q=n.getBoundingClientRect();return {m:(s.maskImage||s.webkitMaskImage||'none'),sc:n.scrollWidth>n.clientWidth+1,out:[...n.querySelectorAll('.tab')].filter(t=>{const r=t.getBoundingClientRect();return r.left<q.left-1||r.right>q.right+1}).length}}"
-        for w in [400,600,1400]:
-            pf,ef=await page(b,H,w=w); await pf.wait_for_timeout(300); v=await pf.evaluate(Q)
-            r[f'בלי דהייה {w}']=v['m']=='none'
-            r[f'בלי גלילה הצידה {w}']=not v['sc']
-            r[f'כל הלשוניות בתוך השורה {w}']=v['out']==0
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T47 נכשל:',bad)
-        res['T47 שורת הלשוניות: כל הלשוניות גלויות, בלי גלילה הצידה ובלי דהייה (IMP-272, שונה ב-IMP-358)']= not bad
-        await b.close()
-    # T48 (COORD-005, במקום IMP-273/BOX-52/LOV-003 ממצא 1): בכרטיס המשימה – אזור התוכן עם קו דק (1px) ובהיר;
-    # הלשונית הפתוחה בלי מסגרת ואינה מחוברת לתוכן (המראה החדש של PR178)
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="""()=>{const li=document.querySelector('#view .twin li.item.cardrow');if(!li)return null;const a=li.querySelector('.tarea'),t=li.querySelector('.ttab[aria-selected="true"]');const sa=getComputedStyle(a),st=getComputedStyle(t);const al=c=>{let m=c.match(/\\/\\s*([\\d.]+)\\s*\\)/);if(m)return parseFloat(m[1]);m=c.match(/rgba\\([^,]+,[^,]+,[^,]+,\\s*([\\d.]+)/);return m?parseFloat(m[1]):1};return {aw:sa.borderTopWidth,tw:st.borderTopWidth,ac:al(sa.borderTopColor),tc:al(st.borderTopColor),gap:a.getBoundingClientRect().top-t.getBoundingClientRect().bottom}}"""
-        for w in [1800,400]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות'); await peek(pf); v=await pf.evaluate(Q)
-            r[f'יש כרטיס {w}']=bool(v)
-            if v:
-                r[f'קו דק סביב התוכן {w}']=v['aw']=='1px'
-                r[f'קו בהיר {w}']=v['ac']<0.6
-                r[f'בלי מסגרת על הלשונית הפתוחה {w}']=v['tw']=='0px'
-                r[f'הלשונית אינה מחוברת לתוכן {w}']=v['gap']>=4
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T48 נכשל:',bad)
-        res['T48 כרטיס המשימה: קו דק ובהיר סביב תוכן הלשונית, והלשונית הפתוחה בלי מסגרת ואינה מחוברת לתוכן (COORD-005, במקום IMP-273)']= not bad
-        await b.close()
-    # T49 (IMP-274, TSK-57, LOV-003 ממצא 2): בכרטיס המשימה – כל הלשוניות הסגורות באותו צבע שקט; הלשונית הפתוחה בצבע אחר (שלה)
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        Q="""()=>{const li=document.querySelector('#view .twin li.item.cardrow');if(!li)return null;const c=[...li.querySelectorAll('.ttab:not([aria-selected="true"])')].map(t=>{const s=getComputedStyle(t);return s.color+'|'+s.borderTopColor+'|'+s.backgroundColor});const o=li.querySelector('.ttab[aria-selected="true"]');return {n:c.length,u:new Set(c).size,cls:o.className,oc:getComputedStyle(o).color,closed:(c[0]||'').split('|')[0]}}"""
-        for w in [1800,400]:
-            pf,ef=await page(b,H,w=w); await tab(pf,'כל הפתוחות')
-            await peek(pf); await pf.click(C+' .ttab.fc'); await pf.wait_for_timeout(300); v=await pf.evaluate(Q)
-            r[f'יש כרטיס {w}']=bool(v)
-            if v:
-                r[f'הסגורות באותו מראה {w}']=v['n']>=4 and v['u']==1
-                r[f'הפתוחה בצבע אחר {w}']=('fc' in v['cls']) and v['oc']!=v['closed']
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T49 נכשל:',bad)
-        res['T49 כרטיס המשימה: הלשוניות הסגורות שקטות ואחידות, רק הפתוחה בצבע שלה (IMP-274)']= not bad
-        await b.close()
-    # T50 (IMP-275, HDR-57): "💾 גיבוי נתונים" ב"⚙️ עוד" שומר קובץ JSON עם כל המשימות ואנשי הקשר, ולא כותב לנתונים
-    async with async_playwright() as p:
-        b=await p.chromium.launch(); r={}
-        for w in [1800,400]:
-            pf,ef=await page(b,H,w=w)
-            await pf.evaluate("()=>{window.__w=[];window.__dlOn=true}")
-            await pf.click('#more-btn'); await pf.wait_for_timeout(200)
-            r[f'הכפתור גלוי {w}']=await pf.is_visible('#backup-btn')
-            if r[f'הכפתור גלוי {w}']:
-                await pf.click('#backup-btn'); await pf.wait_for_timeout(500)
-            v=await pf.evaluate("""()=>{const d=(window.__dl||[]).at(-1);if(!d)return null;let j=null;try{j=JSON.parse(d.data)}catch(_){};const nt=document.querySelectorAll('#view li.item').length;return {fn:d.filename,ok:!!j,t:j&&j.tasks.length,c:j&&j.contacts.length,num:j&&j.meta&&('last_num' in j.meta),w:(window.__w||[]).filter(x=>!(x[1]==='meta'&&x[2]==='backup')).length}}""")
-            r[f'נשמר קובץ {w}']=bool(v)
-            if v:
-                r[f'שם הקובץ {w}']=v['fn'].startswith('CRM גיבוי נתונים (') and v['fn'].endswith(').json')
-                r[f'JSON תקין עם משימות ואנשי קשר {w}']=v['ok'] and v['t']>0 and v['c']>0 and v['num']
-                r[f'לא נכתב כלום למשימות ולאנשי הקשר {w} (חוץ מתאריך הגיבוי, IMP-279)']=v['w']==0
-            r[f'בלי שגיאות {w}']=not ef; await pf.close()
-        bad=[k for k,v in r.items() if not v]
-        if bad: print('T50 נכשל:',bad)
-        res['T50 גיבוי נתונים: קובץ JSON עם כל המשימות ואנשי הקשר, בלי כתיבה לנתונים (IMP-275)']= not bad
-        await b.close()
+    # T42–T50: הועברו ל-tests/session_t42.py עד tests/session_t50.py (PR162). כל אחת רצה פעם אחת, כאן, באותו סדר כמו קודם
+    await session_t42.run(H,res)
+    await session_t43.run(H,res)
+    await session_t44.run(H,res)
+    await session_t45.run(H,res)
+    await session_t46.run(H,res)
+    await session_t47.run(H,res)
+    await session_t48.run(H,res)
+    await session_t49.run(H,res)
+    await session_t50.run(H,res)
     # T51 (IMP-276, TSK-59, I-040J.7): משימה אחת עם שדה פגום – במקומה כרטיס "לא הוצגה בגלל תקלה", ושאר המשימות מוצגות (במסך הראשון וברשימה)
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
@@ -3389,4 +3250,9 @@ async def main(path):
     json.dump(list(res),open('/tmp/test-results.json','w',encoding='utf-8'),ensure_ascii=False)  # RUNCHECK-001: רשימת הבדיקות שרצו, לשלב ב של tools/runcheck.py
     for k,v in res.items(): print('✓' if v else '✗',k)
     return all(res.values())
-sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
+# TEAM-Q-BROWSER-001-DEC: ברירת המחדל – ארבעה רסיסים במקביל באותה עבודה (tests/shard_run.py, tests/shards.json).
+# TEST_SERIAL=1 מריץ את main() ברצף, כמו קודם (למשל לאיתור תקלה). בשתי הדרכים רצות אותן הצהרות בדיוק.
+if os.environ.get('TEST_SERIAL') == '1' or os.environ.get('SHARD_RESULTS_OUT'):
+    sys.exit(0 if asyncio.run(main(sys.argv[1])) else 1)
+import shard_run
+sys.exit(shard_run.parallel(sys.argv[1]))
