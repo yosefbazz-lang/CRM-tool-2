@@ -3,14 +3,15 @@ name: דפדפנים (BROWSERS-001)
 # טעינה, יצירת משימה, פתיחת כרטיס, בחירת איש קשר, ורוחב טלפון. TEST-PLAN, תאימות › דפדפנים.
 # workflow נפרד, כדי לא להאריך את "בדיקות קבועות" (שם רץ chromium בלבד).
 # ובנוסף, שלב ראשון של מעבר הלחיצות המלא (tests/flow.py) ב-Firefox וב-WebKit – מדווח בלבד:
-# כל מנוע בנפרד (מטריצה, fail-fast: false), כשל במנוע אחד לא עוצר את השני ולא חוסם מיזוג,
-# והלוג וצילום המצב נשמרים כחפצי workflow לכל מנוע שנכשל.
+# כל מנוע בנפרד (מטריצה, fail-fast: false), כשל במנוע אחד לא עוצר את השני ולא חוסם מיזוג (העבודה אינה בדיקת חובה),
+# והלוג וצילום המצב נשמרים כחפצי workflow לכל מנוע שנכשל. "מדווח בלבד" אינו "ירוק-תמיד": כל מנוע מקבל
+# סטטוס מפורש עבר / נכשל / לא נבדק, ו"לא נבדק" הוא אדום – אין להסיק ממנו שהמעבר עבר (OH-FIX-194-001).
 on:
   pull_request:
-    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/flow.py', 'tests/flow.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
   push:
     branches: [main]
-    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/flow.py', 'tests/flow.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,12 +34,14 @@ jobs:
           key: pw-all-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
       - name: התקנת שלושת הדפדפנים (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium firefox webkit
+      - name: 'בדיקת שלילה של הדיווח – "לא נבדק" אינו "עבר" (בלי דפדפן)'
+        run: python -I tests/cross_browser.py --selftest
       - name: דפדפנים – Chromium, Firefox ו-WebKit (tests/cross_browser.py)
         run: python tests/cross_browser.py index.html
 
   flow-engines:
-    # שלב ראשון: מדווח בלבד. הכשל לא עוצר את המנוע השני ולא נחשב בדיקת חובה.
-    continue-on-error: true
+    # מדווח בלבד: העבודה אינה בדיקת חובה ולכן אינה חוסמת מיזוג. אבל היא אינה "ירוקה תמיד":
+    # כל מנוע מקבל סטטוס מפורש, ושלב הסטטוס נכשל כשלא הייתה בדיקה ("לא נבדק") או כשהיא נכשלה.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -57,9 +60,30 @@ jobs:
           key: pw-all-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
       - name: התקנת שלושת הדפדפנים (גרסה מ-tests/playwright.lock)
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium firefox webkit
-      - name: 'מעבר הלחיצות ב-${{ matrix.engine }} – מדווח בלבד'
-        continue-on-error: true
+      - name: 'מעבר הלחיצות ב-${{ matrix.engine }}'
+        id: flow
         run: python tests/flow.py index.html flow-${{ matrix.engine }}.log --browser=${{ matrix.engine }} --shots=flow-shots
+      - name: 'סטטוס ${{ matrix.engine }}: עבר / נכשל / לא נבדק'
+        if: always()
+        env:
+          OUTCOME: ${{ steps.flow.outcome }}
+        run: |
+          case "$OUTCOME" in
+            success) S='עבר' ;;
+            skipped|cancelled|'') S='לא נבדק' ;;
+            *) S='נכשל' ;;
+          esac
+          {
+            echo "### ${{ matrix.engine }}: $S"
+            echo ""
+            echo "- תוצאת שלב המעבר: ${OUTCOME:-לא רץ}"
+            echo "- הערה: מדווח בלבד, אינו בדיקת חובה. \"עבר\" כאן אינו מחליף את מעבר הלחיצות המלא ב-Chromium,"
+            echo "  ו\"לא נבדק\" או \"נכשל\" פירושם שאין הוכחה שהמעבר עבד ב-${{ matrix.engine }}."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$S" != 'עבר' ]; then
+            echo "::error::${{ matrix.engine }}: $S – אין להסיק שהמעבר עבר במנוע הזה"
+            exit 1
+          fi
       - name: 'לוג וצילומי מצב של ${{ matrix.engine }}'
         if: always()
         uses: actions/upload-artifact@v4
