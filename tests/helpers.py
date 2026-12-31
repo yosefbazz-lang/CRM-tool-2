@@ -7,8 +7,9 @@
 import os
 STUB=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'stub.js'),encoding='utf-8').read()
 def html(p): return open(p,encoding='utf-8').read().replace('<script id="src0-s">','<script>'+STUB+'</script><script id="src0-s">',1)
-async def page(b,H,w=1400):
+async def page(b,H,w=1400,clock=None):
     pg=await b.new_page(viewport={'width':w,'height':950}); errs=[]
+    if clock: await pg.clock.set_fixed_time(clock)  # שעון הדפדפן קפוא, לפני הטעינה – הבדיקה לא תלויה בתאריך הריצה
     pg.on('pageerror',lambda e:errs.append(str(e)))
     await pg.route('**/*', lambda r: r.fulfill(body=H,content_type='text/html') if r.request.url.startswith('https://t.test/app') else r.abort())
     await pg.goto('https://t.test/app'); await pg.wait_for_timeout(500); return pg,errs
