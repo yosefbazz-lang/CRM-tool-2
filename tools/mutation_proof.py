@@ -19,7 +19,9 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# (מזהה, מה שותלים, קובץ המקור שבו מחפשים, מה מחפשים, במה מחליפים, הבדיקה שאמורה ליפול)
+# (מזהה, מה שותלים, קובץ המקור שבו מחפשים, מה מחפשים, במה מחליפים, הבדיקה שאמורה ליפול,
+#  אופציונלי: --only=<מסנן>) – המסנן מריץ רק את המקרים שהבדיקה מכוונת אליהם, כדי שכשל של מקרה
+#  אחר לא ייחשב כהוכחה. את המסנן מקבלות רק בדיקות שתומכות בו (tests/edge_cases.py); אחרות רצות שלמות.
 PLANTS = (
     ('xss-card',
      'ציור כותרת הכרטיס עובר ל-innerHTML',
@@ -32,35 +34,35 @@ PLANTS = (
      'index.html',
      'const last=new Date(y,m+1,0).getDate(); d=new Date(y,m,Math.min(day,last));',
      'd=new Date(y,m,day);',
-     'tests/edge_cases.py'),
+     'tests/edge_cases.py', 'case_monthly_31,case_leap'),
     # מקרי קצה (EDGE-001, תנאים פתוחים מסקירת CodeRabbit על #191): ארבעה מעברים כוזבים שנמצאו בבדיקה
     # ותוקנו. כל שורה מוודאת שהבדיקה המתוקנת נופלת על המצב השבור שהיא באה לתפוס.
     ('edge-all-tab',
-     '"כל הפתוחות" בלי המשימה הארוכה – חריגה נמדדת על מסך בלי הבדיקה (case_long_word)',
+     '"כל הפתוחות" בלי המשימה הארוכה – חריגה נמדדת על מסך בלי הבדיקה',
      'index.html',
      "if(t.status==='inbox') patch.status='open';",
      '/* mutant */',
-     'tests/edge_cases.py'),
+     'tests/edge_cases.py', 'case_long_word'),
     ('edge-single-char',
-     'תו בודד מציג "undefined" לרגע – בדיקת הטקסט השבור רצה רק אחרי התו האחרון (case_search_specials)',
+     'תו בודד מציג "undefined" לרגע – בדיקת הטקסט השבור רצה רק אחרי התו האחרון',
      'index.html',
      'if(!(q.length>=2||/^\\d+$/.test(n))){box.hidden=true;hint.hidden=false;return}',
      "if(!(q.length>=2||/^\\d+$/.test(n))){box.hidden=true;hint.hidden=false;"
      "if(q==='%'){box.hidden=false;box.replaceChildren(el('div',{class:'rhead'},'undefined'))}return}",
-     'tests/edge_cases.py'),
+     'tests/edge_cases.py', 'case_search_specials'),
     ('edge-dup-contact',
-     'מחיקת איש קשר מוחקת את הכפול האחר במקום את זה שלחצו עליו (case_duplicate_contacts)',
+     'מחיקת איש קשר מוחקת את הכפול האחר במקום את זה שלחצו עליו',
      'index.html',
      'async function remove(coll,id,msg){\n  const arr=store(coll); const t=arr.find(x=>x.id===id); if(!t) return;',
      'async function remove(coll,id,msg){\n  const arr=store(coll); const t=arr.find(x=>x.id===id); if(!t) return;\n'
      "  if(coll==='contacts'){const o=arr.find(c=>c.id!==id&&c.name===(arr.find(y=>y.id===id)||{}).name); if(o) id=o.id;}",
-     'tests/edge_cases.py'),
+     'tests/edge_cases.py', 'case_duplicate_contacts'),
     ('edge-contact-rows',
-     'תוצאות החיפוש מציגות אנשי קשר לא קשורים – הספירה ספרה רק משימות (case_search_specials)',
+     'תוצאות החיפוש מציגות אנשי קשר לא קשורים – הספירה ספרה רק משימות',
      'index.html',
      "  hint.hidden=true; box.hidden=false;\n  const cs=contacts.filter(c=>contactMatch(c,q));",
      "  hint.hidden=true; box.hidden=false;\n  const cs=contacts.slice(0,3);",
-     'tests/edge_cases.py'),
+     'tests/edge_cases.py', 'case_search_specials'),
     ('esc-card',
      'Esc מפסיק לסגור את כרטיס המשימה',
      'index.html',
@@ -82,10 +84,11 @@ PLANTS = (
 )
 
 
-def run_test(path, html, timeout):
+def run_test(path, html, timeout, only=''):
     env = dict(os.environ, PYTHONIOENCODING='utf-8')
     try:
-        p = subprocess.run([sys.executable, path, html], cwd=ROOT, capture_output=True,
+        cmd = [sys.executable, path, html] + ([f'--only={only}'] if only else [])
+        p = subprocess.run(cmd, cwd=ROOT, capture_output=True,
                            text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return None, f'עבר זמן ({timeout}s)'
@@ -102,8 +105,10 @@ def main(argv):
     ap.add_argument('--keep', action='store_true', help='להשאיר את העותקים השבורים לבדיקה')
     a = ap.parse_args(argv)
     if a.list:
-        for pid, what, _f, _o, _n, test in PLANTS:
-            print(f'{pid:12} {test:28} {what}')
+        for plant in PLANTS:
+            pid, what, _f, _o, _n, test = plant[:6]
+            only = plant[6] if len(plant) > 6 else ''
+            print(f'{pid:12} {test:28} {("--only=" + only) if only else "":24} {what}')
         return 0
     src_path = os.path.join(ROOT, 'index.html')
     if not os.path.exists(src_path):
@@ -113,7 +118,9 @@ def main(argv):
     tmp = tempfile.mkdtemp(prefix='mutproof-')
     caught, missed, skipped = [], [], []
     try:
-        for pid, what, _f, old, new, test in PLANTS:
+        for plant in PLANTS:
+            pid, what, _f, old, new, test = plant[:6]
+            only = plant[6] if len(plant) > 6 else ''
             if a.only and pid != a.only:
                 continue
             tpath = os.path.join(ROOT, test)
@@ -128,15 +135,16 @@ def main(argv):
             broken = os.path.join(tmp, pid + '.html')
             with open(broken, 'w', encoding='utf-8') as fh:
                 fh.write(src.replace(old, new))
-            code, last = run_test(tpath, broken, a.timeout)
+            code, last = run_test(tpath, broken, a.timeout, only)
+            name = test + (f' --only={only}' if only else '')
             if code == 0:
-                print(f'✗ {pid}: {test} עברה על כלי שבור — {what}')
+                print(f'✗ {pid}: {name} עברה על כלי שבור — {what}')
                 missed.append(pid)
             elif code is None:
                 print(f'— {pid}: דילוג, {last}')
                 skipped.append(pid)
             else:
-                print(f'✓ {pid}: {test} נפלה כמו שצריך — {what} ({last})')
+                print(f'✓ {pid}: {name} נפלה כמו שצריך — {what} ({last})')
                 caught.append(pid)
     finally:
         if a.keep:

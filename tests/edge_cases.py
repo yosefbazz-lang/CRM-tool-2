@@ -1,6 +1,8 @@
 """מקרי קצה (TEST-PLAN, אמינות › מקרי קצה: "שם ריק, 500 תווים, משימה בלי תאריך" + ריק, אמוג'י, ארוך, כפולים, חיפוש).
 
 הרצה: python3 tests/edge_cases.py index.html   (קוד יציאה 1 אם מקרה נכשל)
+הרצת מקרה אחד: python3 tests/edge_cases.py index.html --only=case_long_word
+(גם כמה, מופרדים בפסיק. tools/mutation_proof.py משתמש בזה כדי לדרוש כשל מהמקרה שנבדק.)
 
 כל מקרה: פותחים דף נקי עם נתוני הדמה, עושים את הפעולה, ובודקים שלושה דברים —
 התוצאה במסך, שהנתונים לא נדרסו, ושאין שגיאת דף (pageerror). "אין שגיאה" לבדו אינו עובר:
@@ -372,13 +374,23 @@ CASES = [
 ]
 
 
-async def main(index):
+async def main(index, only=''):
+    """only: רשימת מסננים מופרדת בפסיק (--only=). מקרה נבחר כששמו או שם הפונקציה שלו מכיל מסנן.
+    משמש את tools/mutation_proof.py כדי לדרוש כשל מהמקרה שנבדק, ולא מכל מקרה אחר."""
+    want = [x.strip().lower() for x in only.split(',') if x.strip()]
+    cases = [(n, f) for n, f in CASES
+             if not want or any(w in n.lower() or w in f.__name__.lower() for w in want)]
+    if not cases:
+        print(f'אין מקרה שמתאים למסנן --only={only}')
+        return 1
+    if want:
+        print('מריץ רק:', ', '.join(n for n, _ in cases))
     with open(index, encoding='utf-8') as fh:
         Hhtml = H.html(index)
     async with __import__('playwright.async_api', fromlist=['async_playwright']).async_playwright() as p:
         b = await p.chromium.launch()
         bad = 0
-        for name, fn in CASES:
+        for name, fn in cases:
             title, ok, why = await fn(b, Hhtml)
             bad += not ok
             print(('✓' if ok else '✗'), name, '—', title, '|', why)
@@ -388,5 +400,7 @@ async def main(index):
 
 
 if __name__ == '__main__':
-    idx = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'index.html')
-    sys.exit(asyncio.run(main(idx)))
+    argv = sys.argv[1:]
+    idx = next((a for a in argv if not a.startswith('--')), os.path.join(ROOT, 'index.html'))
+    only = next((a.split('=', 1)[1] for a in argv if a.startswith('--only=')), '')
+    sys.exit(asyncio.run(main(idx, only)))
