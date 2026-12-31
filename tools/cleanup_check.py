@@ -5,7 +5,7 @@ CLEANUP-SETUP-001 (research-hub, rules 0.1, pilot 14 days, DRY_RUN): the config 
 values (check_config), items with the exempt label are never marked, a draft PR without activity for 21 days
 is marked for its owner, and a merged branch without an open PR past mark+quarantine goes into a simulated
 deletion log (simulate_deletions). Nothing is ever deleted or closed here."""
-import argparse, json, re, sys
+import argparse, json, re, shlex, sys
 from datetime import datetime, timezone
 
 import pathlib
@@ -63,6 +63,17 @@ def exempt(item, cfg):
     label = cfg.get("exempt_label", "לשמור")
     names = [x.get("name") if isinstance(x, dict) else x for x in (item.get("labels") or [])]
     return label in names
+
+
+def raw_missing(path=CONFIG_PATH):
+    """CodeRabbit 5097872545: a pilot key missing from the file itself is a failure, before any default fills it."""
+    try:
+        raw = json.loads(pathlib.Path(path).read_text())
+    except Exception as e:
+        return [f"config unreadable: {e.__class__.__name__}"]
+    if not isinstance(raw, dict):
+        return ["config is not a JSON object"]
+    return [f"{k}: missing from the file (rules 0.1 require {v!r})" for k, v in PILOT_RULES.items() if k not in raw]
 
 
 def load_config(path=CONFIG_PATH):
@@ -123,13 +134,15 @@ def simulate_deletions(items, now, cfg, run_id="local"):
     for it in items:
         if it.get("kind") != "branch" or it.get("merged") is not True or it.get("open_pr"):
             continue
+        if it.get("protected"):  # CodeRabbit 5097872531: a protected branch is never a deletion candidate
+            continue
         if it.get("name") in set(cfg.get("branches_excluded", ["main"])) or exempt(it, cfg):
             continue
         if not it.get("updated_at") or not it.get("sha") or age_days(it["updated_at"], now) <= limit:
             continue
         out.append({"item": f"branch {it['name']}", "sha": it["sha"], "rule": f"merged_branch_{limit}d",
                     "at": now.isoformat(timespec="seconds"), "run_id": str(run_id), "dry_run": True,
-                    "restore": f"git push origin {it['sha']}:refs/heads/{it['name']}"})
+                    "restore": "git push origin " + shlex.quote(f"{it['sha']}:refs/heads/{it['name']}")})
     return out
 
 
@@ -279,6 +292,20 @@ def self_test():
     assert log["deleted"] == [] and log["dry_run"] is True and log["rules_version"] == "0.1"
     md2 = markdown_report(items + [pr(160, "2026-12-01T00:00:00Z")], now, cfg=cfg)
     assert "DRY_RUN: nothing deleted" in md2 and "would be deleted under DRY_RUN: 1" in md2 and "draft: pull_request 160" in md2
+    # CodeRabbit findings on dda5ca97: a key missing from the file, a protected branch, a shell-quoted restore line
+    import tempfile
+    with tempfile.TemporaryDirectory() as td:
+        raw = json.loads(CONFIG_PATH.read_text())
+        assert raw_missing(CONFIG_PATH) == [], raw_missing(CONFIG_PATH)
+        for k in ("dry_run", "delete_enabled"):
+            t = pathlib.Path(td) / f"no-{k}.json"
+            t.write_text(json.dumps({x: y for x, y in raw.items() if x != k}))
+            assert check_config(load_config(t)) == [], "defaults hide the missing key (the old gap)"
+            assert any(k in m for m in raw_missing(t)), f"missing {k} in the file not caught"
+    items2 = [br("old-merged", "2026-12-01T00:00:00Z"), br("old-protected", "2026-12-01T00:00:00Z", protected=True)]
+    assert [x["item"] for x in deletion_log(items2, now, cfg)["would_delete"]] == ["branch old-merged"], "protected branch listed"
+    q = deletion_log([br("example-$HOME", "2026-12-01T00:00:00Z")], now, cfg)["would_delete"][0]["restore"]
+    assert shlex.split(q)[-1] == "a" * 40 + ":refs/heads/example-$HOME", q
     print(f"cleanup self-test ok: 4d yellow, 1d none, 11d red, dedupe, delete blocked, {len(prot)} protected files excluded; "
           f"rules 0.1: config kept ({len(loosen) + 2} loosenings caught), exempt label, draft 21 days, simulated deletion log")
 
@@ -294,7 +321,7 @@ if __name__ == "__main__":
     if args.self_test:
         self_test()
     else:
-        problems = check_config(load_config())
+        problems = raw_missing() + check_config(load_config())
         if problems:  # CLEANUP-SETUP-001: a loosened config stops the run, nothing is reported as clean
             print("cleanup config breaks the pilot rules 0.1:\n" + "\n".join(" - " + p for p in problems))
             sys.exit(1)
