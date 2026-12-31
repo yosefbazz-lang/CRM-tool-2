@@ -1,0 +1,7 @@
+# רשימת הבדיקות הסטטיות הצפויות ב-tools/checks, שם קובץ בשורה (run_all.py).
+# בדיקה חדשה נכנסת לרשימה באותו PR שמוסיף אותה. הסרה מהרשימה = PR נפרד עם החלטה.
+check_file_size.py
+check_index_size.py
+check_labels_hebrew.py
+check_guard_status.py
+check_innerhtml.py
