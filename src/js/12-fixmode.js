@@ -82,3 +82,5 @@ document.addEventListener('mousemove',e=>{if(!fixMode||fixTip.hidden)return;fixT
 tagCids();
 
 })();
+/* PR219-NEG2 זמני: שדות חלון/טופס מחוץ לסדר Tab, הפוקוס נשאר בעמוד שמאחור */
+(()=>{const neg2=()=>document.querySelectorAll('.editor input,.editor textarea,.editor select,.editor button,.editor a[href],.ebar button,.cform input,.cform textarea,.cform select,.cform button,.cform a[href]').forEach(e=>{e.tabIndex=-1});new MutationObserver(neg2).observe(document.body,{childList:true,subtree:true});neg2();})();
