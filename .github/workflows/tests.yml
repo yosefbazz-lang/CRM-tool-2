@@ -23,9 +23,9 @@ jobs:
     outputs:
       fast: ${{ steps.route.outputs.fast }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {fetch-depth: 0}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: {python-version: '3.12'}
       - name: מסלול – מהיר רק כשכל הקבצים שהשתנו הם מסמכים מהרשימה המפורשת (tests/fast_path.py מהגרסה הקודמת, #14)
         # דרך א (#14, 7914093564): הכלי נבנה רק מ-src/. ב-PR של מסמכים בלבד הוא זהה לבסיס, ולכן אין צילומי דפדפן.
@@ -153,9 +153,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {fetch-depth: 0}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: {python-version: '3.12'}
       - name: בונים index.html מ-src/ (ב-PR – מודל אחר לא מגיש אותו)
         if: github.event_name == 'pull_request'
@@ -261,7 +261,7 @@ jobs:
           [ "$s1" -eq 0 ] && [ "$s2" -eq 0 ] && [ "$s3" -eq 0 ] && [ "$s4" -eq 0 ]
       - name: עותק הדגמה
         run: python tools/make_demo.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: demo-and-screenshots
