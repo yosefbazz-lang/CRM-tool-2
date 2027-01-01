@@ -501,6 +501,7 @@
  },
  "removed": {},
  "not_tests": {
-  "tests/V.py": "כלי עזר לעריכת index.html בבדיקות Chrome. נטען רק מ-tools/chrome-tests/make.py (שורה 44), שהוא כלי ולא workflow. לא בדיקה"
+  "tests/V.py": "כלי עזר לעריכת index.html בבדיקות Chrome. נטען רק מ-tools/chrome-tests/make.py (שורה 44), שהוא כלי ולא workflow. לא בדיקה",
+  "tests/cross_browser.py": "בדיקת דפדפנים (BROWSERS-001): מסלול אחד ב-Chromium, Firefox ו-WebKit. הרצה ב-CI דורשת workflow שמתקין שלושה מנועים, וזה קובץ .github/workflows שאינו בענף הזה (OH-05: קבצי tests בלבד). לכן היא רצה לפי דרישה: python tests/cross_browser.py index.html --browsers=chromium,firefox,webkit, ובדיקת השלילה שלה (13 מקרים, בלי דפדפן): --selftest. חיבור ל-CI = PR נפרד עם קובץ workflow אחד"
  }
 }
