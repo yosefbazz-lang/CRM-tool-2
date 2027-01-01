@@ -376,6 +376,679 @@ def run_conditions(wf, names):
     return {f: sorted(v) for f, v in out.items()}
 
 
+ROUTE_EXPR = "needs.changes.outputs.relevant == 'true'"
+
+
+# ---------- S35 מבני: דקדוק subset סגור של YAML, fail-closed ----------
+# חוות דעת 11:08: פרסר שורות/regex מול YAML הוא פער-פרסור; כל צורה שלא מודלה
+# (merge key, explicit key, tag, עוגן/כינוי, מפתח מצוטט/כפול, מסמך שני, טאב)
+# עברה בתורה. לכן canonical_route אינו מנחש: הוא מפרסר את שני ה-workflows
+# בדקדוק subset מנוי וסגור, וכל שורה מחוץ לדקדוק מפילה את החריג (fail-closed).
+# ההשוואה סמנטית על העץ המפורסר, לא על טקסט שורות: סדר מפתחות, מרכאות,
+# flow מול block, הערות ושורות ריקות אינם משנים משמעות ואינם מפילים; כל
+# שינוי משמעות כן. YAML אקזוטי לגיטימי ידרוש PR נפרד, כפילוסופיית החריג הצר.
+#
+# הדקדוק (רשימת-היתר):
+# - מחלקת תווים סגורה בכל המסמך, כולל הערות/סקלרים מצוטטים/בלוקים
+#   (חוות דעת 11:17): אין שברי שורה יוניקוד U+0085/U+2028/U+2029, אין
+#   תווי בקרה C0/C1 מלבד \n וטאב (מוגבל בנפרד), אין DEL/BOM/לא-מודפסי-YAML
+#   מיקום. הערה היא האזור היחיד שהפרסר מתעלם ממנו, ושבר שורה בתוכה
+#   מבריח מפתח ש-YAML קורא והפרסר לא – המחלקה סוגרת את הממד כולו.
+# - מסמך יחיד, בלי ---/.../% , בלי טאבים מחוץ לתוכן בלוק מילולי.
+# - מיפויים בבלוק בלבד: מפתח רגיל לא-מצוטט [A-Za-z0-9_-]+, הזחת ילדים
+#   בדיוק +2 (רצף יכול להיות גם באותה הזחה כמו המפתח, כמקובל ב-YAML),
+#   בלי מפתח כפול בשום רמה. אין <<, אין ? explicit, אין מפתח מצוטט/מתויג.
+# - רצפים בבלוק: "- סקלר", "- מפתח: ערך" (צעדים), "- {flow}".
+# - ערכים: סקלר רגיל/מצוטט יחיד/כפול, flow חד-שורתי [..]/{..} בלי כפילויות,
+#   או בלוק מילולי | / |- כערך סקלרי של כל מפתח (לא רק run; חוות דעת
+#   11:17 – path: | של upload-artifact בעבודת בסיס), בתוכן בהזחה בדיוק
+#   +2 מהמפתח. בטוח תחת ההשוואה הסמנטית: תוכן הבלוק הוא מחרוזת מושווית
+#   בדיוק, שורת מפתח בתוך התוכן היא טקסט, ומפתח אחרי dedent נתפס כרגיל.
+#   אין עוגנים/כינויים/tags (&, *, ! בתחילת ערך), אין > מקופל, אין המשך
+#   רב-שורתי של סקלר/flow. סקלר רגיל אינו מכיל ": " ואינו מסתיים ב-":".
+# - סקלרים מטויפים לפי YAML 1.2 core/GitHub (חוות דעת 11:26): מצוטט הוא מחרוזת;
+#   בוליאני רק true/True/TRUE/false/False/FALSE (yes/no/on/off מחרוזות),
+#   null/~ הוא None, מספר בספרות ASCII [0-9] בלבד ובתקרת אורך. כך 'true'
+#   מול true ו-off מול false אינם שווים סמנטית.
+# - whitespace ASCII בלבד (רווח/טאב) בכל חיתוך בפרסר; רווח יוניקוד הוא תוכן
+#   סקלר/שורה זרה, לא הפרדה. ב-flow mapping חובה רווח אחרי ':' ({a:1} נדחה).
+# - בלוק מילולי מדויק: שורת תוכן ראשונה בדיוק key+2, שורת רווחים שומרת
+#   רווחים שמעבר להזחת התוכן, שורת טאב/רווח-יוניקוד בלבד נדחית.
+# - מפתחות top-level רק מהרשימה המותרת של GitHub Actions.
+_TOP_KEYS = {'name', 'run-name', 'on', 'permissions', 'env', 'defaults',
+             'concurrency', 'jobs'}
+_KEY_RE = re.compile(r'^([A-Za-z0-9_-]+):(?: (.*))?$')
+_PLAIN_BAD_START = '&*!|>%@`"\',[]{}#?:'
+
+
+class _SubsetFail(Exception):
+    pass
+
+
+def _strip_comment(s):
+    """חותך הערת ' #...' מחוץ למרכאות. ב-flow המרכאות נסרקות; בסקלר רגיל
+    גרש בתוך מילה (don't) אינו פותח מרכאות, כמו ב-YAML."""
+    s = s.strip(' \t')
+    if s.startswith('#'):
+        return ''
+    if s[:1] in ('"', "'"):
+        q, i = s[0], 1
+        while i < len(s):
+            if q == "'" and s[i] == "'" and s[i + 1:i + 2] == "'":
+                i += 2; continue
+            if q == '"' and s[i] == '\\':
+                i += 2; continue
+            if s[i] == q:
+                rest = s[i + 1:].strip(' \t')
+                if not rest or rest.startswith('#'):
+                    return s[:i + 1]
+                raise _SubsetFail('junk after quoted scalar')
+            i += 1
+        raise _SubsetFail('unterminated quoted scalar')
+    if s[:1] in '[{':
+        quote, i = None, 0
+        while i < len(s):
+            c = s[i]
+            if quote:
+                if c == quote and not (quote == '"' and s[i - 1] == '\\'):
+                    if quote == "'" and s[i + 1:i + 2] == "'":
+                        i += 1
+                    else:
+                        quote = None
+            elif c in '\'"':
+                quote = c
+            elif c == '#' and i > 0 and s[i - 1] == ' ':
+                return s[:i].rstrip(' \t')
+            i += 1
+        return s
+    if ' #' in s:
+        s = s.split(' #', 1)[0].rstrip(' \t')
+    return s
+
+
+def _plain_scalar(s, flow=False):
+    if not s or s[0] in _PLAIN_BAD_START or s.startswith('- ') or s == '-':
+        raise _SubsetFail(f'plain scalar start: {s!r}')
+    if ': ' in s or s.endswith(':') or '\t' in s or any(ord(c) < 32 for c in s):
+        raise _SubsetFail(f'plain scalar body: {s!r}')
+    if flow and any(c in s for c in '[]{},#'):
+        raise _SubsetFail(f'flow plain scalar: {s!r}')
+    low = s.lower()
+    if low in ('null', '~'):
+        return None
+    if s in ('true', 'True', 'TRUE'):
+        return ('b', True)
+    if s in ('false', 'False', 'FALSE'):
+        return ('b', False)
+    if re.fullmatch(r'[-+]?[0-9]+', s):
+        if len(s.lstrip('+-')) > 18:
+            raise _SubsetFail('integer too long')
+        return ('i', str(int(s)))
+    if re.fullmatch(r'[-+]?([0-9]+\.[0-9]*|\.[0-9]+)([eE][-+]?[0-9]+)?', s):
+        if len(s) > 64:
+            raise _SubsetFail('float too long')
+        return ('f', repr(float(s)))
+    if low in ('.inf', '+.inf', '-.inf', '.nan'):
+        return ('f', low)
+    if re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?(Z|[-+][0-9]{2}(:[0-9]{2})?)?)?', s):
+        return ('t', s)  # תאריך/חותמת ב-YAML אינם מחרוזת מצוטטת
+    return ('s', s)
+
+
+def _quoted_scalar(s):
+    if s[0] == "'":
+        if len(s) < 2 or not s.endswith("'"):
+            raise _SubsetFail('single-quoted scalar')
+        return ('s', s[1:-1].replace("''", "'"))
+    try:
+        v = json.loads(s)
+    except Exception:
+        raise _SubsetFail('double-quoted scalar')
+    if not isinstance(v, str):
+        raise _SubsetFail('double-quoted scalar')
+    return ('s', v)
+
+
+def _flow_parse(s, i=0):
+    """ערך flow חד-שורתי -> (ערך, אינדקס אחריו). מפתחות רגילים/מצוטטים,
+    בלי כפילויות, בלי <<, בלי עוגנים/כינויים/tags."""
+    while i < len(s) and s[i] == ' ':
+        i += 1
+    if i >= len(s):
+        raise _SubsetFail('empty flow value')
+    c = s[i]
+    if c == '[':
+        out, i = [], i + 1
+        while True:
+            while i < len(s) and s[i] == ' ':
+                i += 1
+            if i < len(s) and s[i] == ']':
+                return out, i + 1
+            v, i = _flow_parse(s, i)
+            out.append(v)
+            while i < len(s) and s[i] == ' ':
+                i += 1
+            if i < len(s) and s[i] == ',':
+                i += 1; continue
+            if i < len(s) and s[i] == ']':
+                return out, i + 1
+            raise _SubsetFail('flow sequence separator')
+    if c == '{':
+        out, i = {}, i + 1
+        while True:
+            while i < len(s) and s[i] == ' ':
+                i += 1
+            if i < len(s) and s[i] == '}':
+                return out, i + 1
+            if s[i] in '\'"':
+                # מפתח מצוטט ב-flow: רק אם הוא מזהה רגיל אחרי פענוח
+                j = i + 1
+                while j < len(s) and s[j] != s[i]:
+                    j += 1
+                if j >= len(s):
+                    raise _SubsetFail('flow quoted key')
+                key = _quoted_scalar(s[i:j + 1])[1]
+                i = j + 1
+            else:
+                m = re.match(r'[A-Za-z0-9_-]+', s[i:])
+                if not m:
+                    raise _SubsetFail('flow key')
+                key, i = m.group(0), i + m.end()
+            if not re.fullmatch(r'[A-Za-z0-9_-]+', key) or key in out:
+                raise _SubsetFail('flow key duplicate/shape')
+            while i < len(s) and s[i] == ' ':
+                i += 1
+            if i >= len(s) or s[i] != ':':
+                raise _SubsetFail('flow mapping colon')
+            if i + 1 >= len(s) or s[i + 1] != ' ':
+                raise _SubsetFail('flow mapping colon needs space')
+            v, i = _flow_parse(s, i + 1)
+            out[key] = v
+            while i < len(s) and s[i] == ' ':
+                i += 1
+            if i < len(s) and s[i] == ',':
+                i += 1; continue
+            if i < len(s) and s[i] == '}':
+                return out, i + 1
+            raise _SubsetFail('flow mapping separator')
+    if c in '\'"':
+        j = i + 1
+        while j < len(s):
+            if c == "'" and s[j] == "'" and s[j + 1:j + 2] == "'":
+                j += 2; continue
+            if c == '"' and s[j] == '\\':
+                j += 2; continue
+            if s[j] == c:
+                return _quoted_scalar(s[i:j + 1]), j + 1
+            j += 1
+        raise _SubsetFail('flow quoted scalar')
+    j = i
+    while j < len(s) and s[j] not in ',]}':
+        j += 1
+    return _plain_scalar(s[i:j].strip(' \t'), flow=True), j
+
+
+def _inline_value(s, key=None):
+    """ערך באותה שורה. מחזיר ערך, או ('__block__', chomp) לבלוק מילולי.
+    בלוק |/|- מותר כערך של כל מפתח (חוות דעת 11:17), לא רק run: התוכן
+    הוא מחרוזת סקלרית שמושווית בדיוק בהשוואה הסמנטית, כמו run."""
+    s = _strip_comment(s)
+    if not s:
+        raise _SubsetFail('empty inline value')
+    if s in ('|', '|-'):
+        if key is None:
+            raise _SubsetFail('block scalar as sequence item')
+        return ('__block__', s)
+    if s[0] in '|>':
+        raise _SubsetFail('block scalar header')
+    if s[0] in '[{':
+        v, i = _flow_parse(s)
+        if s[i:].strip(' \t'):
+            raise _SubsetFail('junk after flow value')
+        return v
+    if s[0] in '\'"':
+        return _quoted_scalar(s)
+    return _plain_scalar(s)
+
+
+class _SubsetParser:
+    def __init__(self, text):
+        if '\r' in text.replace('\r\n', ''):
+            raise _SubsetFail('lone CR')
+        text = text.replace('\r\n', '\n')
+        # מחלקת תווים סגורה (חוות דעת 11:17), לפני פיצול שורות ובכל מקום
+        # במסמך – כולל הערות, סקלרים מצוטטים ותוכן בלוקים: שבר שורה
+        # יוניקוד (U+0085 NEL, U+2028 LS, U+2029 PS) בתוך הערה מסיים אותה
+        # ב-YAML ומבריח מפתח מנטרל שהפרסר אינו רואה. נדחים גם תווי בקרה
+        # C0 (מלבד \n וטאב, שמוגבל בנפרד) ו-C1, DEL, BOM ותווים שאינם
+        # מודפסים ב-YAML (surrogates, U+FFFE/U+FFFF) בכל מיקום.
+        # טקסט לגיטימי (עברית וכו') אינו מושפע; צורה כזו נכשלת-סגור.
+        for c in text:
+            o = ord(c)
+            if o < 0x20 and c not in '\n\t':
+                raise _SubsetFail(f'control character U+{o:04X}')
+            if (o == 0x7f or 0x80 <= o <= 0x9f or 0xd800 <= o <= 0xdfff
+                    or o in (0x2028, 0x2029, 0xfeff, 0xfffe, 0xffff)):
+                raise _SubsetFail(f'character outside closed class U+{o:04X}')
+        self.lines = text.split('\n')
+        if len(self.lines) > 10000:
+            raise _SubsetFail('too many lines')
+
+    def _sig(self, i):
+        """(אינדקס, הזחה, טקסט) של השורה המשמעותית הבאה, או None בסוף."""
+        while i < len(self.lines):
+            l = self.lines[i]
+            if not l.strip(' \t') or l.lstrip(' \t').startswith('#'):
+                i += 1; continue
+            indent = len(l) - len(l.lstrip(' '))
+            if l[indent:indent + 1] == '\t':
+                raise _SubsetFail('tab indentation')
+            return i, indent, l[indent:]
+        return None
+
+    def parse(self):
+        sig = self._sig(0)
+        if sig is None or sig[1] != 0:
+            raise _SubsetFail('document must start at column 0')
+        value, i = self._block(sig[0], 0, 0)
+        if self._sig(i) is not None:
+            raise _SubsetFail('trailing content / second document')
+        if not isinstance(value, dict):
+            raise _SubsetFail('top level must be a mapping')
+        return value
+
+    def _block(self, i, indent, depth):
+        if depth > 12:
+            raise _SubsetFail('nesting too deep')
+        sig = self._sig(i)
+        if sig is None or sig[1] != indent:
+            raise _SubsetFail('block indentation')
+        i, _, text = sig
+        if text == '-' or text.startswith('- '):
+            return self._seq(i, indent, depth)
+        if _KEY_RE.match(text):
+            return self._map(i, indent, depth)
+        raise _SubsetFail(f'line outside grammar: {text!r}')
+
+    def _block_scalar(self, i, key_indent, chomp):
+        """תוכן בלוק מילולי מדויק (חוות דעת 11:26): שורת התוכן הראשונה
+        בדיוק key_indent+2, שורות תוכן בהזחה זו או עמוקה (נשמר יחסית),
+        שורת רווחים שומרת רווחים שמעבר להזחת התוכן, שורת טאב/רווח-יוניקוד
+        בלבד נדחית. מחזיר (מחרוזת, אינדקס הבא)."""
+        want = key_indent + 2
+        rows, j, seen = [], i, False
+        while j < len(self.lines):
+            l = self.lines[j]
+            if not l.strip(' \t'):
+                if l.strip(' '):
+                    raise _SubsetFail('tab-only line in block scalar')
+                if not seen and len(l) > want:
+                    raise _SubsetFail('leading spaces line wider than block scalar content')
+                rows.append(' ' * max(0, len(l) - want)); j += 1; continue
+            if not l.strip():
+                raise _SubsetFail('unicode-whitespace line in block scalar')
+            indent = len(l) - len(l.lstrip(' '))
+            if indent <= key_indent:
+                break
+            if indent < want:
+                raise _SubsetFail('block scalar indentation')
+            if not seen and indent != want:
+                raise _SubsetFail('block scalar first line must be key+2')
+            seen = True
+            rows.append(l[want:]); j += 1
+        while rows and rows[-1] == '':
+            rows.pop()
+        if not seen or not rows:
+            raise _SubsetFail('empty block scalar')
+        text = '\n'.join(rows)
+        return (text + '\n' if chomp == '|' else text), j
+
+    def _value_after_key(self, i, indent, key, rest, depth):
+        """i = אינדקס שורת המפתח. מחזיר (ערך, אינדקס הבא)."""
+        if rest is not None and _strip_comment(rest):
+            v = _inline_value(rest, key)
+            if isinstance(v, tuple) and v and v[0] == '__block__':
+                text, nxt = self._block_scalar(i + 1, indent, v[1])
+                return ('s', text), nxt
+            sig = self._sig(i + 1)
+            if sig is not None and sig[1] > indent:
+                raise _SubsetFail('multiline plain/flow value')
+            return v, i + 1
+        sig = self._sig(i + 1)
+        if sig is None:
+            return None, i + 1
+        j, ind, text = sig
+        if ind > indent:
+            if ind != indent + 2:
+                raise _SubsetFail('child indentation must be +2')
+            return self._block(j, ind, depth + 1)
+        if ind == indent and (text == '-' or text.startswith('- ')):
+            return self._seq(j, indent, depth + 1)
+        return None, i + 1
+
+    def _map(self, i, indent, depth):
+        out = {}
+        while True:
+            sig = self._sig(i)
+            if sig is None or sig[1] < indent:
+                return out, i
+            j, ind, text = sig
+            if ind > indent:
+                raise _SubsetFail('mapping indentation')
+            m = _KEY_RE.match(text)
+            if not m:
+                return out, i  # שורה זרה: הקורא/הסוף יפילו אותה
+            key = m.group(1)
+            if key in out:
+                raise _SubsetFail(f'duplicate key {key}')
+            out[key], i = self._value_after_key(j, indent, key, m.group(2), depth)
+
+    def _seq(self, i, indent, depth):
+        out = []
+        while True:
+            sig = self._sig(i)
+            if sig is None or sig[1] < indent:
+                return out, i
+            j, ind, text = sig
+            if ind > indent:
+                raise _SubsetFail('sequence indentation')
+            if not (text == '-' or text.startswith('- ')):
+                return out, i
+            rest = text[2:] if text.startswith('- ') else ''
+            if not rest.strip(' \t') or rest.lstrip(' \t').startswith('#'):
+                nxt = self._sig(j + 1)
+                if nxt is not None and nxt[1] == indent + 2:
+                    v, i = self._block(nxt[0], indent + 2, depth + 1)
+                elif nxt is not None and nxt[1] > indent:
+                    raise _SubsetFail('sequence item indentation')
+                else:
+                    v, i = None, j + 1
+                out.append(v); continue
+            if _KEY_RE.match(rest):
+                # פריט-מיפוי (צעד): המפתח הראשון וירטואלית בהזחה indent+2,
+                # כמו שאר מפתחות הפריט. ההחלפה מקומית לעותק השורות.
+                self.lines[j] = ' ' * (indent + 2) + rest
+                v, i = self._map(j, indent + 2, depth + 1)
+                out.append(v); continue
+            if rest.startswith('- '):
+                raise _SubsetFail('nested inline sequence')
+            v = _inline_value(rest, None)
+            if isinstance(v, tuple) and v and v[0] == '__block__':
+                raise _SubsetFail('block scalar as sequence item')
+            nxt = self._sig(j + 1)
+            if nxt is not None and nxt[1] > indent:
+                raise _SubsetFail('multiline sequence item')
+            out.append(v); i = j + 1
+
+
+def _subset_parse(wf):
+    """עץ סמנטי של workflow בדקדוק הסגור, או None לכל צורה מחוץ לו."""
+    try:
+        return _SubsetParser(wf).parse()
+    except (_SubsetFail, RecursionError):
+        return None
+
+
+def _sval(v):
+    return v[1] if isinstance(v, tuple) and len(v) == 2 and v[0] == 's' else None
+
+
+
+def _template_job(text):
+    """עבודת תבנית קנונית (טקסט בהזחת גוף-עבודה 4) כעץ סמנטי, באותו דקדוק."""
+    if text is None:
+        return None
+    dedented = '\n'.join(l[2:] if l.startswith('  ') else l
+                         for l in text.split('\n'))
+    parsed = _subset_parse('job:\n' + dedented + '\n')
+    return parsed.get('job') if parsed else None
+
+
+_PR_KEYS = {'branches', 'branches-ignore', 'tags', 'tags-ignore', 'types', 'paths', 'paths-ignore'}
+
+
+def _canonical_changes(wf_name, base_paths):
+    """טקסט עבודת changes הקנונית בדיוק (בלי שורות הערה/ריקות), נגזר משם ה-workflow
+    ומ-paths של הבסיס בלבד. דפוס שאינו נתיב מדויק או prefix/** -> None (fail-closed)."""
+    if not re.fullmatch(r'[A-Za-z0-9_.-]+\.ya?ml', wf_name):
+        return None
+    exact, prefixes = [], []
+    for p in base_paths:
+        if not re.fullmatch(r'[A-Za-z0-9_./-]+(/\*\*)?', p) or '..' in p or p.startswith('/'):
+            return None
+        if p.endswith('/**'):
+            prefixes.append(p[:-2])
+        elif p not in exact:
+            exact.append(p)
+    self_path = '.github/workflows/' + wf_name
+    if self_path not in exact:
+        exact.append(self_path)
+    exact_s = '{' + ', '.join("'%s'" % p for p in exact) + '}'
+    prefix_s = '(' + ', '.join("'%s'" % p for p in prefixes) + (',' if len(prefixes) == 1 else '') + ')'
+    lines = [
+        '    runs-on: ubuntu-latest',
+        '    timeout-minutes: 5',
+        '    outputs:',
+        '      relevant: ${{ steps.route.outputs.relevant }}',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '        with: {fetch-depth: 0}',
+        '      - name: קביעת רלוונטיות מול בסיס ה-PR',
+        '        id: route',
+        '        env:',
+        '          EVENT: ${{ github.event_name }}',
+        '          BASE: ${{ github.event.pull_request.base.sha }}',
+        '          HEAD_SHA: ${{ github.event.pull_request.head.sha }}',
+        '          SELF: ' + self_path,
+        '        run: |',
+        "          python3 - <<'PY'",
+        '          import os, subprocess, sys',
+        '          EXACT = ' + exact_s,
+        '          PREFIXES = ' + prefix_s,
+        '          def emit(value, why):',
+        '              print(why)',
+        "              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:",
+        "                  fh.write('relevant=%s\\n' % value)",
+        "              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as fh:",
+        "                  fh.write('### רלוונטיות: %s\\n\\n%s\\n' % (value, why))",
+        '              sys.exit(0)',
+        "          if os.environ.get('EVENT') != 'pull_request':",
+        "              emit('true', 'אירוע שאינו pull_request (push מסונן ב-paths או הפעלה ידנית) – מריצים הכול.')",
+        "          base = os.environ.get('BASE', '')",
+        "          head = os.environ.get('HEAD_SHA', '')",
+        "          if not base or not head or set(base) == {'0'}:",
+        "              emit('true', 'אין בסיס/ראש תקין להשוואה – fail-closed, מריצים הכול.')",
+        '          try:',
+        '              files = subprocess.check_output(',
+        "                  ['git', 'diff', '--name-only', base + '...' + head],",
+        '                  text=True, stderr=subprocess.STDOUT).splitlines()',
+        '          except Exception as exc:  # כל כשל בקביעה מריץ, לא מדלג',
+        "              emit('true', 'git diff נכשל (%s) – fail-closed, מריצים הכול.' % exc)",
+        '          matched = [f for f in files',
+        "                     if f in EXACT or f.startswith(PREFIXES) or f == os.environ.get('SELF')]",
+        '          if matched:',
+        "              emit('true', 'קבצים רלוונטיים: ' + ', '.join(matched))",
+        '          emit(\'false\', \'אף קובץ שהשתנה אינו ברשימת הרלוונטיות (%d קבצים) – העבודות הכבדות מדולגות מרצון, והשער מדווח זאת במפורש. זה אינו "עבר".\' % len(files))',
+        '          PY',
+    ]
+    return '\n'.join(lines)
+
+
+def _canonical_gate(gate, jobs):
+    """טקסט עבודת *-gate הקנונית בדיוק לעבודה כבדה אחת או שתיים, נגזר משם השער
+    ומשמות העבודות בלבד (משתנה הסביבה = החלק הראשון של שם העבודה באותיות גדולות)."""
+    if len(jobs) not in (1, 2) or len(set(jobs)) != len(jobs):
+        return None
+    vars_ = [j.split('-')[0].upper() for j in jobs]
+    if len(set(vars_)) != len(vars_) or not all(re.fullmatch(r'[A-Z][A-Z0-9_]*', v) for v in vars_):
+        return None
+    if not re.fullmatch(r'[A-Za-z0-9_-]+-gate', gate):
+        return None
+    two = len(jobs) == 2
+    skipped = ' && '.join('[ "$%s" = skipped ]' % v for v in vars_)
+    success = ' && '.join('[ "$%s" = success ]' % v for v in vars_)
+    results = ' '.join('%s=$%s' % (j, v) for j, v in zip(jobs, vars_))
+    if two:
+        false_ok = "✓ לא רלוונטי לשינוי: שתי העבודות דולגו מרצון. זה אינו 'עבר' ואינו נספר לריצות התצפית."
+        false_bad = '::error::לא רלוונטי, אבל התוצאות %s אינן דילוג נקי – לא מאשרים' % results
+        true_ok = '✓ רלוונטי, ו-%s ו-%s עברו' % (jobs[0], jobs[1])
+        true_bad = '::error::רלוונטי, אבל %s – נדרש success בשתיהן; failure/cancelled/skipped אינם עוברים' % results
+    else:
+        false_ok = "✓ לא רלוונטי לשינוי: העבודה דולגה מרצון. זה אינו 'עבר'."
+        false_bad = '::error::לא רלוונטי, אבל %s אינו דילוג נקי – לא מאשרים' % results
+        true_ok = '✓ רלוונטי, ו-%s עברה' % jobs[0]
+        true_bad = '::error::רלוונטי, אבל %s – נדרש success; failure/cancelled/skipped אינם עוברים' % results
+    lines = [
+        '    needs: [changes, ' + ', '.join(jobs) + ']',
+        '    if: always()',
+        '    runs-on: ubuntu-latest',
+        '    timeout-minutes: 5',
+        '    steps:',
+        '      - name: שער – רלוונטי ועבר, או לא-רלוונטי ודולג מרצון',
+        '        env:',
+        '          CHANGES: ${{ needs.changes.result }}',
+        '          RELEVANT: ${{ needs.changes.outputs.relevant }}',
+    ]
+    lines += ['          %s: ${{ needs.%s.result }}' % (v, j) for j, v in zip(jobs, vars_)]
+    lines += [
+        '        run: |',
+        '          echo "changes=$CHANGES relevant=$RELEVANT %s"' % results,
+        '          ok=1',
+        '          if [ "$CHANGES" != success ]; then',
+        '            echo "::error::קביעת הרלוונטיות לא עברה ($CHANGES) – לא מאשרים דילוג"',
+        '            ok=0',
+        '          elif [ "$RELEVANT" = false ]; then',
+        '            if %s; then' % skipped,
+        '              echo "%s"' % false_ok,
+        '              echo "### %s: לא רלוונטי – דולג מרצון, לא נבדק" >> "$GITHUB_STEP_SUMMARY"' % gate,
+        '            else',
+        '              echo "%s"' % false_bad,
+        '              ok=0',
+        '            fi',
+        '          elif [ "$RELEVANT" = true ]; then',
+        '            if %s; then' % success,
+        '              echo "%s"' % true_ok,
+        '            else',
+        '              echo "%s"' % true_bad,
+        '              ok=0',
+        '            fi',
+        '          else',
+        '            echo "::error::ערך רלוונטיות לא מוכר: \'$RELEVANT\' – לא מאשרים"',
+        '            ok=0',
+        '          fi',
+        '          [ "$ok" = 1 ] || exit 1',
+    ]
+    return '\n'.join(lines)
+
+
+def canonical_route(head_wf, base_wf, wf_name, job):
+    """A10 exception, narrow and structural: needs/if routing is a hardening
+    only when both workflows parse in the closed subset grammar above and,
+    semantically, head == base except: pull_request paths removed, the exact
+    canonical changes job and one *-gate job added, and routed base jobs
+    gaining exactly needs: changes + the route if. The gate must cover
+    exactly all routed jobs. Anything outside the grammar or the semantic
+    delta fails closed -- there is no line the parser can fail to see."""
+    head, base = _subset_parse(head_wf), _subset_parse(base_wf)
+    if head is None or base is None:
+        return False
+    if not set(head) <= _TOP_KEYS or not set(base) <= _TOP_KEYS:
+        return False
+    if set(head) != set(base) or 'on' not in head or 'jobs' not in head:
+        return False
+    # כל מפתח top-level מלבד on/jobs זהה סמנטית (permissions/env/defaults/
+    # concurrency/name אינם משתנים בחריג)
+    if any(head[k] != base[k] for k in head if k not in ('on', 'jobs')):
+        return False
+    # אירועים: אותה קבוצה, אירוע שאינו pull_request זהה, ו-pull_request
+    # זהה לבסיס פחות paths (paths-ignore אסור בשני הצדדים)
+    head_on, base_on = head['on'], base['on']
+    if not isinstance(head_on, dict) or not isinstance(base_on, dict):
+        return False
+    if set(head_on) != set(base_on) or 'pull_request' not in head_on:
+        return False
+    if any(head_on[e] != base_on[e] for e in head_on if e != 'pull_request'):
+        return False
+    head_pr, base_pr = head_on['pull_request'], base_on['pull_request']
+    if head_pr == {}:
+        return False  # צורה מפורשת מחוץ לתבנית הצרה; הקנוני הוא pull_request: ריק
+    if head_pr is None:
+        head_pr = {}
+    if not isinstance(head_pr, dict) or not isinstance(base_pr, dict):
+        return False
+    if not set(head_pr) <= _PR_KEYS or not set(base_pr) <= _PR_KEYS:
+        return False
+    if 'paths' in head_pr or 'paths-ignore' in head_pr or 'paths-ignore' in base_pr:
+        return False
+    base_paths = ([_sval(x) for x in base_pr['paths']]
+                  if isinstance(base_pr.get('paths'), list)
+                  and all(_sval(x) is not None for x in base_pr['paths']) else None)
+    if not base_paths:
+        return False
+    def _pr_norm(pr):
+        # בלי נרמול סקלר->רשימה: זהות סמנטית קפדנית מול oracle ה-YAML
+        out = {}
+        for k, v in pr.items():
+            if not isinstance(v, list) or not all(_sval(x) is not None for x in v):
+                return None
+            out[k] = [_sval(x) for x in v]
+        return out
+    head_pr_n = _pr_norm(head_pr)
+    base_pr_n = _pr_norm({k: v for k, v in base_pr.items() if k != 'paths'})
+    if head_pr_n is None or head_pr_n != base_pr_n:
+        return False
+    # עבודות: בסיס + changes + שער אחד חדש בדיוק, שמות תצוגה ייחודיים
+    head_jobs, base_jobs = head['jobs'], base['jobs']
+    if not isinstance(head_jobs, dict) or not isinstance(base_jobs, dict) or not base_jobs:
+        return False
+    if not set(base_jobs) <= set(head_jobs) or 'changes' in base_jobs:
+        return False
+    new_jobs = set(head_jobs) - set(base_jobs)
+    gates = [j for j in new_jobs if j.endswith('-gate')]
+    if new_jobs != {'changes'} | set(gates) or len(gates) != 1:
+        return False
+    gate = gates[0]
+    if not all(isinstance(j, dict) for j in head_jobs.values()):
+        return False
+    if not all(isinstance(j, dict) for j in base_jobs.values()):
+        return False
+    display = []
+    for jid, j in head_jobs.items():
+        if 'name' in j:
+            name = _sval(j['name'])
+            if name is None:
+                return False
+        else:
+            name = jid
+        display.append(name.lower())
+    if len(display) != len(set(display)):
+        return False
+    # changes ושער: זהות סמנטית לתבנית הנגזרת מהבסיס בלבד
+    if head_jobs['changes'] != _template_job(_canonical_changes(wf_name, base_paths)):
+        return False
+    # ניתוב: עבודת בסיס מנותבת רק עם needs/if המדויקים, וכל עבודת בסיס
+    # זהה לבסיס פחות שתי שורות הניתוב (מנותבת) או בדיוק (אחרת)
+    routed = []
+    for jid in base_jobs:
+        hj, bj = head_jobs[jid], base_jobs[jid]
+        is_routed = (hj.get('needs') == ('s', 'changes')
+                     and _sval(hj.get('if')) == ROUTE_EXPR)
+        if is_routed:
+            if 'needs' in bj or 'if' in bj:
+                return False
+            stripped = {k: v for k, v in hj.items() if k not in ('needs', 'if')}
+            if stripped != bj:
+                return False
+            routed.append(jid)
+        elif hj != bj:
+            return False
+    if job not in routed or not 1 <= len(routed) <= 2:
+        return False
+    # השער מכסה בדיוק את כל המנותבות (בכל סדר שהתבנית מגדירה)
+    perms = [routed] if len(routed) == 1 else [routed, routed[::-1]]
+    return any(head_jobs[gate] == _template_job(_canonical_gate(gate, p))
+               for p in perms)
+
 def a10(tree, base_wfs):
     """A10 (CodeRabbit 5085556679, RUNCHECK-FIX-001): צעד שמריץ קובץ בדיקה לא מקבל תנאי חדש (if: false, continue-on-error)
     שלא היה בבסיס, גם אחרי שלב א. השוואה לכל workflow בבסיס. בבסיס בלי הבודק (אתחול) – לא רץ; שם A7 משווה לטביעה."""
@@ -383,7 +1056,8 @@ def a10(tree, base_wfs):
         return []
     names = {f.split('/')[-1]: f for f in test_files(tree)}
     wd = os.path.join(tree, '.github/workflows')
-    head = {w: run_conditions(read(os.path.join(wd, w)), names) for w in sorted(os.listdir(wd))}
+    head_wfs = {w: read(os.path.join(wd, w)) for w in sorted(os.listdir(wd))}
+    head = {w: run_conditions(t, names) for w, t in head_wfs.items()}
     base = {w: run_conditions(t, names) for w, t in base_wfs.items() if t}
     bad = []
     def diff(h, c):
@@ -395,6 +1069,13 @@ def a10(tree, base_wfs):
             h = head.get(w, {}).get(f)
             if h is not None:
                 if h != conds:
+                    # חריג מבני: canonical_route מאמת סמנטית את ה-workflow כולו
+                    # (top-level, אירועים, כל עבודות הבסיס, changes, שער), ולכן
+                    # הצלחתו על עבודה מנותבת אחת מסבירה כל הפרש תנאים כאן:
+                    # ניתוב או עיצוב-מחדש זהה-משמעות בלבד.
+                    if any(canonical_route(head_wfs[w], base_wfs[w], w, j)
+                           for j in _steps(head_wfs[w])):
+                        continue
                     add, rem = diff(h, conds)
                     bad.append(f'A10 .github/workflows/{w}: the step that runs {f} changed vs base (condition, shell, run line or job): added {add}, removed {rem}')
                 continue
@@ -731,6 +1412,308 @@ def _results_cases(exp0):
             ('S14 empty results', [], True), ('S15 results file missing', None, True)]
 
 
+
+def _s35_cases():
+    """S35: חריג canonical_route ב-A10. בסיס סינתטי עם paths, head מנותב בתבנית הקנונית המדויקת;
+    כל סטייה מהתבנית, וכל זיוף ששומר על האסימונים, נכשלים A10."""
+    base = ("name: k\non:\n  pull_request:\n"
+            "    paths: ['src/**', 'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml']\n"
+            "permissions:\n  contents: read\njobs:\n  keyboard:\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - uses: actions/checkout@v4\n      - run: python tests/keyboard.py index.html\n")
+    changes = """  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.route.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: קביעת רלוונטיות מול בסיס ה-PR
+        id: route
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SELF: .github/workflows/keyboard.yml
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          EXACT = {'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml'}
+          PREFIXES = ('src/',)
+          def emit(value, why):
+              print(why)
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+                  fh.write('relevant=%s\\n' % value)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as fh:
+                  fh.write('### רלוונטיות: %s\\n\\n%s\\n' % (value, why))
+              sys.exit(0)
+          if os.environ.get('EVENT') != 'pull_request':
+              emit('true', 'אירוע שאינו pull_request (push מסונן ב-paths או הפעלה ידנית) – מריצים הכול.')
+          base = os.environ.get('BASE', '')
+          head = os.environ.get('HEAD_SHA', '')
+          if not base or not head or set(base) == {'0'}:
+              emit('true', 'אין בסיס/ראש תקין להשוואה – fail-closed, מריצים הכול.')
+          try:
+              files = subprocess.check_output(
+                  ['git', 'diff', '--name-only', base + '...' + head],
+                  text=True, stderr=subprocess.STDOUT).splitlines()
+          except Exception as exc:  # כל כשל בקביעה מריץ, לא מדלג
+              emit('true', 'git diff נכשל (%s) – fail-closed, מריצים הכול.' % exc)
+          matched = [f for f in files
+                     if f in EXACT or f.startswith(PREFIXES) or f == os.environ.get('SELF')]
+          if matched:
+              emit('true', 'קבצים רלוונטיים: ' + ', '.join(matched))
+          emit('false', 'אף קובץ שהשתנה אינו ברשימת הרלוונטיות (%d קבצים) – העבודות הכבדות מדולגות מרצון, והשער מדווח זאת במפורש. זה אינו "עבר".' % len(files))
+          PY
+"""
+    gate = """  keyboard-gate:
+    needs: [changes, keyboard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: שער – רלוונטי ועבר, או לא-רלוונטי ודולג מרצון
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
+          KEYBOARD: ${{ needs.keyboard.result }}
+        run: |
+          echo "changes=$CHANGES relevant=$RELEVANT keyboard=$KEYBOARD"
+          ok=1
+          if [ "$CHANGES" != success ]; then
+            echo "::error::קביעת הרלוונטיות לא עברה ($CHANGES) – לא מאשרים דילוג"
+            ok=0
+          elif [ "$RELEVANT" = false ]; then
+            if [ "$KEYBOARD" = skipped ]; then
+              echo "✓ לא רלוונטי לשינוי: העבודה דולגה מרצון. זה אינו 'עבר'."
+              echo "### keyboard-gate: לא רלוונטי – דולג מרצון, לא נבדק" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::לא רלוונטי, אבל keyboard=$KEYBOARD אינו דילוג נקי – לא מאשרים"
+              ok=0
+            fi
+          elif [ "$RELEVANT" = true ]; then
+            if [ "$KEYBOARD" = success ]; then
+              echo "✓ רלוונטי, ו-keyboard עברה"
+            else
+              echo "::error::רלוונטי, אבל keyboard=$KEYBOARD – נדרש success; failure/cancelled/skipped אינם עוברים"
+              ok=0
+            fi
+          else
+            echo "::error::ערך רלוונטיות לא מוכר: '$RELEVANT' – לא מאשרים"
+            ok=0
+          fi
+          [ "$ok" = 1 ] || exit 1
+"""
+    head = base.replace("    paths: ['src/**', 'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml']\n", '')
+    head = head.replace('jobs:\n  keyboard:\n', 'jobs:\n' + changes + "  keyboard:\n    needs: changes\n    if: needs.changes.outputs.relevant == 'true'\n")
+    head += gate
+    # בסיס חלופי: paths בסגנון block + branches/types; head זהה פחות paths עובר
+    base_block = base.replace(
+        "    paths: ['src/**', 'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml']\n",
+        "    branches: [main]\n    types: [opened, synchronize]\n    paths:\n"
+        "      - 'src/**'\n      - 'index.html'\n      - 'tests/keyboard.py'\n"
+        "      - '.github/workflows/keyboard.yml'\n")
+    head_block = head.replace('  pull_request:\n',
+                              '  pull_request:\n    branches: [main]\n    types: [opened, synchronize]\n', 1)
+    # בסיס חלופי: on כמיפוי flow; head בבלוק רגיל בלי paths עובר
+    base_flow = base.replace(
+        "on:\n  pull_request:\n    paths: ['src/**', 'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml']\n",
+        "on: {pull_request: {paths: ['src/**', 'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml']}}\n")
+    # בסיס/head עם בלוק מילולי path: | בעבודת הבסיס המנותבת (צורת PR230
+    # cross-browser, חוות דעת 11:17): זהה בשני הצדדים עובר; שינוי תוכן נכשל.
+    _path_step = ("      - uses: actions/upload-artifact@v4\n        with:\n"
+                  "          path: |\n            flow.log\n            flow-shots/\n")
+    base_path = base.replace('      - run: python tests/keyboard.py index.html\n',
+                             _path_step + '      - run: python tests/keyboard.py index.html\n')
+    head_path = head.replace('      - run: python tests/keyboard.py index.html\n',
+                             _path_step + '      - run: python tests/keyboard.py index.html\n')
+    return [
+        ('S35 canonical_route: exact template, paths removed', False, head, base),
+        ('S35b canonical_route: fake gate (exit 0 instead of exit 1)', True, head.replace('exit 1', 'exit 0'), base),
+        ('S35c canonical_route: relevance list missing a base path', True, head.replace("'index.html', ", '', 1), base),
+        ('S35d canonical_route: pull_request paths kept inline (trap remains)', True,
+         head.replace('  pull_request:\n', "  pull_request:\n    paths: ['src/**', 'index.html', 'tests/keyboard.py', '.github/workflows/keyboard.yml']\n", 1), base),
+        ('S35e canonical_route: changes without fail-closed', True,
+         head.replace("emit('true'", "emit('false'").replace('fail-closed', 'fail-open'), base),
+        # S35f-S35n: תשעת הזיופים ששמרו על כל האסימונים ועברו את בדיקת הנוכחות (חוות דעת 10:50)
+        ('S35f canonical_route: changes always emits false, tokens kept', True,
+         head.replace("emit('true', 'קבצים רלוונטיים: ' + ', '.join(matched))", "emit('false', 'routed')"), base),
+        ('S35g canonical_route: dead relevance condition, lists kept', True,
+         head.replace('if f in EXACT or f.startswith(PREFIXES)', 'if f in set() or f.startswith(())'), base),
+        ('S35h canonical_route: gate step disabled with if: false', True,
+         head.replace('      - name: שער – רלוונטי ועבר, או לא-רלוונטי ודולג מרצון\n',
+                      '      - name: שער – רלוונטי ועבר, או לא-רלוונטי ודולג מרצון\n        if: false\n'), base),
+        ('S35i canonical_route: gate if: always() && false', True,
+         head.replace('    if: always()\n', '    if: always() && false\n'), base),
+        ('S35j canonical_route: gate echoes tokens, exit 1 unreachable', True,
+         head.replace('          [ "$ok" = 1 ] || exit 1\n',
+                      '          echo "!= success = false = skipped = true = success"\n'
+                      '          if false; then exit 1; fi\n'), base),
+        ('S35k canonical_route: pull_request paths kept block-style', True,
+         head.replace('  pull_request:\n', "  pull_request:\n    paths:\n      - 'src/**'\n      - 'index.html'\n", 1), base),
+        ('S35l canonical_route: pull_request paths kept multiline flow', True,
+         head.replace('  pull_request:\n', "  pull_request:\n    paths: [\n      'src/**',\n      'index.html']\n", 1), base),
+        ('S35m canonical_route: pull_request branches narrowed vs base', True,
+         head.replace('  pull_request:\n', '  pull_request:\n    branches: [no-such-branch]\n', 1), base),
+        ('S35n canonical_route: neutralizing shell in gate defaults', True,
+         head.replace('  keyboard-gate:\n', "  keyboard-gate:\n    defaults:\n      run:\n        shell: 'true {0}'\n"), base),
+        ('S35o canonical_route: base block paths + branches/types, head identical minus paths', False,
+         head_block, base_block),
+        ('S35p canonical_route: pull_request paths-ignore kept block-style', True,
+         head.replace('  pull_request:\n', "  pull_request:\n    paths-ignore:\n      - 'src/**'\n", 1), base),
+        ('S35q canonical_route: base on as flow mapping, head block without paths', False, head, base_flow),
+        ('S35r canonical_route: extra job reporting the gate check name', True,
+         head + "\n  fake:\n    name: keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: 'true'\n", base),
+        ('S35s canonical_route: pull_request_target added (runs base code, reports on head)', True,
+         head.replace('  pull_request:\n', '  pull_request:\n  pull_request_target:\n    types: [opened, synchronize]\n', 1), base),
+        ('S35t canonical_route: second gate job added', True,
+         head + gate.replace('keyboard-gate', 'other-gate'), base),
+        ('S35u canonical_route: top-level permissions widened', True,
+         head.replace('  contents: read\n', '  contents: write\n', 1), base),
+        # S35v-S35ab: זיופים מחוות דעת 11:01 – עבודה ראשונה בלתי-נראית ל-_steps,
+        # הסבת עבודת בסיס אחרת, וצעד נוסף בעבודה הכבדה
+        ('S35v canonical_route: quoted fake job first reporting the gate name', True,
+         head.replace('jobs:\n', 'jobs:\n  "fake":\n    name: keyboard-gate\n'
+                      '    runs-on: ubuntu-latest\n    steps:\n      - run: \'true\'\n', 1), base),
+        ('S35w canonical_route: fake job with trailing comment first', True,
+         head.replace('jobs:\n', 'jobs:\n  fake: # hello\n    name: keyboard-gate\n'
+                      '    runs-on: ubuntu-latest\n    steps:\n      - run: \'true\'\n', 1), base),
+        ('S35x canonical_route: flow-mapping fake job first', True,
+         head.replace('jobs:\n', "jobs:\n  fake: {name: keyboard-gate, runs-on: ubuntu-latest, steps: [{run: 'true'}]}\n", 1), base),
+        ('S35y canonical_route: other base job renamed to gate via expression', True,
+         (head + "  lint:\n    name: ${{ 'keyboard-gate' }}\n    runs-on: ubuntu-latest\n"
+                 "    steps:\n      - run: echo lint\n"),
+         base + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35z canonical_route: other base job permissions widened', True,
+         (head + "  lint:\n    permissions:\n      contents: write\n    runs-on: ubuntu-latest\n"
+                 "    steps:\n      - run: echo lint\n"),
+         base + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35aa canonical_route: extra step added to the heavy job', True,
+         head.replace('      - run: python tests/keyboard.py index.html\n',
+                      '      - run: echo extra\n      - run: python tests/keyboard.py index.html\n'), base),
+        ('S35ab canonical_route: existing base gate renamed via expression', True,
+         (head + "  lint-gate:\n    name: ${{ 'keyboard-gate' }}\n    runs-on: ubuntu-latest\n"
+                 "    steps:\n      - run: echo ok\n"),
+         base + "  lint-gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n"),
+        ('S35ac canonical_route: other base job unchanged', False,
+         head + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        # S35ad-S35af: חוות דעת 11:06 – ניתוב עבודת בסיס בלי כיסוי שער
+        ('S35ad canonical_route: other base job routed, gate does not cover it', True,
+         head + "  lint:\n    needs: changes\n"
+                "    if: needs.changes.outputs.relevant == 'true'\n"
+                "    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35ae canonical_route: two other base jobs routed, gate covers neither', True,
+         head + "  lint:\n    needs: changes\n"
+                "    if: needs.changes.outputs.relevant == 'true'\n"
+                "    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"
+                "  docs:\n    needs: changes\n"
+                "    if: needs.changes.outputs.relevant == 'true'\n"
+                "    runs-on: ubuntu-latest\n    steps:\n      - run: echo docs\n",
+         base + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"
+                "  docs:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo docs\n"),
+        ('S35af canonical_route: other base job routed and gate covers both', False,
+         head.replace(gate, '  keyboard-gate:\n'
+                      + _canonical_gate('keyboard-gate', ['keyboard', 'lint']) + '\n')
+         + "  lint:\n    needs: changes\n"
+           "    if: needs.changes.outputs.relevant == 'true'\n"
+           "    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        # S35ag-S35ak: חוות דעת 11:08 – מפתח top-level מוברח בצל בלוק on
+        # (merge/explicit/tagged) שהוסיף defaults/env/concurrency מנטרל ועבר
+        # את פרסר השורות; בדקדוק הסגור כל צורה כזו היא fail-closed.
+        ('S35ag canonical_route: merge-key defaults in the shadow of on', True,
+         head.replace('permissions:\n', "<<: {defaults: {run: {shell: 'true {0}'}}}\npermissions:\n", 1), base),
+        ('S35ah canonical_route: explicit-key defaults in the shadow of on', True,
+         head.replace('permissions:\n', "? defaults\n: {run: {shell: 'true {0}'}}\npermissions:\n", 1), base),
+        ('S35ai canonical_route: tagged-key defaults in the shadow of on', True,
+         head.replace('permissions:\n', "!!str defaults: {run: {shell: 'true {0}'}}\npermissions:\n", 1), base),
+        ('S35aj canonical_route: merge-key env in the shadow of on', True,
+         head.replace('permissions:\n', "<<: {env: {BASH_ENV: /tmp/x}}\npermissions:\n", 1), base),
+        ('S35ak canonical_route: merge-key concurrency in the shadow of on', True,
+         head.replace('permissions:\n', "<<: {concurrency: cancel-me}\npermissions:\n", 1), base),
+        # S35al-S35an: חוות דעת 11:17 – שבר שורה יוניקוד בתוך הערת סוף-שורה
+        # מסיים את ההערה ב-YAML ומבריח defaults מנטרל שהפרסר לא ראה ועבר
+        # canonical_route/A10/A11. מחלקת התווים הסגורה דוחה אותו בכל מקום.
+        ('S35al canonical_route: U+2028 in trailing comment smuggles defaults', True,
+         head.replace('name: k\n',
+                      "name: k # x\u2028defaults: {run: {shell: 'true {0}'}}\n", 1), base),
+        ('S35am canonical_route: U+2029 in trailing comment smuggles defaults', True,
+         head.replace('name: k\n',
+                      "name: k # x\u2029defaults: {run: {shell: 'true {0}'}}\n", 1), base),
+        ('S35an canonical_route: U+0085 in trailing comment smuggles defaults', True,
+         head.replace('name: k\n',
+                      "name: k # x\x85defaults: {run: {shell: 'true {0}'}}\n", 1), base),
+        # S35ao-S35ap: חוות דעת 11:17 – בלוק מילולי path: | בעבודת בסיס
+        # מנותבת (PR230 cross-browser) הוא ערך סקלרי כללי: ללא שינוי עובר,
+        # שינוי תוכן הבלוק נכשל בהשוואה הסמנטית המדויקת.
+        ('S35ao canonical_route: literal block path in routed base job unchanged', False,
+         head_path, base_path),
+        ('S35ap canonical_route: literal block path content changed vs base', True,
+         head_path.replace('            flow.log\n', '            other.log\n'), base_path),
+        # S35aq-S35bh: חוות דעת 11:26 – flow בלי רווח אחרי ':', whitespace
+        # יוניקוד, bool YAML 1.1, ספרות לא-ASCII, בלוק מילולי לא מדויק.
+        ('S35aq canonical_route: flow fetch-depth without space after colon', True,
+         head.replace('{fetch-depth: 0}', '{fetch-depth:0}'), base),
+        ('S35ar canonical_route: flow env without space after colon', True,
+         head + "  lint:\n    env: {MODE:safe}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env: {MODE: safe}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35as canonical_route: flow permissions without space after colon', True,
+         head.replace('permissions:\n  contents: read\n', 'permissions: {contents:read}\n', 1), base),
+        ('S35at canonical_route: NBSP before false in continue-on-error', True,
+         head + "  lint:\n    continue-on-error: \u00a0false\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    continue-on-error: false\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35au canonical_route: NBSP trailing after false', True,
+         head + "  lint:\n    continue-on-error: false\u00a0\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    continue-on-error: false\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35av canonical_route: NBSP-only line before defaults', True,
+         head.replace('permissions:\n', "\u00a0# x\ndefaults: {run: {shell: 'true {0}'}}\npermissions:\n", 1), base),
+        ('S35aw canonical_route: continue-on-error false to off (YAML 1.1 bool)', True,
+         head + "  lint:\n    continue-on-error: off\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    continue-on-error: false\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35ax canonical_route: continue-on-error false to no (YAML 1.1 bool)', True,
+         head + "  lint:\n    continue-on-error: no\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    continue-on-error: false\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35ay canonical_route: env on to true', True,
+         head + "  lint:\n    env: {MODE: true}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env: {MODE: on}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35az canonical_route: env on unchanged string', False,
+         head + "  lint:\n    env: {MODE: on}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env: {MODE: on}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35ba canonical_route: timeout Arabic-Indic digits', True,
+         head + "  lint:\n    timeout-minutes: \u0661\u0660\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    timeout-minutes: 10\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35bb canonical_route: timeout fullwidth digits', True,
+         head + "  lint:\n    timeout-minutes: \uff11\uff10\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    timeout-minutes: 10\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35bc canonical_route: timeout huge integer fail-closed', True,
+         head + "  lint:\n    timeout-minutes: " + '9' * 5000 + "\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    timeout-minutes: 10\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35bd canonical_route: block spaces-only line changed to empty', True,
+         head + "  lint:\n    env:\n      MODE: |\n        a\n\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env:\n      MODE: |\n        a\n           \n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35be canonical_route: block tab-only line', True,
+         head + "  lint:\n    env:\n      MODE: |\n        a\n\t\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env:\n      MODE: |\n        a\n\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35bf canonical_route: block first line over-indented', True,
+         head + "  lint:\n    env:\n      MODE: |\n          a\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env:\n      MODE: |\n        a\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35bg canonical_route: NBSP after quoted scalar', True,
+         head + "  lint:\n    env: {MODE: 'safe'\u00a0}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env: {MODE: 'safe'}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        ('S35bh canonical_route: block NBSP-only line', True,
+         head + "  lint:\n    env:\n      MODE: |\n        a\n\u00a0\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env:\n      MODE: |\n        a\n\n        b\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+        # S35bi: חוות דעת 11:36 – שורת רווחים מובילה בבלוק רחבה מהזחת
+        # התוכן לפני שורת התוכן הראשונה: YAML דוחה, לכן כשל-סגור גם
+        # כשהצורה זהה בשני הצדדים.
+        ('S35bi canonical_route: block leading spaces line wider than content', True,
+         head + "  lint:\n    env:\n      MODE: |\n          \n        x\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n",
+         base + "  lint:\n    env:\n      MODE: |\n          \n        x\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo lint\n"),
+    ]
+
+
 def selftest(tree):
     exp0, cases = fixtures(tree)
     base_wf = read(os.path.join(tree, '.github/workflows/tests.yml'))
@@ -773,6 +1756,15 @@ def selftest(tree):
         open(os.path.join(t, 'tools/runcheck.py'), 'w', encoding='utf-8').write(body)
         bad = a8(t, bp)
         ok = bool(bad) == want_fail
+        res.append(ok)
+        print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
+    # S35: חריג canonical_route – תבנית מדויקת עוברת; שער מזויף/רשימה חסרה/paths בכל סגנון/תשעת הזיופים נכשלים A10
+    for name, want_fail, head_wf, s35_base in _s35_cases():
+        t = _copy(tree)
+        open(os.path.join(t, '.github/workflows/keyboard.yml'), 'w', encoding='utf-8').write(head_wf)
+        bw = dict(base_wfs); bw['keyboard.yml'] = s35_base
+        bad = [b for b in a10(t, bw) if 'keyboard.yml' in b]
+        ok = bool(bad) == want_fail and (not want_fail or any(b.startswith('A10') for b in bad))
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
     f = sum(not c for c in res)
