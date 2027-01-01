@@ -3,8 +3,10 @@ name: סבילות לתקלה (FAULT-TOL-001)
 # TEST-PLAN, אמינות › סבילות לתקלה. workflow נפרד, כדי לא להאריך את "בדיקות קבועות".
 # רץ רק כשמשתנה משהו שהבדיקה תלויה בו: הכלי, הבנייה, או קבצי הבדיקה עצמם.
 on:
+  # בלי paths ב-pull_request (תיקון מלכוד paths): ה-workflow מופעל בכל PR,
+  # עבודת changes קובעת רלוונטיות, והשער fault-tolerance-gate מדווח תמיד.
+  # מסנן ה-paths נשאר ב-push ל-main בלבד, שם אין בדיקת חובה שתיתקע.
   pull_request:
-    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/fault_tolerance.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/fault-tolerance.yml']
   push:
     branches: [main]
     paths: ['src/**', 'index.html', 'tools/build.py', 'tests/fault_tolerance.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/fault-tolerance.yml']
@@ -15,7 +17,59 @@ concurrency:
   group: fault-tolerance-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    # ניתוב רלוונטיות (תיקון מלכוד paths): ה-workflow מופעל בכל PR, והעבודה הזו
+    # קובעת אם השינוי נוגע בנתיבים שהבדיקה תלויה בהם. כשל בקביעה = רלוונטי
+    # (fail-closed), לעולם לא דילוג שקט. עריכת קובץ ה-workflow עצמו תמיד רלוונטית,
+    # כדי ש-PR לא יוכל לצמצם את הרשימה ולדלג על עצמו.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.route.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: קביעת רלוונטיות מול בסיס ה-PR
+        id: route
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SELF: .github/workflows/fault-tolerance.yml
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          EXACT = {'index.html', 'tools/build.py', 'tests/fault_tolerance.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/fault-tolerance.yml'}
+          PREFIXES = ('src/',)
+          def emit(value, why):
+              print(why)
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+                  fh.write('relevant=%s\n' % value)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as fh:
+                  fh.write('### רלוונטיות: %s\n\n%s\n' % (value, why))
+              sys.exit(0)
+          if os.environ.get('EVENT') != 'pull_request':
+              emit('true', 'אירוע שאינו pull_request (push מסונן ב-paths או הפעלה ידנית) – מריצים הכול.')
+          base = os.environ.get('BASE', '')
+          head = os.environ.get('HEAD_SHA', '')
+          if not base or not head or set(base) == {'0'}:
+              emit('true', 'אין בסיס/ראש תקין להשוואה – fail-closed, מריצים הכול.')
+          try:
+              files = subprocess.check_output(
+                  ['git', 'diff', '--name-only', base + '...' + head],
+                  text=True, stderr=subprocess.STDOUT).splitlines()
+          except Exception as exc:  # כל כשל בקביעה מריץ, לא מדלג
+              emit('true', 'git diff נכשל (%s) – fail-closed, מריצים הכול.' % exc)
+          matched = [f for f in files
+                     if f in EXACT or f.startswith(PREFIXES) or f == os.environ.get('SELF')]
+          if matched:
+              emit('true', 'קבצים רלוונטיים: ' + ', '.join(matched))
+          emit('false', 'אף קובץ שהשתנה אינו ברשימת הרלוונטיות (%d קבצים) – העבודות הכבדות מדולגות מרצון, והשער מדווח זאת במפורש. זה אינו "עבר".' % len(files))
+          PY
+
   fault-tolerance:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,3 +86,44 @@ jobs:
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
       - name: סבילות לתקלה – חמישה מקרים (tests/fault_tolerance.py)
         run: python tests/fault_tolerance.py index.html
+
+  fault-tolerance-gate:
+    # שער תמיד-מדווח (תיקון מלכוד paths): זו הבדיקה היחידה מבין השתיים שמותר
+    # להפוך לחובה בהגנת main, ורק בהחלטה נפרדת. fault-tolerance עצמה אסור
+    # שתהיה חובה: כשהיא מדולגת מרצון, GitHub סופר skipped כעובר.
+    needs: [changes, fault-tolerance]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: שער – רלוונטי ועבר, או לא-רלוונטי ודולג מרצון
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
+          FAULT: ${{ needs.fault-tolerance.result }}
+        run: |
+          echo "changes=$CHANGES relevant=$RELEVANT fault-tolerance=$FAULT"
+          ok=1
+          if [ "$CHANGES" != success ]; then
+            echo "::error::קביעת הרלוונטיות לא עברה ($CHANGES) – לא מאשרים דילוג"
+            ok=0
+          elif [ "$RELEVANT" = false ]; then
+            if [ "$FAULT" = skipped ]; then
+              echo "✓ לא רלוונטי לשינוי: העבודה דולגה מרצון. זה אינו 'עבר'."
+              echo "### fault-tolerance-gate: לא רלוונטי – דולג מרצון, לא נבדק" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::לא רלוונטי, אבל fault-tolerance=$FAULT אינו דילוג נקי – לא מאשרים"
+              ok=0
+            fi
+          elif [ "$RELEVANT" = true ]; then
+            if [ "$FAULT" = success ]; then
+              echo "✓ רלוונטי, ו-fault-tolerance עברה"
+            else
+              echo "::error::רלוונטי, אבל fault-tolerance=$FAULT – נדרש success; failure/cancelled/skipped אינם עוברים"
+              ok=0
+            fi
+          else
+            echo "::error::ערך רלוונטיות לא מוכר: '$RELEVANT' – לא מאשרים"
+            ok=0
+          fi
+          [ "$ok" = 1 ] || exit 1

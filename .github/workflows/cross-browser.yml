@@ -7,8 +7,10 @@ name: דפדפנים (BROWSERS-001)
 # והלוג וצילום המצב נשמרים כחפצי workflow לכל מנוע שנכשל. "מדווח בלבד" אינו "ירוק-תמיד": כל מנוע מקבל
 # סטטוס מפורש עבר / נכשל / לא נבדק, ו"לא נבדק" הוא אדום – אין להסיק ממנו שהמעבר עבר (OH-FIX-194-001).
 on:
+  # בלי paths ב-pull_request (תיקון מלכוד paths): ה-workflow מופעל בכל PR,
+  # עבודת changes קובעת רלוונטיות, והשער cross-browser-gate מדווח תמיד.
+  # מסנן ה-paths נשאר ב-push ל-main בלבד, שם אין בדיקת חובה שתיתקע.
   pull_request:
-    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/flow.py', 'tests/flow.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
   push:
     branches: [main]
     paths: ['src/**', 'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/flow.py', 'tests/flow.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml']
@@ -19,7 +21,59 @@ concurrency:
   group: cross-browser-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  changes:
+    # ניתוב רלוונטיות (תיקון מלכוד paths): ה-workflow מופעל בכל PR, והעבודה הזו
+    # קובעת אם השינוי נוגע בנתיבים שהבדיקה תלויה בהם. כשל בקביעה = רלוונטי
+    # (fail-closed), לעולם לא דילוג שקט. עריכת קובץ ה-workflow עצמו תמיד רלוונטית,
+    # כדי ש-PR לא יוכל לצמצם את הרשימה ולדלג על עצמו.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      relevant: ${{ steps.route.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: קביעת רלוונטיות מול בסיס ה-PR
+        id: route
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SELF: .github/workflows/cross-browser.yml
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, sys
+          EXACT = {'index.html', 'tools/build.py', 'tests/cross_browser.py', 'tests/helpers.py', 'tests/stub.js', 'tests/flow.py', 'tests/flow.js', 'tests/playwright.lock', '.github/workflows/cross-browser.yml'}
+          PREFIXES = ('src/',)
+          def emit(value, why):
+              print(why)
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+                  fh.write('relevant=%s\n' % value)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as fh:
+                  fh.write('### רלוונטיות: %s\n\n%s\n' % (value, why))
+              sys.exit(0)
+          if os.environ.get('EVENT') != 'pull_request':
+              emit('true', 'אירוע שאינו pull_request (push מסונן ב-paths או הפעלה ידנית) – מריצים הכול.')
+          base = os.environ.get('BASE', '')
+          head = os.environ.get('HEAD_SHA', '')
+          if not base or not head or set(base) == {'0'}:
+              emit('true', 'אין בסיס/ראש תקין להשוואה – fail-closed, מריצים הכול.')
+          try:
+              files = subprocess.check_output(
+                  ['git', 'diff', '--name-only', base + '...' + head],
+                  text=True, stderr=subprocess.STDOUT).splitlines()
+          except Exception as exc:  # כל כשל בקביעה מריץ, לא מדלג
+              emit('true', 'git diff נכשל (%s) – fail-closed, מריצים הכול.' % exc)
+          matched = [f for f in files
+                     if f in EXACT or f.startswith(PREFIXES) or f == os.environ.get('SELF')]
+          if matched:
+              emit('true', 'קבצים רלוונטיים: ' + ', '.join(matched))
+          emit('false', 'אף קובץ שהשתנה אינו ברשימת הרלוונטיות (%d קבצים) – העבודות הכבדות מדולגות מרצון, והשער מדווח זאת במפורש. זה אינו "עבר".' % len(files))
+          PY
+
   cross-browser:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -40,6 +94,8 @@ jobs:
         run: python tests/cross_browser.py index.html
 
   flow-engines:
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
     # מדווח בלבד: העבודה אינה בדיקת חובה ולכן אינה חוסמת מיזוג. אבל היא אינה "ירוקה תמיד":
     # כל מנוע מקבל סטטוס מפורש, ושלב הסטטוס נכשל כשלא הייתה בדיקה ("לא נבדק") או כשהיא נכשלה.
     runs-on: ubuntu-latest
@@ -93,3 +149,45 @@ jobs:
             flow-${{ matrix.engine }}.log
             flow-shots/
           if-no-files-found: ignore
+
+  cross-browser-gate:
+    # שער תמיד-מדווח (תיקון מלכוד paths): זו הבדיקה היחידה מבין השלוש שמותר
+    # להפוך לחובה בהגנת main, ורק בהחלטה נפרדת. cross-browser ו-flow-engines
+    # עצמן אסור שיהיו חובה: כשהן מדולגות מרצון, GitHub סופר skipped כעובר.
+    needs: [changes, cross-browser, flow-engines]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: שער – רלוונטי ועבר, או לא-רלוונטי ודולג מרצון
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
+          CROSS: ${{ needs.cross-browser.result }}
+          FLOW: ${{ needs.flow-engines.result }}
+        run: |
+          echo "changes=$CHANGES relevant=$RELEVANT cross-browser=$CROSS flow-engines=$FLOW"
+          ok=1
+          if [ "$CHANGES" != success ]; then
+            echo "::error::קביעת הרלוונטיות לא עברה ($CHANGES) – לא מאשרים דילוג"
+            ok=0
+          elif [ "$RELEVANT" = false ]; then
+            if [ "$CROSS" = skipped ] && [ "$FLOW" = skipped ]; then
+              echo "✓ לא רלוונטי לשינוי: שתי העבודות דולגו מרצון. זה אינו 'עבר' ואינו נספר לריצות התצפית."
+              echo "### cross-browser-gate: לא רלוונטי – דולג מרצון, לא נבדק" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::לא רלוונטי, אבל התוצאות cross-browser=$CROSS flow-engines=$FLOW אינן דילוג נקי – לא מאשרים"
+              ok=0
+            fi
+          elif [ "$RELEVANT" = true ]; then
+            if [ "$CROSS" = success ] && [ "$FLOW" = success ]; then
+              echo "✓ רלוונטי, ו-cross-browser ו-flow-engines עברו"
+            else
+              echo "::error::רלוונטי, אבל cross-browser=$CROSS flow-engines=$FLOW – נדרש success בשתיהן; failure/cancelled/skipped אינם עוברים"
+              ok=0
+            fi
+          else
+            echo "::error::ערך רלוונטיות לא מוכר: '$RELEVANT' – לא מאשרים"
+            ok=0
+          fi
+          [ "$ok" = 1 ] || exit 1
