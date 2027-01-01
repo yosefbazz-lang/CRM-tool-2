@@ -176,29 +176,64 @@ async def visible_cards(pg):
         ".filter(e=>e.getClientRects().length).length")
 
 
+async def cmd_results(pg):
+    """מה שהשורה העליונה מציגה עכשיו: האם רשימת התוצאות פתוחה, ואילו מספרי משימות יש בה."""
+    return await pg.evaluate("""()=>{const b=document.getElementById('cmd-res');
+      if(!b||b.hidden) return {shown:false,nums:[]};
+      return {shown:true,nums:[...b.querySelectorAll('.rtask .rnum')].map(e=>e.textContent.trim())}}""")
+
+
+async def cmd_type(pg, text, wait=250):
+    await pg.fill('#capture', text); await pg.wait_for_timeout(wait)
+    return await cmd_results(pg)
+
+
 async def m4_search_cycle(b, H):
+    """100 חיפושים בשורה העליונה.
+
+    השורה העליונה אינה מסננת את רשימת הכרטיסים בזמן הכתיבה – היא מציגה את התוצאות מתחת
+    לשדה (BOX-15), והסינון בפועל קורה בלחיצה על "N משימות" (openSearchFilter). לכן המקרה
+    מאמת את שני המסלולים בנפרד, ורק אחריהם מודד גדילה.
+
+    מדד הצמתים כאן הוא ספירה בעץ (כמו M1), ולא מונה ה-Nodes של CDP: מונה ה-Nodes גדל
+    באותה מידה גם כשההקלדה אינה מפיקה תוצאות בכלל (100 הקלדות של תו אחד, בלי ציור
+    תוצאות: +56; 100 חיפושים אמיתיים: +56), כלומר הוא מודד את מנגנון ההקלדה ולא את
+    החיפוש. מונה ה-Nodes של CDP מדווח בכל זאת ב-extra, לפיקוח.
+    """
     r = {}
     pg, errs = await page(b, H); c = await cdp(pg)
+    await pg.add_init_script(LS)
+    await pg.reload(); await pg.wait_for_timeout(700)
     r['מעבר מאומת ללשונית הכול'] = await go(pg, 'tab-all')
-    before = await visible_cards(pg)
-    await pg.fill('#capture', 'מזגן'); await pg.wait_for_timeout(200)
-    filtered = await visible_cards(pg)
-    await pg.fill('#capture', ''); await pg.wait_for_timeout(200)
-    cleared = await visible_cards(pg)
-    r['החיפוש מסנן בפועל: מספר הכרטיסים הגלויים משתנה'] = (
-        before > 0 and filtered != before and cleared == before)
-    base = await metrics(c)
+    cards = await visible_cards(pg)
+    want = await pg.evaluate("""()=>{const t=window.__all('tasks').filter(x=>x.text.includes('מזגן'));
+      return {nums:t.map(x=>'#'+x.num), count:t.length}}""")
+    res = await cmd_type(pg, 'מזגן')
+    r['החיפוש בשורה העליונה מחזיר את המשימה המתאימה'] = (
+        bool(want['nums']) and res['shown'] and want['nums'][0] in res['nums'])
+    r['הקלדה בשורה העליונה לא משנה את רשימת הכרטיסים'] = await visible_cards(pg) == cards
+    await pg.evaluate("()=>{const l=document.querySelector('#cmd-res .rlink'); if(l) l.click()}")
+    await pg.wait_for_timeout(400)
+    r['לחיצה על התוצאה מסננת את הרשימה למספר הכרטיסים המתאים'] = (
+        want['count'] > 0 and await visible_cards(pg) == want['count'])
+    await pg.evaluate("()=>{const x=document.querySelector('.sfchip'); if(x) x.click()}")
+    await pg.wait_for_timeout(400)
+    r['ניקוי הסינון מחזיר את כל הכרטיסים'] = await visible_cards(pg) == cards
+    base = await tree(pg, c); base_m = await metrics(c)
     for i in range(100):
         await pg.fill('#capture', 'מזגן' if i % 2 == 0 else '')
         await pg.wait_for_timeout(20)
     await pg.fill('#capture', ''); await pg.wait_for_timeout(300)
-    end = await metrics(c)
-    r['100 חיפושים: הצמתים לא מטפסים (עד 80)'] = end['nodes'] - base['nodes'] <= 80
-    r['100 חיפושים: המאזינים לא מטפסים (עד 40)'] = end['listeners'] - base['listeners'] <= 40
-    r['הזיכרון לא מטפס ביותר מ-8MB'] = end['heap'] - base['heap'] <= 8 * 1024 * 1024
+    end = await tree(pg, c); end_m = await metrics(c)
+    r['100 חיפושים: הצמתים לא מטפסים (עד 20)'] = end['nodes'] - base['nodes'] <= 20
+    r['100 חיפושים: המאזינים לא מטפסים (עד 10)'] = end['listeners'] - base['listeners'] <= 10
+    r['הזיכרון לא מטפס ביותר מ-8MB'] = end_m['heap'] - base_m['heap'] <= 8 * 1024 * 1024
     r['בלי שגיאות בדף'] = not errs
     await pg.close()
-    return r, {'base': base, 'end': end, 'nodes': end['nodes'] - base['nodes'], 'listeners': end['listeners'] - base['listeners'], 'cards': [before, filtered, cleared]}
+    return r, {'base': base, 'end': end, 'nodes': end['nodes'] - base['nodes'],
+               'listeners': end['listeners'] - base['listeners'],
+               'cdpNodes': end_m['nodes'] - base_m['nodes'], 'cards': cards,
+               'filtered': want['count'], 'hit': res['nums']}
 
 
 CASES = (('M1', 'פתיחה וסגירה של כרטיס 200 פעמים', m1_card_cycle),
