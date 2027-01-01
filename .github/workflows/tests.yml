@@ -100,6 +100,10 @@ jobs:
         # רץ בכל מסלול, גם במהיר: בלי דפדפן, פחות משנייה, ולא תלוי בשינוי ב-src/ (סקירת המבנה, #14 7993505575;
         # תנאי Muse ב-7993985995). הבדיקה העצמית שמה טלאי על עותק של src/ ומוודאת שהמדד עולה ואז חוזר.
         run: python -I tests/structure_guard.py && python -I tests/structure_guard.py --selftest
+      - name: סף גודל לקובץ – קובץ ב-src/js מעל I-040J נכשל, ורשימת הבסיס רק מתקצרת (tools/checks/check_file_size.py)
+        # רץ בכל מסלול, גם במהיר: בלי דפדפן, פחות משנייה. הסריקה על src/js בלבד; src/style-main.css ו-src/implog.md
+        # מחוץ לבדיקה בכוונה (החלטת צוות על פיצול או החרגה לא נרשמה). הבדיקה העצמית מוכיחה גדילה מושתלת אדומה.
+        run: python -I tools/checks/check_file_size.py && python -I tools/checks/check_file_size.py --selftest
       - name: בדיקת אופי Esc – מלאי 22 מקומות וארבעת שומרי הסדר, בלי דפדפן (tests/esc_characterization.py, שלב 6)
         # רץ בכל מסלול, גם במהיר: פחות משנייה, לא תלוי בדפדפן וב-src/. הבדיקה העצמית מוכיחה מוטציה אדומה.
         run: python -I tests/esc_characterization.py && python -I tests/esc_characterization.py --selftest

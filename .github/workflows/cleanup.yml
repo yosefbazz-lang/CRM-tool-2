@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --paginate \
-            | jq -s 'add // [] | map({number, title, updated_at, html_url, draft, head: .head.ref, labels: [.labels[]?.name]})' > /tmp/pull_requests.json
+            | jq -s 'add // [] | map({number, title, updated_at, html_url, draft, head: .head.ref, head_repo: .head.repo.full_name, labels: [.labels[]?.name]})' > /tmp/pull_requests.json
           # PR159 fix 2: the files of each PR, so a PR that touches a protected file is not marked
           echo '[]' > /tmp/pull_requests_files.json
           for n in $(jq -r '.[].number' /tmp/pull_requests.json); do
@@ -65,7 +65,8 @@ jobs:
             # CLEANUP-SETUP-001 (rules 0.1): merged = nothing on the branch that main lacks; open_pr = an open PR uses it
             ahead=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${sha}" --jq '.ahead_by' || echo unknown)
             name=$(echo "$row" | jq -r '.name')
-            open_pr=$(jq --arg n "$name" 'any(.[]; .head == $n)' /tmp/pull_requests.json)
+            # CodeRabbit 5097872526: only a PR from this repository uses this branch; a fork's head of the same name does not
+            open_pr=$(jq --arg n "$name" --arg r "$GITHUB_REPOSITORY" 'any(.[]; .head == $n and .head_repo == $r)' /tmp/pull_requests.json)
             echo "$row" | jq --arg d "$date" --arg a "$ahead" --argjson o "$open_pr" \
               '. + {updated_at: $d, merged: (if $a == "0" then true elif $a == "unknown" then null else false end), open_pr: $o}' > /tmp/branch_one.json
             jq -s '.[0] + [.[1]]' /tmp/branches.json /tmp/branch_one.json > /tmp/branches_acc.json

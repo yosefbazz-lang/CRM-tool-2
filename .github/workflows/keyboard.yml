@@ -1,0 +1,33 @@
+name: מקלדת בלבד (KEYBOARD-001)
+# tests/keyboard.py: Tab, Enter ו-Esc במסכים הראשיים. TEST-PLAN, נגישות › "מקלדת בלבד".
+# workflow נפרד, כמו קיבולת, נגישות ועמידות, כדי לא להאריך את "בדיקות קבועות".
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/keyboard.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/keyboard.yml']
+  push:
+    branches: [main]
+    paths: ['src/**', 'index.html', 'tools/build.py', 'tests/keyboard.py', 'tests/helpers.py', 'tests/stub.js', 'tests/playwright.lock', '.github/workflows/keyboard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: keyboard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  keyboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python tools/build.py
+      - name: 'מטמון דפדפן Playwright (מפתח – מערכת הפעלה + גרסה נעולה)'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
+      - name: התקנת דפדפן (גרסה מ-tests/playwright.lock)
+        run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
+      - name: מקלדת בלבד – Tab, Enter, Esc, חלון עריכה וטופס איש קשר (tests/keyboard.py)
+        run: python tests/keyboard.py index.html
