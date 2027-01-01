@@ -1319,18 +1319,20 @@ async def main(path):
         if bad: print('T83 נכשל:',bad)
         res['T83 ריבועי סיכום במסך הראשון: מספרים נכונים ולחיצה נכונה (IMP-310)']= not bad
         await b.close()
-    # T84 (IMP-311): צבעי Lovable "עדין" – רקע שמנת, כפתור ראשי ירוק כהה, קו זהב בלשונית הפתוחה, ואדום האיחור נשאר
+    # T84 (IMP-311; עודכן ב-COORD-005): צבעי Lovable "עדין" – רקע שמנת, כפתור ראשי ירוק כהה, לשונית פתוחה למעלה ברקע accent
+    # (במקום "קו זהב" בתחתית הלשונית – COORD-005 החליף את המראה של תיקייה בכותרות פשוטות עם רקע מעוגל), ואדום האיחור נשאר
     async with async_playwright() as p:
         b=await p.chromium.launch(); r={}
         pg,eq=await page(b,H,w=1400)
-        c=await pg.evaluate("""()=>{const g=(e,p)=>e?getComputedStyle(e)[p]:'';return {bg:g(document.body,'backgroundColor'),tab:g(document.querySelector('#tabs .tab[aria-selected="true"]'),'borderBottomColor'),late:g(document.querySelector('#brief .btag.t-late'),'color')}}""")
+        c=await pg.evaluate("""()=>{const g=(e,p)=>e?getComputedStyle(e)[p]:'';const t=document.querySelector('#tabs .tab[aria-selected="true"]');return {bg:g(document.body,'backgroundColor'),tab:g(t,'backgroundColor'),bw:g(t,'borderBottomWidth'),late:g(document.querySelector('#brief .btag.t-late'),'color')}}""")
         r['רקע שמנת '+c['bg']]=c['bg']=='rgb(248, 245, 238)'
-        r['קו זהב '+c['tab']]=c['tab']=='rgb(217, 168, 69)'
+        r['לשונית פתוחה ברקע accent '+c['tab']]=c['tab']=='rgb(30, 90, 68)'
+        r['בלי קו תחתון בלשונית '+c['bw']]=c['bw']=='0px'
         r['אדום האיחור נשאר '+c['late']]=c['late']=='rgb(179, 38, 30)'
         r['בלי שגיאות']=not eq; await pg.close()
         bad=[k for k,v in r.items() if not v]
         if bad: print('T84 נכשל:',bad)
-        res['T84 צבעי Lovable "עדין": שמנת, ירוק, קו זהב, אדום האיחור נשאר (IMP-311)']= not bad
+        res['T84 צבעי Lovable "עדין": שמנת, ירוק, לשונית פתוחה ברקע accent, אדום האיחור נשאר (IMP-311, עודכן ב-COORD-005)']= not bad
         await b.close()
     # T90 (IMP-318): חברה בלי איש קשר – שם ריק וחברה מלאה נשמר, השם = החברה · המחלקה, org=true; שם ריק בלי חברה – נעצר
     async with async_playwright() as p:
