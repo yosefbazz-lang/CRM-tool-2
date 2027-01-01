@@ -6,7 +6,7 @@
 | :-- | :-- | :-- |
 | Gamma | PR #165 | תגובה ב-PR |
 | Delta | PR #166 | תגובה ב-PR |
-| Beta | PR #195 | תגובה ב-PR |
+| Beta | PR #195 | תגובה ב-PR; בודק בעצמו בתחילת כל משימה/חבילה |
 | OpenHands | PR #167 | תגובה שמתחילה ב-`@openhands` (OpenHands Cloud) |
 | Claude | PR #168 | תגובה ב-PR (שיחה מנויה) |
 
