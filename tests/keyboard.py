@@ -38,7 +38,7 @@ FOCUS = """()=>{const a=document.activeElement; if(!a||a===document.body) return
   if(!ring){let n=a.parentElement; for(let k=0;k<3&&n;k++,n=n.parentElement){if(getComputedStyle(n).boxShadow!=='none'){ring='ancestor';break}}}
   const i=[...document.querySelectorAll('*')].indexOf(a);
   return {tag:a.tagName, id:a.id||'', ring:ring, vis:(a.offsetParent!==null||r.width>0), i:i,
-    inWin:!!a.closest('#view .twin, #view .editor, #view .cform')};}"""
+    inWin:!!a.closest('#view .twin, #view .editor, #view .ebar, #view .cform')};}"""
 
 
 async def case_tab(b, doc):
@@ -75,15 +75,28 @@ async def case_arrows(b, doc):
 
 async def case_enter(b, doc):
     pg, errs = await H.page(b, doc)
-    await pg.evaluate("()=>document.getElementById('tab-all').focus()")
+    # לשונית שלא נבחרה מראש, אחרת Enter על הנבחרת עובר גם בלי הפעלה (ירוק־שווא).
+    target = await pg.evaluate(
+        "()=>{const t=[...document.querySelectorAll('#tabs button')]"
+        ".find(x=>x.getAttribute('aria-selected')!=='true');"
+        " if(!t) return null; t.focus();"
+        " return {id:t.id, before:t.getAttribute('aria-selected'),"
+        " focused:document.activeElement===t}}")
     await pg.keyboard.press('Enter')
     await pg.wait_for_timeout(350)
-    sel = await pg.evaluate("()=>document.getElementById('tab-all').getAttribute('aria-selected')")
-    shown = await pg.evaluate("()=>!document.getElementById('view').hidden")
+    after = await pg.evaluate(
+        "(id)=>{const t=document.getElementById(id);"
+        " return {sel:t&&t.getAttribute('aria-selected'),"
+        " selected:[...document.querySelectorAll('#tabs button')]"
+        ".filter(x=>x.getAttribute('aria-selected')==='true').map(x=>x.id),"
+        " shown:!document.getElementById('view').hidden}}",
+        target['id'] if target else '')
     await pg.close()
-    ok = sel == 'true' and shown and not errs
-    return ('מפעיל את הלשונית שבפוקוס', ok,
-            f'aria-selected={sel!r}, ‏#view גלוי={shown}, שגיאות: {errs}')
+    ok = (bool(target) and target['before'] != 'true' and target['focused']
+          and after['sel'] == 'true' and after['selected'] == [target['id']]
+          and after['shown'] and not errs)
+    return ('Enter מפעיל לשונית שלא נבחרה מראש', ok,
+            f"לשונית={target}, אחרי={after}, שגיאות: {errs}")
 
 
 async def case_esc(b, doc):
@@ -133,12 +146,16 @@ async def case_editor(b, doc):
     await open_editor(pg)
     opened = await pg.evaluate("()=>!!document.querySelector('#view .editor, #view .ebar')")
     inside0 = await pg.evaluate("()=>{const a=document.activeElement; return !!(a&&a.closest&&a.closest('#view .editor, #view .ebar, #view .twin'))}")
+    # מתחילים מהשדה הראשון בחלון: בודקים Tab בתוך החלון, לא עצירות בעמוד שמאחור.
+    # (אי-כניסת הפוקוס בפתיחה נשארת תצפית inside0, לא שער.)
+    await pg.evaluate("()=>{const f=document.querySelector('#view .editor input, #view .editor textarea, #view .ebar button'); if(f)f.focus()}")
+    await pg.wait_for_timeout(100)
     stops = []
     for _ in range(8):
         await pg.keyboard.press('Tab')
         await pg.wait_for_timeout(60)
         stops.append(await pg.evaluate(FOCUS))
-    good = [s for s in stops if s and s['vis'] and s['ring']]
+    good = [s for s in stops if s and s['vis'] and s['ring'] and s['inWin']]
     inside, escaped_to = await walk_out(pg, '#view .editor input, #view .editor textarea, #view .ebar button')
     await pg.keyboard.press('Escape')
     await pg.wait_for_timeout(400)
@@ -146,7 +163,7 @@ async def case_editor(b, doc):
     await pg.close()
     ok = opened and closed and len(good) == len(stops) == 8 and not errs
     return [
-        ('חלון עריכה: Tab – כל עצירה גלויה ועם סימן פוקוס, ו-Esc סוגר', ok,
+        ('חלון עריכה: 8 עצירות Tab בתוך החלון, גלויות ועם סימן פוקוס, ו-Esc סוגר', ok,
          f'נפתח={opened}, עצירות תקינות={len(good)}/{len(stops)}, נסגר ב-Esc={closed}, שגיאות: {errs}'),
         ('תצפית: הפוקוס נכנס ונשאר בחלון העריכה', None,
          f'בפתיחה הפוקוס בחלון={inside0}; מהשדה הראשון עוד {inside} עצירות Tab בתוך החלון'
@@ -165,12 +182,16 @@ async def case_contact_form(b, doc):
     await pg.wait_for_timeout(500)
     opened = await pg.evaluate("()=>!!document.querySelector('#view .cform')")
     inside0 = await pg.evaluate("()=>{const a=document.activeElement; return !!(a&&a.closest&&a.closest('#view .cform'))}")
+    # מתחילים מהשדה הראשון בטופס: בודקים Tab בתוך הטופס, לא עצירות בעמוד שמאחור.
+    # (אי-כניסת הפוקוס בפתיחה נשארת תצפית inside0, לא שער.)
+    await pg.evaluate("()=>{const f=document.querySelector('#view .cform input, #view .cform textarea, #view .cform button'); if(f)f.focus()}")
+    await pg.wait_for_timeout(100)
     stops = []
     for _ in range(8):
         await pg.keyboard.press('Tab')
         await pg.wait_for_timeout(60)
         stops.append(await pg.evaluate(FOCUS))
-    good = [s for s in stops if s and s['vis'] and s['ring']]
+    good = [s for s in stops if s and s['vis'] and s['ring'] and s['inWin']]
     # Esc מתוך הטופס
     await pg.evaluate("()=>{const f=document.querySelector('#view .cform input'); if(f)f.focus()}")
     await pg.wait_for_timeout(100)
@@ -186,10 +207,11 @@ async def case_contact_form(b, doc):
     await pg.wait_for_timeout(400)
     esc_behind = await pg.evaluate("()=>!document.querySelector('#view .cform')")
     await pg.close()
-    ok = opened and len(good) == len(stops) == 8 and not errs
+    ok = opened and esc_inside and len(good) == len(stops) == 8 and not errs
     return [
-        ('טופס איש קשר: Tab – כל עצירה גלויה ועם סימן פוקוס', ok,
-         f'נפתח={opened}, עצירות תקינות={len(good)}/{len(stops)}, שגיאות: {errs}'),
+        ('טופס איש קשר: 8 עצירות Tab בתוך הטופס, גלויות ועם סימן פוקוס, ו-Esc מתוך הטופס סוגר', ok,
+         f'נפתח={opened}, עצירות תקינות בתוך הטופס={len(good)}/{len(stops)}, '
+         f'Esc מתוך הטופס סוגר={esc_inside}, שגיאות: {errs}'),
         ('תצפית: Esc סוגר את טופס איש קשר, והפוקוס נכנס אליו', None,
          f'Esc עם הפוקוס בתוך הטופס סוגר={esc_inside}, Esc כשהפוקוס בעמוד שמאחור סוגר={esc_behind}; '
          f'בפתיחה הפוקוס בטופס={inside0}; מהשדה הראשון עוד {inside} עצירות Tab בתוך הטופס'
