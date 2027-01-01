@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {persist-credentials: false}
       - name: בדיקה עצמית, כולל פריט תקוע מושתל (בלי רשת)
         run: python3 tests/watchdog_selftest.py
@@ -57,7 +57,7 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {persist-credentials: false}
       - name: השומר בקריאה בלבד על ה-PR הפתוחים
         run: python3 tools/watchdog.py --dry-run
@@ -74,7 +74,7 @@ jobs:
     env:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: {persist-credentials: false}
       - name: השומר (כותב רק עד TRIAL_UNTIL)
         run: python3 tools/watchdog.py --write
