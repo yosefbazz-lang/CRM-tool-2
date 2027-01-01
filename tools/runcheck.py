@@ -1113,6 +1113,144 @@ def a11(tree):
     return bad
 
 
+# A12 (הכרעת 1111, חבילת 1135): ייחודיות ועיגון שמות check של שערים.
+# שם מוגן רשאי להופיע אפס או פעם אחת, רק בקובץ וב-job הרשומים; כל שם
+# *-gate לא-רשום נכשל; מלאי workflows מול הבסיס (חדש/מחוק/משונה-שם
+# נכשל אלא אם נרשם מראש); שם job לא-ליטרלי/reusable בלי חריג מוכח-תחום
+# נכשל-סגור. מלאי בסיס הבנייה 3599e18f: כל 22 ה-workflows מפורסרים
+# בדקדוק הסגור, אין שם *-gate קיים, אין reusable, אין שם לא-ליטרלי,
+# job matrix יחיד (cross-browser flow-engines) בשם ליטרלי לא-שערי --
+# לכן A12_EXCEPTIONS ריק.
+A12_REGISTRY = {
+    'cross-browser-gate': ('cross-browser.yml', 'cross-browser-gate'),
+    'fault-tolerance-gate': ('fault-tolerance.yml', 'fault-tolerance-gate'),
+    'keyboard-gate': ('keyboard.yml', 'keyboard-gate'),
+    'robustness-gate': ('robustness.yml', 'robustness-gate'),
+    'edge-cases-gate': ('edge-cases.yml', 'edge-cases-gate'),
+    'backup-roundtrip-gate': ('backup-roundtrip.yml', 'backup-roundtrip-gate'),
+    'capacity-gate': ('capacity.yml', 'capacity-gate'),
+    'a11y-gate': ('a11y.yml', 'a11y-gate'),
+}
+A12_APPROVED_ADD = set()
+A12_APPROVED_DELETE = set()
+A12_EXCEPTIONS = {}
+
+
+def _a12_norm(s):
+    return ''.join(s.split()).casefold()
+
+
+_A12_PROT = {_a12_norm(k): k for k in A12_REGISTRY}
+
+
+def _a12_core(head_wfs, base_wfs, exceptions=None, approved_add=None,
+              approved_delete=None):
+    exceptions = A12_EXCEPTIONS if exceptions is None else exceptions
+    approved_add = A12_APPROVED_ADD if approved_add is None else approved_add
+    approved_delete = (A12_APPROVED_DELETE if approved_delete is None
+                       else approved_delete)
+    bad = []
+    for w in sorted(set(head_wfs) - set(base_wfs) - approved_add):
+        bad.append(f'A12 .github/workflows/{w}: new workflow file not registered')
+    for w in sorted(set(base_wfs) - set(head_wfs) - approved_delete):
+        bad.append(f'A12 .github/workflows/{w}: workflow file deleted/renamed, not registered')
+    seen = {}
+    seen_jobs = set()
+    for w in sorted(head_wfs):
+        if not w.endswith(('.yml', '.yaml')):
+            bad.append(f'A12 .github/workflows/{w}: non-workflow file in workflows dir')
+            continue
+        doc = _subset_parse(head_wfs[w])
+        if doc is None:
+            bad.append(f'A12 .github/workflows/{w}: outside subset grammar (fail-closed)')
+            continue
+        jobs = doc.get('jobs')
+        if not isinstance(jobs, dict) or not jobs:
+            bad.append(f'A12 .github/workflows/{w}: no literal jobs mapping')
+            continue
+        for jid, job in jobs.items():
+            where = f'.github/workflows/{w} job {jid}'
+            if not isinstance(job, dict):
+                bad.append(f'A12 {where}: job is not a literal mapping')
+                continue
+            seen_jobs.add((w, jid))
+            exc = exceptions.get((w, jid))
+            if 'uses' in job:
+                # reusable: שם ה-check נגזר גם מה-job הנקרא; חריג תחום
+                # אינו מוכיח עליו דבר -- נכשל תמיד, גם עם חריג.
+                bad.append(f'A12 {where}: reusable-workflow job (fail-closed, no exception path)')
+                continue
+            if exc is not None:
+                # חריג תקף רק בצורת S36-16a המדויקת: שם = ביטוי matrix
+                # יחיד, strategy.matrix dict ליטרלי, הציר הנקוב רשימת
+                # סקלרים ליטרליים בתוך תחום לא-ריק בלי שם שער/מוגן.
+                # כל סטייה נכשלת-סגור (אין נתיב חריג רדום fail-open).
+                name0 = _sval(job['name']) if 'name' in job else None
+                m = re.fullmatch(r'\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}',
+                                 name0 or '')
+                strat0 = job.get('strategy')
+                matrix = strat0.get('matrix') if isinstance(strat0, dict) else None
+                axis = matrix.get(m.group(1)) if (m and isinstance(matrix, dict)) else None
+                vals = [x[1] for x in axis] if isinstance(axis, list) and axis and all(
+                    isinstance(x, tuple) and len(x) == 2 and x[0] == 's' for x in axis) else None
+                if (not exc or any(not isinstance(v, str) or '${{' in v
+                                   or _a12_norm(v) in _A12_PROT
+                                   or _a12_norm(v).endswith('-gate') for v in exc)
+                        or m is None or not isinstance(matrix, dict)
+                        or 'include' in matrix or 'exclude' in matrix
+                        or vals is None
+                        or any('${{' in v or _a12_norm(v) in _A12_PROT
+                               or _a12_norm(v).endswith('-gate') for v in vals)
+                        or any(_a12_norm(v) not in {_a12_norm(e) for e in exc}
+                               for v in vals)):
+                    bad.append(f'A12 {where}: registered exception does not match the exact S36-16a matrix form (fail-closed)')
+                    continue
+                names = vals
+            elif 'name' in job:
+                name = _sval(job['name'])
+                if name is None or '${{' in name:
+                    bad.append(f'A12 {where}: non-literal job name (fail-closed)')
+                    continue
+                names = [name]
+            else:
+                names = [jid]
+            strat = job.get('strategy')
+            if isinstance(strat, dict) and 'matrix' in strat and exc is None \
+               and any(_a12_norm(n) in _A12_PROT
+                       or _a12_norm(n).endswith('-gate') for n in names):
+                bad.append(f'A12 {where}: matrix job with gate/protected base name, no exception')
+                continue
+            for name in names:
+                n = _a12_norm(name)
+                if n in _A12_PROT:
+                    seen.setdefault(n, []).append((w, jid))
+                    reg_file, reg_job = A12_REGISTRY[_A12_PROT[n]]
+                    if (w, jid) != (reg_file, reg_job):
+                        bad.append(f'A12 {where}: protected check name {_A12_PROT[n]!r} '
+                                   f'only allowed at {reg_file} job {reg_job}')
+                elif n.endswith('-gate'):
+                    bad.append(f'A12 {where}: unregistered gate check name {name!r}')
+    for key in sorted(set(exceptions) - seen_jobs):
+        bad.append(f'A12 .github/workflows/{key[0]} job {key[1]}: registered exception for a job that does not exist')
+    for n, places in sorted(seen.items()):
+        if len(places) > 1:
+            bad.append(f'A12 protected check name {_A12_PROT[n]!r} reported '
+                       f'{len(places)} times: {places}')
+    return bad
+
+
+def a12(tree, base_wfs):
+    """A12: כמו A10, בבסיס בלי הבודק (אתחול) לא רץ; בכל מצב אחר fail-closed."""
+    if not base_wfs or STEP_A not in (base_wfs.get('tests.yml') or ''):
+        return []
+    wd = os.path.join(tree, '.github/workflows')
+    if not os.path.isdir(wd):
+        return ['A12 .github/workflows: workflows dir missing in head (fail-closed)']
+    head_wfs = {w: read(os.path.join(wd, w)) for w in sorted(os.listdir(wd))
+                if os.path.isfile(os.path.join(wd, w))}
+    return _a12_core(head_wfs, base_wfs)
+
+
 def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad = []
     # A0: הבודק והרשימה לא נמחקים ולא משנים שם ב-PR (סוגר את העקיפה בשני PRים, שלב 1)
@@ -1126,6 +1264,10 @@ def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad += a9(tree)
     bad += a10(tree, base_wfs if base_wfs is not None else ({'tests.yml': base_wf} if base_wf else None))
     bad += a11(tree)
+    if base_wfs is None and base_wf:
+        bad.append('A12 base workflows not supplied (only tests.yml given, fail-closed)')
+    else:
+        bad += a12(tree, base_wfs)
     bad += a1(read(os.path.join(tree, 'tests/test.py')))
     k = keys_in(tree)
     T = exp.get('tests', {})
@@ -1343,12 +1485,8 @@ def fixtures(tree):
                          ('S31e: flow-map step with if', '', '      - {name: n, if: false, run: "' + node.split('run: ', 1)[1] + '"}\n'),
                          ('S31f: plain move, no condition', '', '      - name: n\n' + run)):
         out.append((f'{name}, the node test step moved to another workflow', True, moved(jh, sl), None, 'A10'))
-    # S31v נבנה מחדש (הכנה ל-A12): ריצה נוספת של בדיקות node בתוך
-    # tests.yml עצמו, בלי קובץ workflow חדש -- מלכודת המלאי של A12
-    # מפילה workflow חדש לא-רשום, ו-A8 משווה לציפיות הבסיס, ולכן
-    # מקרה near-valid שיוצר קובץ חדש חוסם את חיזוק A12 ב-PR יחיד.
-    # צעד זהה שני באותה עבודה: A10 משווה קבוצת תנאי-ריצה, ולכן
-    # אין הפרש; A7/A9 אינם נוגעים בצעד אחרי שלב א.
+    # S31v נבנה מחדש (הכנה ל-A12, A12-prep): ריצה נוספת בתוך tests.yml
+    # עצמו, בלי קובץ workflow חדש -- ראה הערה ב-A12-prep.
     t = _copy(tree); _sub(t, W, node, node + '\n      - name: בדיקות node בלי דפדפן (ריצה נוספת, המקורית נשמרת)\n' + node)
     out.append(('S31v near-valid: an extra run of the node tests in the same workflow, the original step kept', False, t, None, ''))
     # RUNCHECK-FIX-002 (CodeRabbit ב-PR177, 5089500076): on: של tests.yml השתנה, ולכן הקובץ לא רץ על PR
@@ -1379,9 +1517,8 @@ def fixtures(tree):
     out.append(('S34c F5: write-all at job level, the context name hidden in a variable', True, t, None, 'A11'))
     t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(spoof.replace('statuses: write', 'checks: write').replace('statuses/', 'check-runs/'))
     out.append(('S34d F5: checks: write and a check run instead of a status', True, t, None, 'A11'))
-    # S34v נבנה מחדש (הכנה ל-A12): פרסום context=other בלי הרשאת
-    # כתיבה, כצעד בתוך tests.yml אחרי שלב א, בלי קובץ workflow חדש.
-    # A11 תופס רק statuses/checks: write, write-all ושם runcheck-guard.
+    # S34v נבנה מחדש (הכנה ל-A12, A12-prep): context=other כצעד בתוך
+    # tests.yml, בלי קובץ workflow חדש.
     t = _copy(tree); _sub(t, W, node, node + '\n      - name: סטטוס אחר, קריאה בלבד\n        run: gh api -X POST repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA -f state=success -f context=other')
     out.append(('S34v F5 near-valid: posting another context with read-only permissions, no new workflow', False, t, None, ''))
     return exp0, out
@@ -1720,6 +1857,138 @@ def _s35_cases():
     ]
 
 
+
+def _s36_cases():
+    """S36 (1111 סעיף 7): מקרי A12 על עצים סינתטיים, דרך _a12_core ישירות."""
+    def wf(jobs_yaml, top='name: t\non: [push]\n'):
+        return top + 'jobs:\n' + jobs_yaml
+    base = {
+        'tests.yml': wf('  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n'),
+        'cross-browser.yml': wf('  cross-browser:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo cb\n'),
+        'fault-tolerance.yml': wf('  fault-tolerance:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ft\n'),
+        'a11y.yml': wf('  a11y:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo a11y\n'),
+    }
+    gate = '  {j}:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo gate\n'
+    cases = []
+    def case(cid, want_fail, h, **kw):
+        cases.append((cid, want_fail, h, base, kw))
+    def head(**over):
+        h = dict(base); h.update(over); return h
+    case('S36-01 new workflow keyboard-gate', True, head(**{'evil.yml': wf(gate.format(j='keyboard-gate'))}))
+    case('S36-02 fake gate in existing other workflow', True,
+         head(**{'tests.yml': wf('  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n' + gate.format(j='fault-tolerance-gate'))}))
+    case('S36-03 duplicate in same workflow', True,
+         head(**{'cross-browser.yml': wf(gate.format(j='cross-browser-gate') + '  other:\n    name: cross-browser-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n')}))
+    case('S36-04a rename via literal name', True,
+         head(**{'tests.yml': wf('  test:\n    name: keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04b rename via job id only', True, head(**{'tests.yml': wf(gate.format(j='robustness-gate'))}))
+    case('S36-04c quoted name key', True,
+         head(**{'tests.yml': wf('  test:\n    "name": keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04d explicit key name', True,
+         head(**{'tests.yml': wf('  test:\n    ? name\n    : keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04e merge key brings name', True,
+         head(**{'tests.yml': wf('  test:\n    <<: {name: keyboard-gate}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04f flow-mapping whole job', True,
+         head(**{'tests.yml': wf('  test: {name: keyboard-gate, runs-on: ubuntu-latest, steps: [{run: echo ok}]}\n')}))
+    case('S36-04g anchor on job', True,
+         head(**{'tests.yml': wf('  test: &x\n    name: keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-05a expression name', True,
+         head(**{'tests.yml': wf("  test:\n    name: ${{ 'keyboard-gate' }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n")}))
+    case('S36-05b matrix name with gate value, no exception', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [keyboard-gate]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-06a trailing space name', True,
+         head(**{'tests.yml': wf('  test:\n    name: "keyboard-gate "\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-06b case variant', True,
+         head(**{'tests.yml': wf('  test:\n    name: Keyboard-Gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-06c internal tab variant', True,
+         head(**{'tests.yml': wf('  test:\n    name: "keyboard\\t-gate"\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-07 unregistered perf-gate', True, head(**{'tests.yml': wf(gate.format(j='perf-gate'))}))
+    case('S36-08a innocent new workflow (inventory trap)', True, head(**{'innocent.yml': wf(gate.format(j='hello'))}))
+    h = head(); del h['a11y.yml']; case('S36-08b deleted workflow', True, h)
+    h = head(); h['a11y2.yml'] = h.pop('a11y.yml'); case('S36-08c renamed workflow', True, h)
+    case('S36-08d approved-add file but unregistered gate inside', True,
+         head(**{'new.yml': wf(gate.format(j='perf-gate'))}), approved_add={'new.yml'})
+    case('S36-09 reusable uses job, no exception', True,
+         head(**{'tests.yml': wf('  test:\n    uses: ./.github/workflows/cross-browser.yml\n')}))
+    case('S36-10 registered creator deleted + fake elsewhere', True,
+         head(**{'cross-browser.yml': wf(gate.format(j='cross-browser')),
+                 'tests.yml': wf(gate.format(j='cross-browser-gate'))}))
+    case('S36-11 no registered gate yet', False, head())
+    case('S36-12 stage1 gates at registered places + duplicate changes', False,
+         head(**{'cross-browser.yml': wf('  changes:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo c\n' + gate.format(j='cross-browser-gate')),
+                 'fault-tolerance.yml': wf('  changes:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo c\n' + gate.format(j='fault-tolerance-gate'))}))
+    case('S36-13 gate name in comment/step/top name only', False,
+         head(**{'tests.yml': 'name: keyboard-gate\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - name: keyboard-gate\n        run: echo ok # keyboard-gate\n'}))
+    case('S36-14 duplicate unprotected names', False,
+         head(**{'cross-browser.yml': wf(gate.format(j='changes')),
+                 'fault-tolerance.yml': wf(gate.format(j='changes'))}))
+    case('S36-15a approved-add without protected names', False,
+         head(**{'new.yml': wf(gate.format(j='hello'))}), approved_add={'new.yml'})
+    h = head(); del h['a11y.yml']; case('S36-15b approved delete', False, h, approved_delete={'a11y.yml'})
+    exc = {('tests.yml', 'test'): {'alpha', 'beta'}}
+    case('S36-16a registered matrix exception, proven domain', False,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [alpha, beta]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}),
+         exceptions=exc)
+    case('S36-16b exception domain extended with gate value', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [alpha, keyboard-gate]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}),
+         exceptions={('tests.yml', 'test'): {'alpha', 'keyboard-gate'}})
+    case('S36-16c matrix value added outside registered domain', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [alpha, gamma]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}),
+         exceptions=exc)
+    case('S36-17 a11y advanced, still no a11y-gate', False,
+         head(**{'a11y.yml': wf('  a11y:\n    name: a11y-heavy\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo axe\n')}))
+    case('S36-18 a11y-gate at registered place', False,
+         head(**{'a11y.yml': wf('  a11y:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo axe\n' + gate.format(j='a11y-gate'))}))
+    # S36-19: נתיבי חריג רדומים -- חריג תקף רק בצורת S36-16a המדויקת
+    def excjob(name_yaml, strat_yaml=''):
+        return head(**{'tests.yml': wf('  test:\n' + name_yaml + strat_yaml
+                                       + '    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')})
+    mat = '    strategy:\n      matrix: {n: [alpha, beta]}\n'
+    case('S36-19a exception + expression name, no matrix', True,
+         excjob('    name: ${{ matrix.n }}\n'), exceptions=exc)
+    case('S36-19b exception + uses, no matrix', True,
+         head(**{'tests.yml': wf('  test:\n    uses: ./.github/workflows/a11y.yml\n')}),
+         exceptions=exc)
+    case('S36-19c exception + uses, with matrix', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n' + mat
+                                 + '    uses: ./.github/workflows/a11y.yml\n')}),
+         exceptions=exc)
+    case('S36-19d empty exception + expression name', True,
+         excjob('    name: ${{ matrix.n }}\n', mat), exceptions={('tests.yml', 'test'): set()})
+    case('S36-19e literal+expression name, gate prefix', True,
+         excjob('    name: keyboard-gate${{ matrix.n }}\n',
+                '    strategy:\n      matrix: {n: [\'\']}\n'),
+         exceptions={('tests.yml', 'test'): {''}})
+    case('S36-19f literal+expression name, gate suffix', True,
+         excjob('    name: ${{ matrix.n }}-gate\n',
+                '    strategy:\n      matrix: {n: [keyboard]}\n'),
+         exceptions={('tests.yml', 'test'): {'keyboard'}})
+    case('S36-19g constant expression name with innocent matrix+exception', True,
+         excjob("    name: ${{ 'keyboard-gate' }}\n", mat), exceptions=exc)
+    case('S36-19h vars expression name with exception', True,
+         excjob('    name: ${{ vars.x }}\n', mat), exceptions=exc)
+    case('S36-19i strategy not a dict, with exception', True,
+         excjob('    name: ${{ matrix.n }}\n', '    strategy: ${{ x }}\n'), exceptions=exc)
+    case('S36-19j matrix is an expression, with exception', True,
+         excjob('    name: ${{ matrix.n }}\n',
+                '    strategy:\n      matrix: ${{ x }}\n'), exceptions=exc)
+    case('S36-19k include in matrix, with exception', True,
+         excjob('    name: ${{ matrix.n }}\n',
+                '    strategy:\n      matrix:\n        n: [alpha]\n        include:\n          - n: keyboard-gate\n'),
+         exceptions=exc)
+    case('S36-19l name axis missing from matrix, with exception', True,
+         excjob('    name: ${{ matrix.m }}\n', mat), exceptions=exc)
+    case('S36-19m exception for a job that does not exist', True,
+         head(), exceptions={('tests.yml', 'ghost'): {'alpha'}})
+    case('S36-19n literal name with exception (stale registration)', True,
+         excjob('    name: alpha\n', mat), exceptions=exc)
+    case('S36-19o normalized membership: Alpha in domain {alpha}', False,
+         excjob('    name: ${{ matrix.n }}\n',
+                '    strategy:\n      matrix: {n: [Alpha]}\n'),
+         exceptions={('tests.yml', 'test'): {'alpha'}})
+    return cases
+
+
 def selftest(tree):
     exp0, cases = fixtures(tree)
     base_wf = read(os.path.join(tree, '.github/workflows/tests.yml'))
@@ -1773,6 +2042,79 @@ def selftest(tree):
         ok = bool(bad) == want_fail and (not want_fail or any(b.startswith('A10') for b in bad))
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
+    # S36: A12 ייחודיות שם check – ישירות על _a12_core, בלי לערבב A10
+    for name, want_fail, h_wfs, b_wfs, kw in _s36_cases():
+        bad = _a12_core(h_wfs, b_wfs, **kw)
+        ok = bool(bad) == want_fail
+        res.append(ok)
+        print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
+    # S36w: מעטפת a12()/static() וחיווט --base-ref (לא ב-fixtures():
+    # שם הם יהפכו לציפיות בסיס של A8 בלי צורך)
+    def wcase(name, ok, detail=''):
+        res.append(bool(ok))
+        print(('✓' if ok else '✗'), name, '->', detail or 'ok')
+    wt = tempfile.mkdtemp(); _TMP.append(wt)
+    wdir = os.path.join(wt, '.github/workflows'); os.makedirs(wdir)
+    tests_wf = 'name: t\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - name: ' + STEP_A + '\n        run: echo ok\n'
+    a11y_wf = 'name: a\non: [push]\njobs:\n  a11y:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo a\n'
+    open(os.path.join(wdir, 'tests.yml'), 'w', encoding='utf-8').write(tests_wf)
+    open(os.path.join(wdir, 'a11y.yml'), 'w', encoding='utf-8').write(a11y_wf)
+    bw2 = {'tests.yml': tests_wf, 'a11y.yml': a11y_wf}
+    wcase('S36w-01 a12 wrapper identical tree', a12(wt, bw2) == [], a12(wt, bw2)[:1])
+    os.remove(os.path.join(wdir, 'a11y.yml'))
+    wcase('S36w-02 a12 wrapper deleted workflow',
+          any('a11y.yml: workflow file deleted' in b for b in a12(wt, bw2)), a12(wt, bw2)[:1])
+    open(os.path.join(wdir, 'evil.yml'), 'w', encoding='utf-8').write(
+        'name: e\non: [push]\njobs:\n  keyboard-gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo e\n')
+    wcase('S36w-03 a12 wrapper added fake gate',
+          any('keyboard-gate' in b for b in a12(wt, bw2)), a12(wt, bw2)[:1])
+    os.remove(os.path.join(wdir, 'evil.yml'))
+    open(os.path.join(wdir, 'a11y2.yml'), 'w', encoding='utf-8').write(a11y_wf)
+    wcase('S36w-04 a12 wrapper renamed workflow',
+          any('a11y.yml: workflow file deleted' in b for b in a12(wt, bw2)), a12(wt, bw2)[:1])
+    wcase('S36w-05 a12 bootstrap None/empty documented',
+          a12(wt, None) == [] and a12(wt, {}) == [])
+    mt = tempfile.mkdtemp(); _TMP.append(mt)
+    wcase('S36w-06 a12 missing workflows dir is A12 message, not traceback',
+          any('workflows dir missing' in b for b in a12(mt, bw2)), a12(mt, bw2)[:1])
+    t = _copy(tree)
+    open(os.path.join(t, '.github/workflows/evil.yml'), 'w', encoding='utf-8').write(
+        'name: e\non: [push]\njobs:\n  keyboard-gate:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo e\n')
+    bad = static(t, exp0, exp0, (), base_wf, base_wfs)
+    wcase('S36w-07 static wiring catches fake gate via A12',
+          any(b.startswith('A12') and 'keyboard-gate' in b for b in bad),
+          [b for b in bad if b.startswith('A12')][:1])
+    bad = [b for b in static(tree, exp0, exp0, (), base_wf, None) if b.startswith('A12')]
+    wcase('S36w-08 static base_wf-only single not-supplied A12',
+          len(bad) == 1 and 'not supplied' in bad[0], bad[:1])
+    # S36w-09/10: חיווט חי --base-ref: מלאי בסיס מהבסיס עצמו
+    gt = tempfile.mkdtemp(); _TMP.append(gt)
+    os.makedirs(os.path.join(gt, '.github/workflows'))
+    os.makedirs(os.path.join(gt, 'tools')); os.makedirs(os.path.join(gt, 'tests'))
+    open(os.path.join(gt, '.github/workflows/tests.yml'), 'w', encoding='utf-8').write(tests_wf)
+    open(os.path.join(gt, '.github/workflows/a11y.yml'), 'w', encoding='utf-8').write(a11y_wf)
+    open(os.path.join(gt, 'tools/runcheck.py'), 'w', encoding='utf-8').write(real)
+    json.dump({'tests': {}}, open(os.path.join(gt, 'tests/expected_tests.json'), 'w'))
+    open(os.path.join(gt, 'tests/test.py'), 'w').write('')
+    def git(*a):
+        return subprocess.run(['git', '-C', gt, '-c', 'user.email=t@t', '-c', 'user.name=t'] + list(a),
+                              capture_output=True, text=True)
+    git('init', '-q'); git('add', '-A'); git('commit', '-qm', 'base')
+    base_ref = git('rev-parse', 'HEAD').stdout.strip()
+    def run_static():
+        r = subprocess.run([sys.executable, '-I', os.path.join(gt, 'tools/runcheck.py'),
+                            'static', gt, '--base-ref', base_ref],
+                           capture_output=True, text=True)
+        return r.stdout + r.stderr
+    out = run_static()
+    wcase('S36w-09 base-ref identical head: no A12 deletion',
+          'a11y.yml: workflow file deleted' not in out, out.strip().splitlines()[-1:])
+    os.remove(os.path.join(gt, '.github/workflows/a11y.yml'))
+    git('add', '-A'); git('commit', '-qm', 'delete a11y')
+    out = run_static()
+    wcase('S36w-10 base-ref deleted workflow caught live (A12)',
+          'A12 .github/workflows/a11y.yml: workflow file deleted/renamed' in out,
+          [l for l in out.splitlines() if 'A12' in l][:1])
     f = sum(not c for c in res)
     print(f'runcheck selftest: {len(res) - f} of {len(res)} as expected')
     return f == 0
@@ -1804,11 +2146,22 @@ if __name__ == '__main__':
             modified = git_changed(tree, ref, 'M')
             g = subprocess.run(['git', '-C', tree, 'show', f'{ref}:.github/workflows/tests.yml'], capture_output=True, text=True)
             base_wf = g.stdout if g.returncode == 0 else None
+            # מלאי הבסיס נמנה מהבסיס עצמו, לא מרשימת head -- אחרת
+            # workflow שנמחק/שונה-שמו ב-head אינו בבסיס ואינו נתפס.
+            ls = subprocess.run(['git', '-C', tree, 'ls-tree', '-r', '--name-only',
+                                 ref, '--', '.github/workflows/'],
+                                capture_output=True, text=True)
+            if ls.returncode:
+                raise SystemExit(f'git ls-tree {ref} .github/workflows failed: {ls.stderr.strip()}')
             base_wfs = {}
-            for w in os.listdir(os.path.join(tree, '.github/workflows')):
-                g = subprocess.run(['git', '-C', tree, 'show', f'{ref}:.github/workflows/{w}'], capture_output=True, text=True)
-                if g.returncode == 0:
-                    base_wfs[w] = g.stdout
+            for path in ls.stdout.splitlines():
+                w = path[len('.github/workflows/'):]
+                if not w or '/' in w:
+                    continue  # ילדים ישירים בלבד, כמו head_wfs
+                g = subprocess.run(['git', '-C', tree, 'show', f'{ref}:{path}'], capture_output=True, text=True)
+                if g.returncode:
+                    raise SystemExit(f'git show {ref}:{path} failed: {g.stderr.strip()}')
+                base_wfs[w] = g.stdout
         elif '--base-tree' in sys.argv:  # A8: ה-workflows של העץ המקורי הם הבסיס של כל מקרה שלילי
             bt = os.path.join(sys.argv[sys.argv.index('--base-tree') + 1], '.github/workflows')
             base_wfs = {w: read(os.path.join(bt, w)) for w in os.listdir(bt)}
