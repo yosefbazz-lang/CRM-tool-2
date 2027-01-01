@@ -1113,6 +1113,137 @@ def a11(tree):
     return bad
 
 
+# A12 (הכרעת 1111, חבילת 1135): ייחודיות ועיגון שמות check של שערים.
+# שם מוגן רשאי להופיע אפס או פעם אחת, רק בקובץ וב-job הרשומים; כל שם
+# *-gate לא-רשום נכשל; מלאי workflows מול הבסיס (חדש/מחוק/משונה-שם
+# נכשל אלא אם נרשם מראש); שם job לא-ליטרלי/reusable בלי חריג מוכח-תחום
+# נכשל-סגור. מלאי בסיס הבנייה 3599e18f: כל 22 ה-workflows מפורסרים
+# בדקדוק הסגור, אין שם *-gate קיים, אין reusable, אין שם לא-ליטרלי,
+# job matrix יחיד (cross-browser flow-engines) בשם ליטרלי לא-שערי --
+# לכן A12_EXCEPTIONS ריק.
+A12_REGISTRY = {
+    'cross-browser-gate': ('cross-browser.yml', 'cross-browser-gate'),
+    'fault-tolerance-gate': ('fault-tolerance.yml', 'fault-tolerance-gate'),
+    'keyboard-gate': ('keyboard.yml', 'keyboard-gate'),
+    'robustness-gate': ('robustness.yml', 'robustness-gate'),
+    'edge-cases-gate': ('edge-cases.yml', 'edge-cases-gate'),
+    'backup-roundtrip-gate': ('backup-roundtrip.yml', 'backup-roundtrip-gate'),
+    'capacity-gate': ('capacity.yml', 'capacity-gate'),
+    'a11y-gate': ('a11y.yml', 'a11y-gate'),
+}
+A12_APPROVED_ADD = set()
+A12_APPROVED_DELETE = set()
+A12_EXCEPTIONS = {}
+
+
+def _a12_norm(s):
+    return ''.join(s.split()).casefold()
+
+
+_A12_PROT = {_a12_norm(k): k for k in A12_REGISTRY}
+
+
+def _a12_core(head_wfs, base_wfs, exceptions=None, approved_add=None,
+              approved_delete=None):
+    exceptions = A12_EXCEPTIONS if exceptions is None else exceptions
+    approved_add = A12_APPROVED_ADD if approved_add is None else approved_add
+    approved_delete = (A12_APPROVED_DELETE if approved_delete is None
+                       else approved_delete)
+    bad = []
+    for w in sorted(set(head_wfs) - set(base_wfs) - approved_add):
+        bad.append(f'A12 .github/workflows/{w}: new workflow file not registered')
+    for w in sorted(set(base_wfs) - set(head_wfs) - approved_delete):
+        bad.append(f'A12 .github/workflows/{w}: workflow file deleted/renamed, not registered')
+    seen = {}
+    for w in sorted(head_wfs):
+        if not w.endswith(('.yml', '.yaml')):
+            bad.append(f'A12 .github/workflows/{w}: non-workflow file in workflows dir')
+            continue
+        doc = _subset_parse(head_wfs[w])
+        if doc is None:
+            bad.append(f'A12 .github/workflows/{w}: outside subset grammar (fail-closed)')
+            continue
+        jobs = doc.get('jobs')
+        if not isinstance(jobs, dict) or not jobs:
+            bad.append(f'A12 .github/workflows/{w}: no literal jobs mapping')
+            continue
+        for jid, job in jobs.items():
+            where = f'.github/workflows/{w} job {jid}'
+            if not isinstance(job, dict):
+                bad.append(f'A12 {where}: job is not a literal mapping')
+                continue
+            exc = exceptions.get((w, jid))
+            if exc is not None:
+                if any(_a12_norm(v) in _A12_PROT
+                       or _a12_norm(v).endswith('-gate') for v in exc):
+                    bad.append(f'A12 {where}: exception domain contains a gate/protected name')
+                    continue
+                strat0 = job.get('strategy')
+                stack = [strat0.get('matrix')] if isinstance(strat0, dict) else []
+                vals, nonliteral = [], False
+                while stack:
+                    x = stack.pop()
+                    if isinstance(x, dict):
+                        stack += list(x.values())
+                    elif isinstance(x, list):
+                        stack += x
+                    elif isinstance(x, tuple) and len(x) == 2 and x[0] == 's':
+                        vals.append(x[1])
+                    elif x is not None:
+                        nonliteral = True
+                if nonliteral or any('${{' in v for v in vals):
+                    bad.append(f'A12 {where}: exception matrix domain is not fully literal')
+                    continue
+                if any(v not in exc for v in vals):
+                    bad.append(f'A12 {where}: matrix value outside registered exception domain')
+                    continue
+            if 'uses' in job and exc is None:
+                bad.append(f'A12 {where}: reusable-workflow job without registered exception')
+                continue
+            if 'name' in job:
+                name = _sval(job['name'])
+                if name is None or '${{' in name:
+                    if exc is None:
+                        bad.append(f'A12 {where}: non-literal job name (fail-closed)')
+                        continue
+                    names = sorted(exc)
+                else:
+                    names = [name]
+            else:
+                names = [jid]
+            strat = job.get('strategy')
+            if isinstance(strat, dict) and 'matrix' in strat and exc is None \
+               and any(_a12_norm(n) in _A12_PROT
+                       or _a12_norm(n).endswith('-gate') for n in names):
+                bad.append(f'A12 {where}: matrix job with gate/protected base name, no exception')
+                continue
+            for name in names:
+                n = _a12_norm(name)
+                if n in _A12_PROT:
+                    seen.setdefault(n, []).append((w, jid))
+                    reg_file, reg_job = A12_REGISTRY[_A12_PROT[n]]
+                    if (w, jid) != (reg_file, reg_job):
+                        bad.append(f'A12 {where}: protected check name {_A12_PROT[n]!r} '
+                                   f'only allowed at {reg_file} job {reg_job}')
+                elif n.endswith('-gate'):
+                    bad.append(f'A12 {where}: unregistered gate check name {name!r}')
+    for n, places in sorted(seen.items()):
+        if len(places) > 1:
+            bad.append(f'A12 protected check name {_A12_PROT[n]!r} reported '
+                       f'{len(places)} times: {places}')
+    return bad
+
+
+def a12(tree, base_wfs):
+    """A12: כמו A10, בבסיס בלי הבודק (אתחול) לא רץ; בכל מצב אחר fail-closed."""
+    if not base_wfs or STEP_A not in (base_wfs.get('tests.yml') or ''):
+        return []
+    wd = os.path.join(tree, '.github/workflows')
+    head_wfs = {w: read(os.path.join(wd, w)) for w in sorted(os.listdir(wd))
+                if os.path.isfile(os.path.join(wd, w))}
+    return _a12_core(head_wfs, base_wfs)
+
+
 def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad = []
     # A0: הבודק והרשימה לא נמחקים ולא משנים שם ב-PR (סוגר את העקיפה בשני PRים, שלב 1)
@@ -1126,6 +1257,7 @@ def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad += a9(tree)
     bad += a10(tree, base_wfs if base_wfs is not None else ({'tests.yml': base_wf} if base_wf else None))
     bad += a11(tree)
+    bad += a12(tree, base_wfs if base_wfs is not None else ({'tests.yml': base_wf} if base_wf else None))
     bad += a1(read(os.path.join(tree, 'tests/test.py')))
     k = keys_in(tree)
     T = exp.get('tests', {})
@@ -1347,7 +1479,7 @@ def fixtures(tree):
     open(os.path.join(t, '.github/workflows/extra.yml'), 'w', encoding='utf-8').write(
         'name: extra\non: [pull_request]\njobs:\n  extra:\n    runs-on: ubuntu-latest\n    if: false\n'
         '    steps:\n      - uses: actions/checkout@v4\n      - name: n\n' + run)
-    out.append(('S31v near-valid: an extra run of the node tests in a new workflow, the original step kept', False, t, None, ''))
+    out.append(('S31v A12: an extra run of the node tests in a new unregistered workflow', True, t, None, 'A12'))
     # RUNCHECK-FIX-002 (CodeRabbit ב-PR177, 5089500076): on: של tests.yml השתנה, ולכן הקובץ לא רץ על PR
     t = _copy(tree); _sub(t, W, '\n  pull_request:\n', '\n  workflow_call:\n')
     out.append(('S32 FIX-002: tests.yml on: pull_request replaced (does not run on PRs)', True, t, None, 'A7'))
@@ -1377,7 +1509,7 @@ def fixtures(tree):
     t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(spoof.replace('statuses: write', 'checks: write').replace('statuses/', 'check-runs/'))
     out.append(('S34d F5: checks: write and a check run instead of a status', True, t, None, 'A11'))
     t = _copy(tree); open(os.path.join(t, '.github/workflows/ok.yml'), 'w', encoding='utf-8').write(spoof.replace('  statuses: write\n', '').replace('-f context=runcheck-guard', '-f context=other'))
-    out.append(('S34v F5 near-valid: a new workflow with read-only permissions', False, t, None, ''))
+    out.append(('S34v A12: a new unregistered workflow with read-only permissions', True, t, None, 'A12'))
     return exp0, out
 
 
@@ -1714,6 +1846,91 @@ def _s35_cases():
     ]
 
 
+
+def _s36_cases():
+    """S36 (1111 סעיף 7): מקרי A12 על עצים סינתטיים, דרך _a12_core ישירות."""
+    def wf(jobs_yaml, top='name: t\non: [push]\n'):
+        return top + 'jobs:\n' + jobs_yaml
+    base = {
+        'tests.yml': wf('  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n'),
+        'cross-browser.yml': wf('  cross-browser:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo cb\n'),
+        'fault-tolerance.yml': wf('  fault-tolerance:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ft\n'),
+        'a11y.yml': wf('  a11y:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo a11y\n'),
+    }
+    gate = '  {j}:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo gate\n'
+    cases = []
+    def case(cid, want_fail, h, **kw):
+        cases.append((cid, want_fail, h, base, kw))
+    def head(**over):
+        h = dict(base); h.update(over); return h
+    case('S36-01 new workflow keyboard-gate', True, head(**{'evil.yml': wf(gate.format(j='keyboard-gate'))}))
+    case('S36-02 fake gate in existing other workflow', True,
+         head(**{'tests.yml': wf('  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n' + gate.format(j='fault-tolerance-gate'))}))
+    case('S36-03 duplicate in same workflow', True,
+         head(**{'cross-browser.yml': wf(gate.format(j='cross-browser-gate') + '  other:\n    name: cross-browser-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo x\n')}))
+    case('S36-04a rename via literal name', True,
+         head(**{'tests.yml': wf('  test:\n    name: keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04b rename via job id only', True, head(**{'tests.yml': wf(gate.format(j='robustness-gate'))}))
+    case('S36-04c quoted name key', True,
+         head(**{'tests.yml': wf('  test:\n    "name": keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04d explicit key name', True,
+         head(**{'tests.yml': wf('  test:\n    ? name\n    : keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04e merge key brings name', True,
+         head(**{'tests.yml': wf('  test:\n    <<: {name: keyboard-gate}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-04f flow-mapping whole job', True,
+         head(**{'tests.yml': wf('  test: {name: keyboard-gate, runs-on: ubuntu-latest, steps: [{run: echo ok}]}\n')}))
+    case('S36-04g anchor on job', True,
+         head(**{'tests.yml': wf('  test: &x\n    name: keyboard-gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-05a expression name', True,
+         head(**{'tests.yml': wf("  test:\n    name: ${{ 'keyboard-gate' }}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n")}))
+    case('S36-05b matrix name with gate value, no exception', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [keyboard-gate]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-06a trailing space name', True,
+         head(**{'tests.yml': wf('  test:\n    name: "keyboard-gate "\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-06b case variant', True,
+         head(**{'tests.yml': wf('  test:\n    name: Keyboard-Gate\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-06c internal tab variant', True,
+         head(**{'tests.yml': wf('  test:\n    name: "keyboard\\t-gate"\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}))
+    case('S36-07 unregistered perf-gate', True, head(**{'tests.yml': wf(gate.format(j='perf-gate'))}))
+    case('S36-08a innocent new workflow (inventory trap)', True, head(**{'innocent.yml': wf(gate.format(j='hello'))}))
+    h = head(); del h['a11y.yml']; case('S36-08b deleted workflow', True, h)
+    h = head(); h['a11y2.yml'] = h.pop('a11y.yml'); case('S36-08c renamed workflow', True, h)
+    case('S36-08d approved-add file but unregistered gate inside', True,
+         head(**{'new.yml': wf(gate.format(j='perf-gate'))}), approved_add={'new.yml'})
+    case('S36-09 reusable uses job, no exception', True,
+         head(**{'tests.yml': wf('  test:\n    uses: ./.github/workflows/cross-browser.yml\n')}))
+    case('S36-10 registered creator deleted + fake elsewhere', True,
+         head(**{'cross-browser.yml': wf(gate.format(j='cross-browser')),
+                 'tests.yml': wf(gate.format(j='cross-browser-gate'))}))
+    case('S36-11 no registered gate yet', False, head())
+    case('S36-12 stage1 gates at registered places + duplicate changes', False,
+         head(**{'cross-browser.yml': wf('  changes:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo c\n' + gate.format(j='cross-browser-gate')),
+                 'fault-tolerance.yml': wf('  changes:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo c\n' + gate.format(j='fault-tolerance-gate'))}))
+    case('S36-13 gate name in comment/step/top name only', False,
+         head(**{'tests.yml': 'name: keyboard-gate\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - name: keyboard-gate\n        run: echo ok # keyboard-gate\n'}))
+    case('S36-14 duplicate unprotected names', False,
+         head(**{'cross-browser.yml': wf(gate.format(j='changes')),
+                 'fault-tolerance.yml': wf(gate.format(j='changes'))}))
+    case('S36-15a approved-add without protected names', False,
+         head(**{'new.yml': wf(gate.format(j='hello'))}), approved_add={'new.yml'})
+    h = head(); del h['a11y.yml']; case('S36-15b approved delete', False, h, approved_delete={'a11y.yml'})
+    exc = {('tests.yml', 'test'): {'alpha', 'beta'}}
+    case('S36-16a registered matrix exception, proven domain', False,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [alpha, beta]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}),
+         exceptions=exc)
+    case('S36-16b exception domain extended with gate value', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [alpha, keyboard-gate]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}),
+         exceptions={('tests.yml', 'test'): {'alpha', 'keyboard-gate'}})
+    case('S36-16c matrix value added outside registered domain', True,
+         head(**{'tests.yml': wf('  test:\n    name: ${{ matrix.n }}\n    strategy:\n      matrix: {n: [alpha, gamma]}\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n')}),
+         exceptions=exc)
+    case('S36-17 a11y advanced, still no a11y-gate', False,
+         head(**{'a11y.yml': wf('  a11y:\n    name: a11y-heavy\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo axe\n')}))
+    case('S36-18 a11y-gate at registered place', False,
+         head(**{'a11y.yml': wf('  a11y:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo axe\n' + gate.format(j='a11y-gate'))}))
+    return cases
+
+
 def selftest(tree):
     exp0, cases = fixtures(tree)
     base_wf = read(os.path.join(tree, '.github/workflows/tests.yml'))
@@ -1765,6 +1982,12 @@ def selftest(tree):
         bw = dict(base_wfs); bw['keyboard.yml'] = s35_base
         bad = [b for b in a10(t, bw) if 'keyboard.yml' in b]
         ok = bool(bad) == want_fail and (not want_fail or any(b.startswith('A10') for b in bad))
+        res.append(ok)
+        print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
+    # S36: A12 ייחודיות שם check – ישירות על _a12_core, בלי לערבב A10
+    for name, want_fail, h_wfs, b_wfs, kw in _s36_cases():
+        bad = _a12_core(h_wfs, b_wfs, **kw)
+        ok = bool(bad) == want_fail
         res.append(ok)
         print(('✓' if ok else '✗'), name, '->', bad[:1] if bad else 'ok')
     f = sum(not c for c in res)
