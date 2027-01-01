@@ -1,5 +1,5 @@
 name: זיכרון (MEMORY-001)
-# tests/memory.py: פתיחה וסגירה של כרטיס 50 פעמים, 40 סיבובי מעבר בין לשוניות, יצירת 40 משימות
+# tests/memory.py: פתיחה וסגירה של כרטיס 200 פעמים, 40 סיבובי מעבר בין לשוניות, יצירת 40 משימות
 # ו-100 חיפושים – האם הזיכרון מתייצב או מטפס. TEST-PLAN, יעילות › זיכרון.
 # workflow נפרד, כדי לא להאריך את "בדיקות קבועות".
 on:
@@ -30,5 +30,7 @@ jobs:
           key: pw-${{ runner.os }}-${{ hashFiles('tests/playwright.lock') }}
       - name: התקנת דפדפן (גרסה מ-tests/playwright.lock; תלויות מערכת תמיד מותקנות)
         run: pip install -r tests/playwright.lock && python -m playwright install --with-deps chromium
+      - name: בדיקת שלילה למדדי זיכרון – חסר או אפס אינו עובר
+        run: python -I tests/memory.py --selftest
       - name: זיכרון – 4 מקרים (tests/memory.py)
         run: python tests/memory.py index.html
