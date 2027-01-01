@@ -107,6 +107,10 @@ jobs:
       - name: בדיקת אופי Esc – מלאי 22 מקומות וארבעת שומרי הסדר, בלי דפדפן (tests/esc_characterization.py, שלב 6)
         # רץ בכל מסלול, גם במהיר: פחות משנייה, לא תלוי בדפדפן וב-src/. הבדיקה העצמית מוכיחה מוטציה אדומה.
         run: python -I tests/esc_characterization.py && python -I tests/esc_characterization.py --selftest
+      - name: בדיקת שלילה לדפדפנים – "לא נבדק" אינו "עבר" (tests/cross_browser.py --selftest)
+        # OH-FIX-194-001: בלי דפדפן ובלי Playwright, פחות משנייה, ורצה בכל מסלול. מוכיחה שדיווח "עבר"
+        # אפשרי רק כשדפדפן באמת רץ: רשימת מנועים ריקה, דפדפן שלא עלה, אפס בדיקות ומסלול שקרס – כולם "לא נבדק" או "נכשל", וקוד יציאה לא אפס.
+        run: python -I tests/cross_browser.py --selftest
       - name: אין נתונים אמיתיים של היזם במאגר (שמות, מיילים, טלפונים; וב-PR – מייל החתימה של כל commit)
         env:
           REAL_DATA_SALT: ${{ secrets.REAL_DATA_SALT }}

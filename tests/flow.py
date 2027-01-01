@@ -1,7 +1,9 @@
 # מעבר הלחיצות הכתוב (AGENTS.md 5ג, TEST-PLAN ג.1–ג.2).
 # כל צעד ב-tests/flow.js: פעולה בלחיצה אמיתית + תוצאה צפויה, בלי שגיאה במסוף.
 # כאן: 390 ו-1280, בהיר וכהה, עם נתוני הבדיקה בכמות כמו אצל היזם; ובסוף בדיקת מקלדת הטלפון.
-# שימוש: python tests/flow.py <index.html> [קובץ דוח]. יוצא בקוד 1 אם צעד אחד נכשל.
+# שימוש: python tests/flow.py <index.html> [קובץ דוח] [--browser=chromium|firefox|webkit] [--shots=DIR].
+# יוצא בקוד 1 אם צעד אחד נכשל. ברירת המחדל נשארת chromium, כדי ש"בדיקות קבועות" לא ישתנו.
+# עם --shots, כל רוחב/ערכה שיש בה צעד נכשל מקבל צילום מסך של המצב (לתיעוד כשל בדפדפן אחר).
 import asyncio, os, sys
 from playwright.async_api import async_playwright
 
@@ -53,10 +55,10 @@ async def keyboard(b, H, dark):
     return out
 
 
-async def main(path, rep_path):
+async def main(path, rep_path, browser='chromium', shots=None):
     H = html(path); lines = []; fails = 0
     async with async_playwright() as p:
-        b = await p.chromium.launch()
+        b = await getattr(p, browser).launch()
         for w, h, dark in RUNS:
             pg = await page(b, H, w, h, dark)
             errs = []
@@ -66,6 +68,14 @@ async def main(path, rep_path):
             res += ['✗ שגיאה בדף: ' + e for e in errs]
             runs = await pg.evaluate('window.__flowRuns||0')
             if runs != 1: res.append('✗ המעבר רץ %d פעמים ברוחב הזה, ולא פעם אחת בדיוק' % runs)
+            if shots and any(r.startswith('✗') for r in res):
+                try:
+                    os.makedirs(shots, exist_ok=True)
+                    shot = os.path.join(shots, 'flow-%s-%d-%s.png' % (browser, w, 'dark' if dark else 'light'))
+                    await pg.screenshot(path=shot)
+                    res.append('📷 צילום מצב: ' + shot)
+                except Exception as e:
+                    res.append('📷 צילום המצב נכשל: ' + str(e)[:120])
             head = '### %d, %s' % (w, 'כהה' if dark else 'בהיר')
             lines.append(head); lines += res; lines.append('')
             fails += sum(1 for r in res if r.startswith('✗'))
@@ -84,4 +94,9 @@ async def main(path, rep_path):
     sys.exit(1 if fails else 0)
 
 
-asyncio.run(main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None))
+def opt(name, default=None):
+    return next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--%s=' % name)), default)
+
+
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+asyncio.run(main(ARGS[0], ARGS[1] if len(ARGS) > 1 else None, opt('browser', 'chromium'), opt('shots')))
