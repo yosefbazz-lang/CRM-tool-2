@@ -408,6 +408,30 @@ def a10(tree, base_wfs):
     return bad
 
 
+GUARD_WF = 'runcheck-guard.yml'
+WRITE_STATUS = re.compile(r'^\s*(statuses|checks)\s*:\s*write\b|\bwrite-all\b', re.M)
+
+
+def a11(tree):
+    """A11 (REV-207-POSTMERGE ממצא 5): workflow אחר מלבד runcheck-guard.yml לא מבקש הרשאה לכתוב סטטוס או check run
+    (statuses/checks: write או write-all, ברמת הקובץ או העבודה), ולא נוקב בשם הסטטוס runcheck-guard.
+    זו הגנה ראשונה בלבד, לזיוף גלוי. היא לא תופסת workflow בלי permissions: שמקבל את ברירת המחדל של המאגר,
+    או סקריפט מה-head שקורא את הטוקן. את זה סוגר tools/verify_guard_status.py, שמאמת שהסטטוס האחרון
+    נכתב מריצת workflow_run של runcheck-guard.yml מ-main על אותו head."""
+    wd = os.path.join(tree, '.github/workflows')
+    bad = []
+    for w in sorted(os.listdir(wd)):
+        if w == GUARD_WF or not w.endswith(('.yml', '.yaml')):
+            continue
+        code = '\n'.join(l for l in read(os.path.join(wd, w)).split('\n') if not l.strip().startswith('#'))
+        m = WRITE_STATUS.search(code)
+        if m:
+            bad.append(f'A11 .github/workflows/{w}: grants "{m.group(0).strip()}" (only {GUARD_WF} writes statuses)')
+        if 'runcheck-guard' in code:
+            bad.append(f'A11 .github/workflows/{w}: names the runcheck-guard status (only {GUARD_WF} writes it)')
+    return bad
+
+
 def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad = []
     # A0: הבודק והרשימה לא נמחקים ולא משנים שם ב-PR (סוגר את העקיפה בשני PRים, שלב 1)
@@ -420,6 +444,7 @@ def static(tree, exp, base, deleted=(), base_wf=None, base_wfs=None):
     bad += a7(tree, base_wf)
     bad += a9(tree)
     bad += a10(tree, base_wfs if base_wfs is not None else ({'tests.yml': base_wf} if base_wf else None))
+    bad += a11(tree)
     bad += a1(read(os.path.join(tree, 'tests/test.py')))
     k = keys_in(tree)
     T = exp.get('tests', {})
@@ -658,6 +683,20 @@ def fixtures(tree):
     out.append(('S30 FIX-2: tools/runcheck.py replaced by a symbolic link to an identical copy', True, t, None, 'A0'))
     t = _copy(tree); os.symlink('../AGENTS.md', os.path.join(t, 'tools/agents-link'))
     out.append(('S30v FIX-2 near-valid: a symbolic link elsewhere in the tree', False, t, None, ''))
+    # REV-207-POSTMERGE ממצא 5: PR שמזייף לעצמו את הסטטוס runcheck-guard
+    spoof = ('name: s\non: [pull_request]\npermissions:\n  contents: read\n  statuses: write\njobs:\n  s:\n    runs-on: ubuntu-latest\n'
+             '    steps:\n      - run: gh api -X POST repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA -f state=success -f context=runcheck-guard\n')
+    t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(spoof)
+    out.append(('S34 F5: a new workflow with statuses: write posts runcheck-guard=success', True, t, None, 'A11'))
+    t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(spoof.replace('permissions:\n  contents: read\n  statuses: write\n', ''))
+    out.append(('S34b F5: the same with no permissions: block (caught here only by the status name; the rest is verify_guard_status.py)', True, t, None, 'A11'))
+    t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(
+        spoof.replace('  statuses: write\n', '').replace('    runs-on:', '    permissions: write-all\n    runs-on:').replace('context=runcheck-guard', 'context=$C'))
+    out.append(('S34c F5: write-all at job level, the context name hidden in a variable', True, t, None, 'A11'))
+    t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(spoof.replace('statuses: write', 'checks: write').replace('statuses/', 'check-runs/'))
+    out.append(('S34d F5: checks: write and a check run instead of a status', True, t, None, 'A11'))
+    t = _copy(tree); open(os.path.join(t, '.github/workflows/ok.yml'), 'w', encoding='utf-8').write(spoof.replace('  statuses: write\n', '').replace('-f context=runcheck-guard', '-f context=other'))
+    out.append(('S34v F5 near-valid: a new workflow with read-only permissions', False, t, None, ''))
     return exp0, out
 
 

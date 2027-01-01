@@ -2,7 +2,7 @@
 /* Layout: one narrow column like a notepad; capture field on top, search + view tabs, then the list. */
 :root{
   /* IMP-311: צבעי Lovable, "עדין" (היזם 10/12/2026: "א: עדין") – שמנת, ירוק כהה; היו: #f3f5f8 #ffffff #1d2533 #647086 #dde2ea #24477a #ffffff */
-  --bg:#f8f5ee; --surface:#fffdf8; --ink:#1d3a30; --muted:#6b7464; --line:#e6e0d2;
+  --bg:#f8f5ee; --surface:#fffdf8; --ink:#1d3a30; --muted:#606957; --line:#e6e0d2;
   --accent:#1e5a44; --accent-ink:#fffdf8; --tabline:#d9a845; --mark:#ffe36b; --mark-ink:#3a3000;
   --late:#b3261e; --late-bg:#fdecea; --ok:#2e7d4f; --ok-bg:#eef7f1; --warn:#a85b0c; --warn-line:#c9731a; --warn-bg:#fff7ee; --person:#e7eefa; --person-ink:#24477a;
   

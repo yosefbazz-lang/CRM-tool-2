@@ -4,6 +4,7 @@
     "165": {"who": "Gamma"},
     "166": {"who": "Delta"},
     "167": {"who": "OpenHands", "mention": "@openhands"},
-    "168": {"who": "Claude"}
+    "168": {"who": "Claude"},
+    "195": {"who": "Beta"}
   }
 }
