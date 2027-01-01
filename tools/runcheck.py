@@ -1343,11 +1343,14 @@ def fixtures(tree):
                          ('S31e: flow-map step with if', '', '      - {name: n, if: false, run: "' + node.split('run: ', 1)[1] + '"}\n'),
                          ('S31f: plain move, no condition', '', '      - name: n\n' + run)):
         out.append((f'{name}, the node test step moved to another workflow', True, moved(jh, sl), None, 'A10'))
-    t = _copy(tree)
-    open(os.path.join(t, '.github/workflows/extra.yml'), 'w', encoding='utf-8').write(
-        'name: extra\non: [pull_request]\njobs:\n  extra:\n    runs-on: ubuntu-latest\n    if: false\n'
-        '    steps:\n      - uses: actions/checkout@v4\n      - name: n\n' + run)
-    out.append(('S31v near-valid: an extra run of the node tests in a new workflow, the original step kept', False, t, None, ''))
+    # S31v נבנה מחדש (הכנה ל-A12): ריצה נוספת של בדיקות node בתוך
+    # tests.yml עצמו, בלי קובץ workflow חדש -- מלכודת המלאי של A12
+    # מפילה workflow חדש לא-רשום, ו-A8 משווה לציפיות הבסיס, ולכן
+    # מקרה near-valid שיוצר קובץ חדש חוסם את חיזוק A12 ב-PR יחיד.
+    # צעד זהה שני באותה עבודה: A10 משווה קבוצת תנאי-ריצה, ולכן
+    # אין הפרש; A7/A9 אינם נוגעים בצעד אחרי שלב א.
+    t = _copy(tree); _sub(t, W, node, node + '\n      - name: בדיקות node בלי דפדפן (ריצה נוספת, המקורית נשמרת)\n' + node)
+    out.append(('S31v near-valid: an extra run of the node tests in the same workflow, the original step kept', False, t, None, ''))
     # RUNCHECK-FIX-002 (CodeRabbit ב-PR177, 5089500076): on: של tests.yml השתנה, ולכן הקובץ לא רץ על PR
     t = _copy(tree); _sub(t, W, '\n  pull_request:\n', '\n  workflow_call:\n')
     out.append(('S32 FIX-002: tests.yml on: pull_request replaced (does not run on PRs)', True, t, None, 'A7'))
@@ -1376,8 +1379,11 @@ def fixtures(tree):
     out.append(('S34c F5: write-all at job level, the context name hidden in a variable', True, t, None, 'A11'))
     t = _copy(tree); open(os.path.join(t, '.github/workflows/spoof.yml'), 'w', encoding='utf-8').write(spoof.replace('statuses: write', 'checks: write').replace('statuses/', 'check-runs/'))
     out.append(('S34d F5: checks: write and a check run instead of a status', True, t, None, 'A11'))
-    t = _copy(tree); open(os.path.join(t, '.github/workflows/ok.yml'), 'w', encoding='utf-8').write(spoof.replace('  statuses: write\n', '').replace('-f context=runcheck-guard', '-f context=other'))
-    out.append(('S34v F5 near-valid: a new workflow with read-only permissions', False, t, None, ''))
+    # S34v נבנה מחדש (הכנה ל-A12): פרסום context=other בלי הרשאת
+    # כתיבה, כצעד בתוך tests.yml אחרי שלב א, בלי קובץ workflow חדש.
+    # A11 תופס רק statuses/checks: write, write-all ושם runcheck-guard.
+    t = _copy(tree); _sub(t, W, node, node + '\n      - name: סטטוס אחר, קריאה בלבד\n        run: gh api -X POST repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA -f state=success -f context=other')
+    out.append(('S34v F5 near-valid: posting another context with read-only permissions, no new workflow', False, t, None, ''))
     return exp0, out
 
 
